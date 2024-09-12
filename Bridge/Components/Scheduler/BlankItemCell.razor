@@ -1,0 +1,105 @@
+﻿@using Bridge.Components.Interfaces
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models.Scheduler
+@using Bridge.ViewModels
+@inject SchedulerViewModel ViewModel
+@implements IScheduleDragDrop
+@inherits ViewBase
+@rendermode InteractiveServer
+
+@if (MyScheduleItem != null)
+{
+    <div class="item-cell"
+         style="@GetPositioning()"
+         ondragover="event.preventDefault();"
+         @ondrop="@(() => HandleDrop(EmployeeId, StartHour))"
+         @ondragenter="@(() => HandleDragEnter(EmployeeId, StartHour))"
+         @ondragleave="@(() => HandleDragLeave(EmployeeId, StartHour))">
+        @if (MyScheduleItem != null)
+        {
+            <ScheduleItemCell EmployeeId="EmployeeId" IsInGrid="true" PreviewStartHour="StartHour" MyScheduleItem="MyScheduleItem" />
+        }
+    </div>
+}
+else
+{
+    <div class="item-cell item-absolute"
+         style="@GetPositioning()"
+         ondragover="event.preventDefault();"
+         @ondrop="@(() => HandleDrop(EmployeeId, StartHour))"
+         @ondragenter="@(() => HandleDragEnter(EmployeeId, StartHour))"
+         @ondragleave="@(() => HandleDragLeave(EmployeeId, StartHour))">
+    </div>
+}
+
+@code {
+    [Parameter]
+    public ScheduleItem? MyScheduleItem { get; set; } = null;
+    [Parameter]
+    public float StartHour { get; set; }
+    [Parameter]
+    public int EmployeeId { get; set; }
+    [Parameter]
+    public ScheduleItem? HiddenScheduleItem { get; set; } = null;
+
+    private string StartIcon = Icons.Material.Outlined.PlayArrow;
+    private string StopIcon = Icons.Material.Outlined.Stop;
+    private string CompleteIcon = Icons.Material.Filled.Check;
+
+    public string GetPositioning()
+    {
+        float width = 6.25f; // 100 / 16
+        float left = (StartHour * 100) / 8;
+        int margin = 0;
+
+        return $"left: calc({left}% + {margin}px); width: calc({width}% - {margin}px);";
+    }
+
+    public async Task HandleDragEnter(int destinationEmployeeId, float destinationStartHour)
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            // Check for free spaces in the row
+            var row = ViewModel.EmployeeSchedules.First(x => x.UserId == destinationEmployeeId);
+
+            var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId);
+            var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId);
+            if (correctedStartHour < 0)
+            {
+                // Hides from view
+                ViewModel.PayloadDestinationStartHour = 10;
+            }
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    public async Task HandleDragLeave(int destinationEmployeeId, float destinationStartHour)
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    public async Task HandleDrop(int destinationEmployeeId, float destinationStartHour)
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId);
+            var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId);
+            if (correctedStartHour < 0)
+            {
+                ViewModel.DragPayload = null;
+                ViewModel.IsDragging = false;
+                ShowSnackbarError("Invalid Drop");
+            }
+            else await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, destinationEmployeeId, correctedStartHour);
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+}

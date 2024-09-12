@@ -1,0 +1,337 @@
+﻿@using Bridge.Components.Interfaces
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models.Scheduler
+@using Bridge.ViewModels
+@using BlazorContextMenu
+@inject SchedulerViewModel ViewModel
+@implements IScheduleDragDrop
+@inherits ViewBase
+@rendermode InteractiveServer
+
+@if (isPreview)
+{
+    <div class="item-cell item-absolute disable-div"
+         style="@GetStyles()"
+         title="@MyScheduleItem.TENumber"
+         ondragover="event.preventDefault();">
+        <MudStack Row="true"
+                  Style="width: 100%">
+            <div class="resize-div" />
+            <div style="margin:auto;">
+                <MudText Class="@GetTextClass()"
+                         Style="@GetFontSize()">@MyScheduleItem.TENumber</MudText>
+            </div>
+            <button class="@GetIconClass()"
+                    disabled="@true">
+                <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
+                    @(new MarkupString(StartIcon))
+                </svg>
+            </button>
+            <div style="width: 8px;" />
+        </MudStack>
+    </div>
+}
+else
+{
+    if (isDraggable)
+    {
+        <ContextMenuTrigger MenuId="scheduleContextMenu"
+                            Attributes="GetContextMenuAttributes()">
+            <div class="@(IsInGrid ? "item-cell item-absolute" : "item-cell")"
+                 style="@GetStyles()"
+                 draggable="true"
+                 title="@MyScheduleItem.TENumber"
+                 ondragover="event.preventDefault();"
+                 @ondrop="@(() => HandleDrop(EmployeeId, MyScheduleItem.StartHour ?? 0))"
+                 @ondragenter="@(() => HandleDragEnter(EmployeeId, MyScheduleItem.StartHour ?? 0))"
+                 @ondragleave="@(() => HandleDragLeave(EmployeeId, MyScheduleItem.StartHour ?? 0))"
+                 @ondragstart="@(() => HandleDragStart(MyScheduleItem))"
+                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))">
+                <MudStack Row="true"
+                          Style="width: 100%">
+                    <div class="resize-div" />
+                    <div style="margin:auto;">
+                        <MudText Class="@GetTextClass()"
+                                 Style="@GetFontSize()">@MyScheduleItem.TENumber</MudText>
+                    </div>
+                    <button class="@GetIconClass()"
+                            disabled="@(!IsInGrid)"
+                            @onclick="OnRunClick">
+                        @if (MyScheduleItem.RunDate is null)
+                        {
+                            <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
+                                @(new MarkupString(StartIcon))
+                            </svg>
+                        }
+                    </button>
+                    <div style="width: 8px;" />
+                </MudStack>
+            </div>
+        </ContextMenuTrigger>
+    }
+    else
+    {
+        <ContextMenuTrigger MenuId="scheduleContextMenu"
+                            Attributes="GetContextMenuAttributes()">
+            <div class="@(IsInGrid ? "item-cell item-absolute" : "item-cell")"
+                 style="@GetStyles()"
+                 draggable="false"
+                 title="@MyScheduleItem.TENumber"
+                 ondragover="event.preventDefault();"
+                 @ondrop="@(() => HandleDrop(EmployeeId, MyScheduleItem.StartHour ?? 0))"
+                 @ondragenter="@(() => HandleDragEnter(EmployeeId, MyScheduleItem.StartHour ?? 0))"
+                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))">
+                <MudStack Row="true"
+                          Style="width: 100%">
+                    <div class="resize-div" />
+                    <div style="margin:auto;">
+                        <MudText Class="@GetTextClass()"
+                                 Style="@GetFontSize()">@MyScheduleItem.TENumber</MudText>
+                    </div>
+                    <button class="@GetIconClass()"
+                            disabled="@(!IsInGrid)"
+                            @onclick="OnRunClick">
+                        @if (MyScheduleItem.CompletionDate is null)
+                        {
+                            <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
+                                @(new MarkupString(StopIcon))
+                            </svg>
+                        }
+                        else if (MyScheduleItem.TestEquipmentId != null)
+                        {
+                            <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
+                                @(new MarkupString(CompleteIcon))
+                            </svg>
+                        }
+                    </button>
+                    <div style="width: 8px;" />
+                </MudStack>
+            </div>
+        </ContextMenuTrigger>
+    }
+}
+
+<ScheduleItemContextMenu />
+
+@code {
+    [Parameter]
+    public int EmployeeId { get; set; }
+    [Parameter]
+    public ScheduleItem MyScheduleItem { get; set; }
+    [Parameter]
+    public bool IsInGrid { get; set; } = true;
+    [Parameter]
+    public float? PreviewStartHour { get; set; } = null;
+    [Parameter]
+    public bool IsSubcontractRow { get; set; } = false;
+
+    private bool isPreview => PreviewStartHour != null;
+    private string StartIcon = Icons.Material.Outlined.PlayArrow;
+    private string StopIcon = Icons.Material.Outlined.Stop;
+    private string CompleteIcon = Icons.Material.Filled.Check;
+    private bool isDraggable => MyScheduleItem.TestEquipmentId != null &&
+        MyScheduleItem.CompletionDate is null &&
+        MyScheduleItem.RunDate is null;
+
+    protected override async Task OnInitializedAsync()
+    {
+
+    }
+
+    public string GetPositioning()
+    {
+        float left = 0;
+        float width = (MyScheduleItem.EstimatedDuration * 100) / 8;
+        int margin = 8;
+
+        // If is placed in an employee's schedule
+        if (IsInGrid)
+        {
+            var startHour = isPreview ?
+                PreviewStartHour :
+                MyScheduleItem.StartHour;
+            left = (startHour * 100) / 8 ?? 0;
+            return $"left: calc({left}% + {margin}px); width: calc({width}% - {margin}px);";
+        }
+
+        return $"min-width: calc({0.8 * width}vw - {margin}px);";
+    }
+
+    public string GetStyles()
+    {
+        Random rng = new Random();
+        var num = rng.Next(1, 5);
+
+        string color = string.Empty;
+        string opacity = string.Empty;
+
+        if (isPreview)
+            opacity = "opacity: 0.4;";
+
+        switch (num)
+        {
+            case 1:
+                color = "goldenrod";
+                break;
+            case 2:
+                color = "red";
+                break;
+            case 3:
+                color = "blue";
+                break;
+            case 4:
+                color = "forestgreen";
+                break;
+        }
+
+        return $"{GetPositioning()} {opacity} --cell-color: {color}";
+    }
+
+    public string GetFontSize()
+    {
+        return WorkIsSmall() ?
+            "font-size: 0.75rem;" :
+            string.Empty;
+    }
+
+    public string GetIconClass()
+    {
+        string baseClass = "state-button";
+        string smallerIcon = "icon-small mr-n4";
+
+        return WorkIsSmall() ?
+            $"{baseClass} {smallerIcon}" :
+            baseClass;
+    }
+
+    public string GetTextClass()
+    {
+        string baseClass = "te-text mr-n8";
+        string smallerText = "text-small";
+
+        return WorkIsSmall() ?
+            $"{baseClass} {smallerText}" :
+            baseClass;
+    }
+
+    public bool WorkIsSmall()
+    {
+        return MyScheduleItem.EstimatedDuration < 1;
+    }
+
+    private async Task OnRunClick()
+    {
+        if (MyScheduleItem.RunDate is null)
+        {
+            if (await ShowConfirmation($"Do you want to start testing {MyScheduleItem.TENumber}?"))
+            {
+                await ViewModel.SetRunDate((int)MyScheduleItem.ScheduleItemId);
+                ShowSnackbarSuccess("Test Started");
+            }
+        }
+        else if (MyScheduleItem.CompletionDate is null)
+        {
+            if (await ShowConfirmation($"Do you want to mark {MyScheduleItem.TENumber} as complete?"))
+            {
+                await ViewModel.SetCompletionDate((int)MyScheduleItem.ScheduleItemId);
+                ShowSnackbarSuccess("Test Completed");
+            }
+        }
+        else return;
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+    }
+
+    private async Task HandleDragStart(ScheduleItem scheduleItem)
+    {
+        ViewModel.DragPayload = scheduleItem;
+        ViewModel.PayloadSourceEmployeeId = EmployeeId;
+        ViewModel.IsDragging = true;
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+    }
+
+    private async Task HandleDragEnd(ScheduleItem scheduleItem)
+    {
+        ViewModel.DragPayload = null;
+        ViewModel.IsDragging = false;
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+    }
+
+    public async Task HandleDragEnter(int destinationEmployeeId, float destinationStartHour)
+    {
+        if (ViewModel.DragPayload != null && IsInGrid)
+        {
+            // Check for free spaces in the row
+            var row = ViewModel.EmployeeSchedules.FirstOrDefault(x => x.UserId == destinationEmployeeId);
+
+            if (row != null)
+            {
+                var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId);
+                var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId);
+                if (correctedStartHour < 0)
+                {
+                    // Hides from view
+                    ViewModel.PayloadDestinationStartHour = 10;
+                }
+
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            }
+        }
+    }
+
+    public async Task HandleDragLeave(int destinationEmployeeId, float destinationStartHour)
+    {
+        if (ViewModel.DragPayload != null && IsInGrid)
+        {
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    public async Task HandleDrop(int destinationEmployeeId, float destinationStartHour)
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            if (IsInGrid)
+            {
+                var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId);
+                var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId);
+                if (correctedStartHour < 0)
+                {
+                    ViewModel.DragPayload = null;
+                    ViewModel.IsDragging = false;
+                    ShowSnackbarError("Invalid Drop");
+                }
+                else await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, destinationEmployeeId, correctedStartHour);
+            }
+            else if (IsSubcontractRow)
+            {
+                await ViewModel.SetIsSubcontract(ViewModel.DragPayload.ScheduleItemId, true);
+            }
+            else if (ViewModel.DragPayload.UserId != null)
+            {
+                await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, null, null);
+            }
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+        }
+    }
+
+    public Dictionary<string, object> GetContextMenuAttributes()
+    {
+        var result = new Dictionary<string, object>()
+        {
+            {nameof(EmployeeId), EmployeeId},
+            {nameof(MyScheduleItem), MyScheduleItem}
+        };
+        return result;
+    }
+}

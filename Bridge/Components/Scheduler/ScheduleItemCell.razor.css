@@ -1,0 +1,41 @@
+﻿.item-cell {
+    border-radius: 10px;
+    background: var(--cell-color);
+    color: white;
+    margin: 0px 3px 0px 3px;
+    user-select: none;
+    cursor:grab;
+    height: 50px;
+    display: flex;
+    justify-content: center;
+}
+
+.item-absolute {
+    position: absolute;
+}
+
+.state-button {
+    color: white;
+}
+
+::deep .te-text {
+    font-weight: 500;
+    transform: translateX(-14px);
+}
+
+::deep .mud-svg-icon {
+    transform: scale(1.4);
+    color: whitesmoke;
+}
+
+::deep .icon-small .mud-svg-icon {
+    transform: scale(0.8) !important;
+}
+
+::deep .text-small {
+    font-weight: 400 !important;
+}
+
+.disable-div {
+    pointer-events: none;
+}

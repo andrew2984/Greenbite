@@ -1,0 +1,139 @@
+﻿@using BlazorContextMenu
+@using Bridge.Models.Scheduler
+@using Bridge.Repositories
+@using Bridge.Repositories.Contracts
+@using Bridge.ViewModels
+@inject SchedulerViewModel ViewModel
+@inject ISchedulerRepository repo
+
+<ContextMenu @ref="contextMenu"
+             Id="scheduleContextMenu"
+             AutoHideEvent="AutoHideEvent.MouseUp"
+             OnAppearing="OnMenuOpen"
+             OnHiding="OnMenuHide">
+    <MudNumericField T="float"
+                     Min="0.5f"
+                     Max="9"
+                     HideSpinButtons="true"
+                     Label="Duration (Hours)"
+                     @onfocus="@(() => SetDurationFieldFocus(true))"
+                     @onfocusout="@(() => SetDurationFieldFocus(false))"
+                     OnKeyDown="OnDurationFieldKeyPressed"
+                     @bind-Value="endDuration"
+                     Immediate="true"
+                     Variant="Variant.Filled"
+                     Margin="Margin.Dense"
+                     Error="isErroneous"
+                     ErrorText="@($"Max duration is {maxDuration.ToString("#.#")}")"/>
+    
+    Missing Test Equipment
+    <Item>Missing T.E.</Item>
+    <Item>Follow Up Reminder</Item>
+</ContextMenu>
+
+@code {
+    private ContextMenu contextMenu;
+    ScheduleItem scheduleItem;
+    int employeeId;
+    private bool isDurationFieldInFocus = false;
+    private float initialDuration = 0;
+    private float endDuration = 0;
+    private float maxDuration = 0;
+    private bool isErroneous = false;
+
+    public async Task OnMenuOpen(MenuAppearingEventArgs e)
+    {
+        isErroneous = false;
+
+        scheduleItem = (ScheduleItem)e.ContextMenuTrigger.Attributes["MyScheduleItem"];
+        employeeId = (int)e.ContextMenuTrigger.Attributes["EmployeeId"];
+
+        initialDuration = scheduleItem.EstimatedDuration;
+        endDuration = initialDuration;
+        maxDuration = GetMaxDuration();
+
+        // If in drop zone, raise menu
+        if (employeeId < 1)
+        {
+            var parseable = int.TryParse(e.Y, out int y);
+            if (parseable)
+            {
+                int yOffset = 200;
+                e.Y = (y - yOffset).ToString();
+            }
+        }
+    }
+
+    public float GetMaxDuration()
+    {
+        if (employeeId > 0)
+        {
+            var schedule = ViewModel.EmployeeSchedules
+                .First(x => x.UserId == employeeId).ScheduleItems
+                .OrderBy(x => x.StartHour)
+                .ToList();
+
+            var index = schedule.FindIndex(x => x.ScheduleItemId == scheduleItem.ScheduleItemId);
+
+            if (index < schedule.Count - 1 && index >= 0)
+            {
+                return schedule[index + 1].StartHour - scheduleItem.StartHour ?? 0;
+            }
+            else return 7.5f - scheduleItem.StartHour ?? 0;
+        }
+        else return 7.5f;
+    }
+
+    public async Task OnMenuHide(MenuHidingEventArgs e)
+    {
+        if (isDurationFieldInFocus)
+            e.PreventHide = true;
+        else if (initialDuration != endDuration)
+        {
+            bool success = await SaveChanges();
+            if (!success)
+                e.PreventHide = true;
+        }
+    }
+
+    public async Task SetDurationFieldFocus(bool isInFocus)
+    {
+        isDurationFieldInFocus = isInFocus;
+    }
+
+    public async Task OnDurationFieldKeyPressed(KeyboardEventArgs e)
+    {
+        if (e.Code == "Enter")
+            await SaveChanges();
+    }
+
+    private float GetValidDuration(float value)
+    {
+        if (value < 0.5 || value > maxDuration)
+        {
+            isErroneous = true;
+            return -1;
+        }
+
+        isErroneous = false;
+        value = (float)(Math.Round(value * 2, 0) / 2);
+
+        return value;
+    }
+
+    private async Task<bool> SaveChanges()
+    {
+        endDuration = GetValidDuration(endDuration);
+        if (endDuration == -1)
+        {
+            endDuration = initialDuration;
+            return false;
+        }
+
+        await ViewModel.SaveChangedDuration(scheduleItem.ScheduleItemId, endDuration);
+
+        initialDuration = endDuration;
+        await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        return true;
+    }
+}
