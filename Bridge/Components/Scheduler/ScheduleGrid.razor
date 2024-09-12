@@ -1,0 +1,115 @@
+﻿@using Bridge.Models.Scheduler
+@using Bridge.ViewModels
+@implements IAsyncDisposable
+@inject SchedulerViewModel ViewModel
+
+<div>
+    <MudGrid Class="pr-4 mt-1 mb-1 less-padding-grid">
+        <MudItem xs="2" />
+        <MudItem xs="10"
+                 Style="position:relative; max-height:40px">
+            <div>
+                <MudStack Row="true">
+                    @for (int i = 0; i <= 7; i++)
+                    {
+                        int hour = i;
+                        <MudText Style="font-weight:bold">@hour</MudText>
+                        <MudSpacer/>
+                    }
+                </MudStack>
+            </div>
+            <div class="time-line" style="@GetTimeLinePosition()"/>
+        </MudItem>
+    </MudGrid>
+    <div style="overflow-x:hidden; overflow-y:auto; height:calc(80vh - 343px)">
+        <MudGrid ondragover="event.preventDefault();"
+            @ondrop="HandleDropOutOfBounds">
+            @foreach (var employeeSchedule in EmployeeSchedules)
+            {
+                <MudItem xs="2">
+                    <div class="employee-div">
+                        <MudText Class="employee-text">@employeeSchedule.FirstName</MudText>
+                    </div>
+                </MudItem>
+
+                <MudItem xs="10"
+                         Class="drop-zone-grid">
+                    <EmployeeScheduleDropZone ScheduleItems="employeeSchedule.ScheduleItems" EmployeeId="employeeSchedule.UserId"/>
+                </MudItem>
+            }
+        </MudGrid>
+    </div>
+    <div style="overflow-x:hidden; overflow-y:hidden; height:65px; margin-top:5px; margin-bottom:5px;">
+        <MudGrid ondragover="event.preventDefault();"
+                 @ondrop="HandleSubcontractDrop">
+            <MudItem xs="2">
+                <div class="employee-div"
+                     style="background-color:goldenrod">
+                    <MudText Class="employee-text">
+                        @($"Subcontractor {SubcontractSchedule.Sum(x => x.EstimatedDuration)}hrs")
+                    </MudText>
+                </div>
+            </MudItem>
+
+            <MudItem xs="10"
+                        Class="drop-zone-grid">
+                <SubcontractingRow ScheduleItems="SubcontractSchedule"/>
+            </MudItem>
+        </MudGrid>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public List<EmployeeSchedule> EmployeeSchedules { get; set; } = new();
+    [Parameter]
+    public List<ScheduleItem> SubcontractSchedule { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    public string GetTimeLinePosition()
+    {
+        // Assumes workday starts at 9:00AM
+        var currDateTime = DateTime.Now;
+        if (currDateTime.Hour >= 9 && currDateTime.Hour <= 16.5)
+        {
+            var hours = currDateTime.TimeOfDay.TotalHours - 9;
+            double leftPercentage = hours * (100 / 8);
+
+            return $"--timeline: {leftPercentage}%";
+        }
+
+        return $"--timeline: 95%";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ViewModel.InvokeStateHasChanged -= StateHasChanged;
+    }
+
+    public async Task HandleDropOutOfBounds()
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            ViewModel.DragPayload = null;
+            ViewModel.IsDragging = false;
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    public async Task HandleSubcontractDrop()
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            await ViewModel.SetIsSubcontract(ViewModel.DragPayload.ScheduleItemId, true);
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+}

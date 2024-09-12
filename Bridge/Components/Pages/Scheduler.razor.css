@@ -1,0 +1,42 @@
+﻿.schedule-grid-div {
+    height: calc(80vh - 215px);
+    background-color: rgb(246, 246, 246);
+}
+
+.list-drop-div {
+    height: fit-content;
+    background-color: rgb(234, 234, 234);
+}
+
+.cancel-div {
+    position: absolute;
+    top: calc(75vh - 64px);
+    left: 20vw;
+    height: 25vh;
+    width: 80vw;
+    background: linear-gradient(170deg, transparent, transparent, red);
+    display: inline-block;
+    overflow: hidden;
+}
+
+.inner-cancel-div:hover
+{
+    cursor: grab;
+}
+
+.inner-cancel-div {
+    position: relative;
+    height: 150%;
+    width: 150%;
+    transform: rotate(-10deg);
+}
+
+::deep .cancel-content {
+    position: relative;
+    left: calc(78vw - 40px);
+    top: calc(24vh - 64px);
+}
+
+::deep .mud-picker .mud-input-root {
+    padding: 18px 12px 6px !important;
+}

@@ -1,0 +1,35 @@
+﻿@inject IDialogService DialogService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+@code {
+    public async Task<bool> ShowConfirmation(string text)
+    {
+        DialogOptions format = new DialogOptions() { DisableBackdropClick = true };
+        var dialog = await DialogService.ShowAsync<YesNoDialog>(text);
+        var result = await dialog.Result;
+        return !result.Canceled;
+    }
+
+    public void ShowSnackbarSuccess(string title = "Success")
+    {
+        Snackbar.Add(title, Severity.Success, config =>
+            {
+                config.CloseAfterNavigation = true;
+                config.ShowCloseIcon = true;
+                config.VisibleStateDuration = 1000;
+                config.SnackbarVariant = Variant.Filled;
+            });
+    }
+
+    public void ShowSnackbarError(string title = "Error")
+    {
+        Snackbar.Add(title, Severity.Error, config =>
+            {
+                config.CloseAfterNavigation = true;
+                config.ShowCloseIcon = true;
+                config.VisibleStateDuration = 1000;
+                config.SnackbarVariant = Variant.Filled;
+            });
+    }
+}

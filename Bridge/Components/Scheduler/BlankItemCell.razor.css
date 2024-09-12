@@ -1,0 +1,14 @@
+﻿.item-cell {
+    border-radius: 10px;
+    background: var(--cell-color);
+    color: white;
+    user-select: none;
+    height: 50px;
+    display: flex;
+    justify-content: center;
+    background-color: rgba(150, 150, 250, 0.01);
+}
+
+.item-absolute {
+    position: absolute;
+}

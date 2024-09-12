@@ -1,0 +1,63 @@
+﻿@using Bridge.Models.Static
+@using System.Reflection
+@using System.Text.RegularExpressions
+@inject NavigationManager NavigationManager
+
+<div>
+    <MudAppBar Elevation="1"
+               Style="background-color: rgb(0,40,80);">
+        <MudStack Row="true"
+                  Class="top-bar-stack">
+            <MudText Typo="Typo.h5"
+                     Class="ml-1 mr-3 bridge-title">
+                     BRIDGE
+            </MudText>
+            @foreach (var pageRoutePair in pageRouteDict)
+            {
+                <div>
+                    <MudNavLink Href="@pageRoutePair.Value" 
+                                Match="NavLinkMatch.Prefix"
+                                DisableRipple="true"
+                                Class="nav-link">
+                        <MudText Class="@GetNavLinkClass(pageRoutePair.Value)">@pageRoutePair.Key</MudText>
+                    </MudNavLink>
+                </div>
+            }
+            <MudSpacer/>
+            <MudIconButton Href="@PageRouteStatic.Configurations"
+                           DisableRipple="true"
+                           Icon="@Icons.Material.Outlined.Settings"
+                           Class="@($"mt-n1 config-button nav-link {GetNavLinkClass(PageRouteStatic.Configurations)}")" />
+        </MudStack>
+    </MudAppBar>
+</div>
+
+@code {
+    private Dictionary<string, string> pageRouteDict = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        pageRouteDict = new();
+
+        foreach (FieldInfo field in typeof(PageRoutesMain).GetFields())
+        {
+            string name = Regex.Replace(field.Name, "(\\B[A-Z])", " $1");
+            pageRouteDict[name] = (string)field.GetValue(null);
+        }
+    }
+
+    // Checks if URI starts with href
+    private bool ShouldBeHighlighted(string href)
+    {
+        string uriExtension = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        return uriExtension.StartsWith(href);
+    }
+
+    private string GetNavLinkClass(string href)
+    {
+        var hi = ShouldBeHighlighted(href);
+        return ShouldBeHighlighted(href) ?
+            "highlighted" :
+            "not-highlighted";
+    }
+}

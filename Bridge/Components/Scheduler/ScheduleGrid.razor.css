@@ -1,0 +1,32 @@
+﻿::deep .employee-text {
+    color: white;
+    font-weight: 500;
+    padding: 10px;
+    text-align: end;
+    font-size: 1rem;
+}
+
+.employee-div {
+    background-color: rgb(0,40,80);
+    border-radius: 0px 10px 10px 0px;
+    height:50px;
+    align-content: center;
+}
+
+::deep .drop-zone-grid {
+    align-content: start;
+    flex-wrap: wrap;
+    display: flex;
+}
+
+::deep .less-padding-grid .mud-grid-item {
+    padding: 8px 12px 8px 12px;
+}
+
+.time-line {
+    position: absolute;
+    border-left: 2px dashed gray;
+    height: calc(80vh - 340px);
+    left: var(--timeline);
+    transform: translateY(4px);
+}

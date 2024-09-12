@@ -1,0 +1,32 @@
+﻿::deep .nav-link:hover .not-highlighted {
+    opacity: 1;
+    text-shadow: 0px 0px 1px white;
+}
+
+::deep .not-highlighted {
+    opacity: 0.4;
+}
+
+::deep .highlighted {
+    opacity: 1;
+    text-shadow: 0px 0px 1px white;
+}
+
+::deep .nav-link {
+    --mud-palette-action-default-hover: rgba(0, 0, 0, 0) !important;
+}
+
+::deep .bridge-title {
+    font-weight: bold;
+    transform: translateY(2px);
+}
+
+::deep .config-button {
+    color: white;
+    justify-self: flex-end;
+}
+
+::deep .top-bar-stack {
+    vertical-align: middle;
+    width: 100%;
+}

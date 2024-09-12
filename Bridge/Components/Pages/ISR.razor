@@ -1,0 +1,41 @@
+﻿@attribute [Route(PageRoutesMain.ISR)]
+@using Bridge.Components.Scheduler
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+
+<div draggable="true">
+    <MudStack>
+        <MudButton OnClick="@Click"
+            Color="Color.Primary"
+        Variant="Variant.Filled">
+            Increment
+        </MudButton>
+    </MudStack>
+</div>
+<div draggable="true">
+    <ScheduleItemCell MyScheduleItem="wubba" IsInGrid="false" />
+</div>
+<div>
+    @counter
+</div>
+
+@code {
+    int counter = 0;
+    ScheduleItem wubba = new ScheduleItem()
+        {
+            ScheduleItemId = 0,
+            TestEquipment = new() { TENumber = "TE8888" },
+            StartHour = 0,
+            EstimatedDuration = 2.5f
+        };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Click();
+    }
+
+    public void Click()
+    {
+        counter++;
+    }
+}

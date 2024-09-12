@@ -1,0 +1,35 @@
+﻿using Bridge.InsightData;
+using Insight.Database;
+using Insight.Database.Providers.MsSqlClient;
+using Microsoft.Data.SqlClient;
+
+namespace Bridge.Extensions;
+
+/// <summary>
+/// Extension methods for configuring and adding services to the <see cref="IServiceCollection"/>.
+/// </summary>
+public static class ServiceExtensions
+{
+    /// <summary>
+    /// Configures the Insight database provider for Nexus connection.
+    /// </summary>
+    /// <param name="services">The <see cref="IServiceCollection"/> to add the service to.</param>
+    /// <param name="connectionName">The containing connection name.</param>
+    /// <param name="connectionString">The containing connection string.</param>
+    /// <returns>The <see cref="IServiceCollection"/> to allow for method chaining.</returns>
+    public static IServiceCollection ConfigureInsightDatabaseProvider(
+        this IServiceCollection services,
+        string connectionName,
+        string connectionString)
+    {
+        SqlInsightDbProvider.RegisterProvider();
+
+        if (string.IsNullOrEmpty(connectionString)) throw new ApplicationException($"{connectionName} database connection string not found.");
+
+        var connection = new SqlConnection(connectionString);
+
+        return services
+            .AddTransient(sp => connection.AsParallel<ISchedulerData>())
+            .AddTransient(sp => connection.AsParallel<IUserData>());
+    }
+}

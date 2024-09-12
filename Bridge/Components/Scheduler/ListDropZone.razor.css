@@ -1,0 +1,11 @@
+﻿::deep .drop-zone-title {
+    font-weight: bold;
+    margin-left: 2px;
+    opacity: 0.8;
+    margin-top: 8px;
+    width: 400px;
+}
+
+::deep .mud-input-root-margin-dense {
+    transform: translateY(-4px) scaleY(1.2);
+}

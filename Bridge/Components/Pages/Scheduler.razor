@@ -1,0 +1,121 @@
+﻿@attribute [Route(PageRoutesMain.Scheduler)]
+@using Bridge.Components.Layout.Shared
+@using Bridge.Components.Scheduler
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.ViewModels
+@implements IAsyncDisposable
+@inject SchedulerViewModel ViewModel
+@inject IDialogService DialogService
+@inherits ViewBase
+
+<div ondragover="event.preventDefault();"
+     @ondrop="HandleDropOutOfBounds"
+     style="height:100%; width:100%">
+    <MudStack Row="true"
+              Class="mb-3 mt-n1">
+        <MudText Style="font-weight:bold"
+                 Class="mb-3"
+                 Typo="Typo.h5">
+                 Scheduler
+        </MudText>
+        <MudSpacer/>
+        <div style="width:16vw;align-content:end">
+            <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                           DateChanged="OnDateChanged"
+                           Date="ViewModel.SelectedDate"
+                           Margin="Margin.Dense"
+                           Label="Date"
+                           Variant="Variant.Filled"/>
+        </div>
+        <MudButton StartIcon="@Icons.Material.Filled.BeachAccess"
+                   Variant="Variant.Filled"
+                   Color="Color.Success"
+                   Size="Size.Small"
+                   OnClick="OnAnnualLeaveClick">
+            <MudText>Schedule Annual Leave</MudText>
+        </MudButton>
+    </MudStack>
+
+    <MudPaper>
+        <div class="schedule-grid-div">
+            <ScheduleGrid EmployeeSchedules="ViewModel.EmployeeSchedules" SubcontractSchedule="ViewModel.SubcontractScheduleItems"/>
+        </div>
+    </MudPaper>
+
+    <MudPaper>
+        <div class="list-drop-div">
+            <ListDropZone ScheduleItems="ViewModel.DropZoneScheduleItems"/>
+        </div>
+    </MudPaper>
+</div>
+
+@if (ViewModel.IsDragging)
+{
+    <div ondragover="event.preventDefault();"
+         class="cancel-div">
+        <MudStack Class="cancel-content">
+            <MudIcon Icon="@Icons.Material.Filled.Cancel"
+                     Size="Size.Large" 
+                     Style="color:whitesmoke"
+                     Class="ml-3 mb-n2"/>
+            <MudText Typo="Typo.button"
+                     Style="color:whitesmoke;font-weight:bold">Cancel</MudText>
+        </MudStack>
+         <div class="inner-cancel-div"
+              @ondrop="HandleDropOutOfBounds"/>
+    </div>
+}
+
+@code {
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+        await ViewModel.PopulateSchedules();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ViewModel.InvokeStateHasChanged -= StateHasChanged;
+    }
+
+    public async Task OnDateChanged(DateTime? dateTime)
+    {
+        ViewModel.SelectedDate = dateTime;
+        await ViewModel.PopulateSchedules();
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+    }
+
+    public async Task HandleDropOutOfBounds()
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            ViewModel.DragPayload = null;
+            ViewModel.IsDragging = false;
+            ShowSnackbarError("Drop Cancelled");
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    public async Task OnAnnualLeaveClick()
+    {
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, DisableBackdropClick = true };
+        var parameters = new DialogParameters<AnnualLeaveDialog> { { x => x.Users, ViewModel.Users.Where(x => x != null) } };
+
+        var dialog = await DialogService.ShowAsync<AnnualLeaveDialog>("Schedule Annual Leave", parameters, format);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            ShowSnackbarSuccess("Added A/L");
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+}

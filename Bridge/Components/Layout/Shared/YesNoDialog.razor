@@ -1,0 +1,32 @@
+﻿<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h5">Confirmation</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText>
+            @MudDialog.Title
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Success"
+                   OnClick="Yes"
+                   Variant="Variant.Filled">Yes</MudButton>
+        <MudButton Color="Color.Error"
+                   OnClick="No"
+                   Variant="Variant.Filled">No</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] MudDialogInstance MudDialog { get; set; }
+
+    public void Yes()
+    {
+        MudDialog.Close();
+    }
+
+    public void No()
+    {
+        MudDialog.Cancel();
+    }
+}

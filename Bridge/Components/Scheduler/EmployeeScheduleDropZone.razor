@@ -1,0 +1,96 @@
+﻿@using Bridge.Models.Scheduler
+@using Bridge.ViewModels
+@inject SchedulerViewModel ViewModel
+@implements IAsyncDisposable
+@rendermode InteractiveServer
+
+<div class="schedule-div"
+     ondragover="event.preventDefault();">
+    @foreach (var work in ScheduleItems.OrderBy(x => x.StartHour))
+    {
+        if (ShouldShow(work.ScheduleItemId))
+        {
+            <ScheduleItemCell MyScheduleItem="work" EmployeeId="EmployeeId" />
+        }
+        else if (ViewModel.PayloadDestinationEmployeeId != EmployeeId)
+        {
+            <BlankItemCell StartHour="work.StartHour ?? 0" EmployeeId="EmployeeId" MyScheduleItem="work" />
+        }
+        else
+        {
+            foreach (var blankCellStart in GetBlankItemCellStartHours(work.StartHour ?? 0, work.EstimatedDuration))
+            {
+                <BlankItemCell StartHour="blankCellStart" EmployeeId="EmployeeId" HiddenScheduleItem="work"/>
+            }
+        }
+    }
+    @foreach (var blankCellStart in GetBlankItemCellStartHours())
+    {
+        <BlankItemCell StartHour="blankCellStart" EmployeeId="EmployeeId" />
+    }
+    @if (IsPreviewPresent())
+    {
+        <BlankItemCell StartHour="ViewModel.PayloadDestinationStartHour" EmployeeId="EmployeeId" MyScheduleItem="ViewModel.DragPayload" />
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int EmployeeId { get; set; }
+    [Parameter]
+    public List<ScheduleItem> ScheduleItems { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    private List<float> GetBlankItemCellStartHours()
+    {
+        return ViewModel.GetBundledBlankItemCellStartHours(EmployeeId)
+            .SelectMany(x => x)
+            .ToList();
+    }
+
+    private List<float> GetBlankItemCellStartHours(float startHour, float duration)
+    {
+        List<float> result = new();
+
+        for (float i = startHour; i <= startHour + duration - 0.5; i += 0.5f)
+        {
+            result.Add(i);
+        }
+
+        return result;
+    }
+
+    private bool ShouldShow(int workId)
+    {
+        if (ViewModel.IsDragging &&
+            ViewModel.DragPayload != null)
+        {
+            var payload = ViewModel.DragPayload;
+            var empId = ViewModel.PayloadSourceEmployeeId;
+
+            // Hide if WorkId matches and source EmployeeId matches
+            if (payload.ScheduleItemId == workId &&
+                empId == EmployeeId)
+                return false;
+        }
+
+        return true;
+    }
+
+    private bool IsPreviewPresent()
+    {
+        return ViewModel.IsDragging &&
+            ViewModel.DragPayload != null &&
+            ViewModel.PayloadDestinationEmployeeId == EmployeeId;
+
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ViewModel.InvokeStateHasChanged -= StateHasChanged;
+    }
+}

@@ -1,0 +1,17 @@
+﻿@using Bridge.Models.Scheduler
+
+<div style="overflow:auto; margin-left:5px">
+    <MudStack Row="true"
+              Style="width:95%;">
+        @foreach (var schedule in ScheduleItems)
+        {
+            <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsSubcontractRow="true" />
+            <MudSpacer />
+        }
+    </MudStack>
+</div>
+
+@code {
+    [Parameter]
+    public List<ScheduleItem> ScheduleItems { get; set; }
+}
