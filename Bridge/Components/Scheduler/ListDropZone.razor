@@ -95,7 +95,7 @@
         if (ViewModel.DragPayload != null &&
             (ViewModel.DragPayload.UserId != null || ViewModel.DragPayload.IsSubcontract))
         {
-            await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, null, null);
+            await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, null, null, null);
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);

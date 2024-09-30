@@ -1,7 +1,13 @@
-﻿@using Bridge.Models.Static
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models.Static
 @using System.Reflection
 @using System.Text.RegularExpressions
+@using Bridge.Services
+@using Bridge.ViewModels
 @inject NavigationManager NavigationManager
+@inject NavigationHelperService NavigationHelper
+@inherits ViewBase
+@rendermode InteractiveServer
 
 <div>
     <MudAppBar Elevation="1"
@@ -24,16 +30,25 @@
                 </div>
             }
             <MudSpacer/>
-            <MudIconButton Href="@PageRouteStatic.Configurations"
-                           DisableRipple="true"
-                           Icon="@Icons.Material.Outlined.Settings"
-                           Class="@($"mt-n1 config-button nav-link {GetNavLinkClass(PageRouteStatic.Configurations)}")" />
+
+            <Restrict ToRole="RolesStatic.Manager">
+                <div style="max-height:40px">
+                    <MudNavLink Href="@configHref"
+                                Match="NavLinkMatch.Prefix"
+                                DisableRipple="true"
+                                Class="config-button nav-link">
+                        <MudIcon Icon="@Icons.Material.Outlined.Settings" 
+                                 Class="@GetConfigLinkClass()" />
+                    </MudNavLink>
+                </div>
+            </Restrict>
         </MudStack>
     </MudAppBar>
 </div>
 
 @code {
     private Dictionary<string, string> pageRouteDict = new();
+    private string configHref => NavigationHelper.GetConfigURL(NavigationHelper.LastSelectedSector);
 
     protected override async Task OnInitializedAsync()
     {
@@ -46,7 +61,7 @@
         }
     }
 
-    // Checks if URI starts with href
+    // Checks if current URI starts with given href
     private bool ShouldBeHighlighted(string href)
     {
         string uriExtension = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
@@ -55,9 +70,18 @@
 
     private string GetNavLinkClass(string href)
     {
-        var hi = ShouldBeHighlighted(href);
         return ShouldBeHighlighted(href) ?
             "highlighted" :
             "not-highlighted";
+    }
+
+    private string GetConfigLinkClass()
+    {
+        return GetNavLinkClass(PageRouteStatic.Configurations);
+    }
+
+    private async Task ConfigButtonClicked()
+    {
+        NavigationManager.NavigateTo(NavigationManager.BaseUri + NavigationHelper.GetConfigURL(NavigationHelper.LastSelectedSector));
     }
 }

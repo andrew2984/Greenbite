@@ -1,0 +1,186 @@
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Services
+@using Bridge.ViewModels.Configurations
+@using MudBlazor.Utilities
+@rendermode InteractiveServer
+@inject TestHousesViewModel ViewModel
+@inject IDialogService DialogService
+@inject RgbHelperService RgbHelper
+@inherits ViewBase
+
+<div class="mt-n2 ml-4 mr-4">
+    <MudGrid>
+        <MudItem xs="8">
+            <MudStack>
+                <MudDataGrid T="TestHouse"
+                             Items="TestHousees"
+                             Dense="true"
+                             RowClick="RowClicked"
+                             Class="main-grid"
+                             Hover="true"
+                             RowClassFunc="GetRowClassFunc"
+                             FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             Height="calc(83vh - 100px)"
+                             Filterable="true"
+                             SortMode="SortMode.None">
+                    <Columns>
+                        <PropertyColumn Property="x => x.TestHouseName"
+                                        Title="Test House Name" />
+                    </Columns>
+                </MudDataGrid>
+                <MudStack Row="true">
+                    <MudTextField T="string"
+                                    @bind-Value="newTestHouseName"
+                                    Variant="Variant.Filled"
+                                    Margin="Margin.Dense"
+                                    Label="New Test House Name"
+                                    Immediate="true"
+                                    Class="pr-2"/>
+
+                    <div class="add-house-div">
+                        <MudButton Variant="Variant.Filled"
+                                    Color="Color.Info"
+                                    OnClick="AddTestHouseClicked"
+                                    Disabled="@(string.IsNullOrWhiteSpace(newTestHouseName))">
+                            Add Test House
+                        </MudButton>
+                    </div>
+                </MudStack>
+            </MudStack>
+        </MudItem>
+        <MudItem xs="4">
+            @if (selectedTestHouse != null)
+            {
+                <MudPaper Style="padding: 12px"
+                          Class="mb-n2">
+                    <MudStack>
+                        <MudText Typo="Typo.h5" Style="font-weight:bold;">@testHouseName</MudText>
+                        <MudText Typo="Typo.body1" Style="font-weight:bold"
+                                 Class="mb-n2">Information</MudText>
+                        <MudStack>
+                            <MudGrid>
+                                <MudItem xs="7"
+                                         Class="grid-item-config">
+                                    <MudTextField T="string"
+                                                  @bind-Value="testHouseName"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  ShrinkLabel="true"
+                                                  Immediate="true" 
+                                                  Class="shrink-field"/>
+                                </MudItem>
+                                <MudItem xs="5" Style="align-content:center"
+                                         Class="grid-item-config">
+                                    <MudText Class="label-text">Name</MudText>
+                                </MudItem>
+                            </MudGrid>
+                            <MudGrid>
+                                <MudItem xs="1" />
+                                <MudItem xs="4">
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Success"
+                                               OnClick="UpdateClicked"
+                                               FullWidth="true"
+                                               Disabled="!HasBeenEdited()">
+                                        <MudText>Update</MudText>
+                                    </MudButton>
+                                </MudItem>
+                                <MudItem xs="2" />
+                                <MudItem xs="4">
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Error"
+                                               OnClick="DeleteClicked"
+                                               FullWidth="true">
+                                        <MudText>Delete</MudText>
+                                    </MudButton>
+                                </MudItem>
+                                <MudItem xs="1" />
+                            </MudGrid>
+                        </MudStack>
+                    </MudStack>
+                </MudPaper>
+            }
+        </MudItem>
+    </MudGrid>
+</div>
+
+@code {
+    [Parameter]
+    public List<TestHouse> TestHousees { get; set; }
+
+    private TestHouse selectedTestHouse;
+    private string testHouseName;
+    private string newTestHouseName;
+
+    private bool HasBeenEdited()
+    {
+        return selectedTestHouse.TestHouseName != testHouseName;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        TestHousees = await ViewModel.GetTestHouses();
+    }
+
+    private void RowClicked(DataGridRowClickEventArgs<TestHouse> e)
+    {
+        selectedTestHouse = e.Item;
+        testHouseName = selectedTestHouse.TestHouseName;
+    }
+
+    private string GetRowClassFunc(TestHouse TestHouse, int index)
+    {
+        if (selectedTestHouse != null &&
+            TestHouse.TestHouseId == selectedTestHouse.TestHouseId)
+            return "row-selected";
+
+        return string.Empty;
+    }
+
+    private async Task UpdateClicked()
+    {
+        TestHouse updatedTestHouse;
+        updatedTestHouse = new()
+            {
+                TestHouseId = selectedTestHouse.TestHouseId,
+                TestHouseName = testHouseName
+            };
+
+        await ViewModel.UpdateTestHouse(updatedTestHouse);
+        await UpdateTestHousees();
+        ShowSnackbarSuccess();
+    }
+
+    private async Task DeleteClicked()
+    {
+        bool shouldDelete = await ShowDeleteConfirmation(selectedTestHouse.TestHouseName);
+        if (shouldDelete)
+        {
+            await ViewModel.DeleteTestHouse(selectedTestHouse.TestHouseId);
+            await UpdateTestHousees();
+            ShowSnackbarSuccess();
+        }
+    }
+
+    private async Task AddTestHouseClicked()
+    {
+        if (!string.IsNullOrWhiteSpace(newTestHouseName))
+        {
+            var newTestHouse = new TestHouse()
+            { 
+                TestHouseName = newTestHouseName
+            };
+
+            await ViewModel.AddTestHouse(newTestHouse);
+            await UpdateTestHousees();
+            ShowSnackbarSuccess();
+        }
+    }
+
+    public async Task UpdateTestHousees()
+    {
+        TestHousees = await ViewModel.GetTestHouses();
+        StateHasChanged();
+    }
+}

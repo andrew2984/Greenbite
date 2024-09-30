@@ -30,6 +30,9 @@ public static class ServiceExtensions
 
         return services
             .AddTransient(sp => connection.AsParallel<ISchedulerData>())
-            .AddTransient(sp => connection.AsParallel<IUserData>());
+            .AddTransient(sp => connection.AsParallel<IUserData>())
+            .AddTransient(sp => connection.AsParallel<IIInvoiceStatusData>())
+            .AddTransient(sp => connection.AsParallel<ITestHouseData>())
+            .AddTransient(sp => connection.AsParallel<IDepartmentData>());
     }
 }

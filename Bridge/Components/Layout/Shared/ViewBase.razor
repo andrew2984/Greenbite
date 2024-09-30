@@ -1,12 +1,32 @@
-﻿@inject IDialogService DialogService
+﻿@using Bridge.Models
+@using Bridge.Services
+@inject IDialogService DialogService
 @inject NavigationManager NavigationManager
 @inject ISnackbar Snackbar
+@inject IAuthorisationService authService
 
 @code {
+    protected IAuthorisationService AuthService;
+    protected User CurrentUser;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        AuthService = authService;
+        CurrentUser = await AuthService.GetCurrentUser();
+    }
+
     public async Task<bool> ShowConfirmation(string text)
     {
         DialogOptions format = new DialogOptions() { DisableBackdropClick = true };
         var dialog = await DialogService.ShowAsync<YesNoDialog>(text);
+        var result = await dialog.Result;
+        return !result.Canceled;
+    }
+
+    public async Task<bool> ShowDeleteConfirmation(string text)
+    {
+        DialogOptions format = new DialogOptions() { DisableBackdropClick = true };
+        var dialog = await DialogService.ShowAsync<YesNoDialog>($"Are you sure you want to delete <b>{text}</b>?");
         var result = await dialog.Result;
         return !result.Canceled;
     }

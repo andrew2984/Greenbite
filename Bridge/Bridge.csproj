@@ -11,6 +11,7 @@
     <PackageReference Include="AutoMapper" Version="13.0.1" />
     <PackageReference Include="Blazor.ContextMenu" Version="2.1.0" />
     <PackageReference Include="Insight.Database" Version="8.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="8.0.8" />
     <PackageReference Include="MudBlazor" Version="6.*" />
   </ItemGroup>
 
@@ -19,12 +20,6 @@
     <Content Update="Components\Pages\FOR.razor">
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
-  </ItemGroup>
-
-  
-  <ItemGroup>
-    <Folder Include="Components\NewFolder\" />
-    <Folder Include="Services\" />
   </ItemGroup>
   
 </Project>

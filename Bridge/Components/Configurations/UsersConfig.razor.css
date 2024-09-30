@@ -1,0 +1,34 @@
+﻿::deep .main-grid {
+    width: 100%;
+}
+
+::deep .label-text {
+    font-weight: 456;
+    text-align: start;
+}
+
+::deep .grid-item-config {
+    max-height: 60px;
+    padding-bottom: 2px;
+}
+
+::deep .mud-input-slot.mud-input-root.mud-input-root-filled.mud-input-root-margin-dense {
+    padding-top: 8px;
+    padding-bottom: 6px;
+}
+
+::deep .mud-input-slot.mud-input-root.mud-input-root-margin-dense {
+    padding-top: 3px;
+}
+
+::deep .row-selected {
+    background-color: rgba(255, 216, 0, 0.3);
+}
+
+::deep .filter-header-cell .gap-3 {
+    gap: 0.1rem !important;
+}
+
+::deep .mud-table-row .mud-input-text {
+    font-size: 0.7rem;
+}

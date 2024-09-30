@@ -1,6 +1,54 @@
 ﻿@attribute [Route(PageRouteStatic.Configurations)]
+@attribute [Route(PageRouteStatic.ConfigurationsSections)]
 @using Bridge.Models.Static
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject ConfigurationsViewModel ViewModel
+@inject NavigationManager NavigationManager
+@inject NavigationHelperService NavHelperService
+
+<MudStack>
+    <div>
+        <MudStack Row="true"
+                  Class="title-row">
+            <MudText Style="font-weight:bold"
+                     Class="mb-3 configuration-title"
+                     Typo="Typo.h5">
+                Configurations
+            </MudText>
+            @foreach (var sector in ViewModel.ComponentMap.Keys)
+            {
+                <MudText Class="@(GetSectorClasses(sector))"
+                         Typo="Typo.body1"
+                         @onclick="@(() => OnSectorClicked(sector))">
+                    @sector
+                </MudText>
+            }
+        </MudStack>
+    </div>
+
+    <DynamicComponent Type="ViewModel.ComponentMap[SelectedSector ?? ConfigurationsStatic.Departments]" />
+
+</MudStack>
 
 @code {
+    [Parameter]
+    public string? SelectedSector { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (SelectedSector != null)
+            OnSectorClicked(NavHelperService.LastSelectedSector);
+    }
+
+    private void OnSectorClicked(string sector)
+    {
+        NavHelperService.LastSelectedSector = sector;
+        NavigationManager.NavigateTo(NavHelperService.GetConfigURL(sector));
+    }
+
+    private string GetSectorClasses(string sector) => SelectedSector == sector ?
+        $"mb-3 sector-buttons selected-sector" :
+        "mb-3 sector-buttons";
 
 }

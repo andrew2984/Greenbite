@@ -96,7 +96,7 @@ else
                 ViewModel.IsDragging = false;
                 ShowSnackbarError("Invalid Drop");
             }
-            else await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, destinationEmployeeId, correctedStartHour);
+            else await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate);
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
