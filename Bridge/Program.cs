@@ -3,8 +3,11 @@ using Bridge.Repositories;
 using Bridge.Repositories.Contracts;
 using Bridge.ViewModels;
 using Bridge.Extensions;
-using Microsoft.Data.SqlClient;
 using MudBlazor.Services;
+using Bridge.Services;
+using Bridge.ViewModels.Configurations;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.Negotiate;
 
 const string BridgeKey = "Bridge";
 
@@ -25,12 +28,36 @@ builder.Services.AddRazorComponents()
 builder.Services.AddMudServices();
 builder.Services.AddBlazorContextMenu();
 
+// Services
+builder.Services.AddScoped<AuthorisationService>();
+builder.Services.AddScoped<StatusMonitorFunctionsService>();
+builder.Services.AddScoped<NavigationHelperService>();
+builder.Services.AddScoped<RgbHelperService>();
+
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();
+builder.Services.AddScoped<StatusMonitorViewModel>();
+builder.Services.AddScoped<ConfigurationsViewModel>();
+builder.Services.AddScoped<DepartmentsViewModel>();
+builder.Services.AddScoped<InvoiceStatusesViewModel>();
+builder.Services.AddScoped<UsersViewModel>();
+builder.Services.AddScoped<TestHousesViewModel>();
 
 // Repos
 builder.Services.AddTransient<ISchedulerRepository, SchedulerRepository>();
+builder.Services.AddTransient<IDepartmentRepository, DepartmentRepository>();
 builder.Services.AddTransient<IUserRepository, UserRepository>();
+builder.Services.AddTransient<IInvoiceStatusRepository, InvoiceStatusRepository>();
+builder.Services.AddTransient<ITestHouseRepository, TestHouseRepository>();
+
+// Auth
+builder.Services.AddScoped<IAuthorisationService, AuthorisationService>();
+builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNegotiate();
+
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = options.DefaultPolicy;
+});
 
 builder.Services.ConfigureInsightDatabaseProvider(
             BridgeKey,
@@ -46,10 +73,12 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
-
-app.UseStaticFiles();
-app.UseAntiforgery();
+app.UseHttpsRedirection()
+   .UseStaticFiles()
+   .UseRouting()
+   .UseAuthentication()
+   .UseAuthorization()
+   .UseAntiforgery();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

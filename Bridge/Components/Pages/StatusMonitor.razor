@@ -1,6 +1,67 @@
 ﻿@attribute [Route(PageRoutesMain.StatusMonitor)]
+@using Bridge.Models
+@using Bridge.Models.Scheduler
 @using Bridge.Models.Static
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject StatusMonitorViewModel ViewModel
+@inject StatusMonitorFunctionsService FunctionService
+
+<div>
+    <MudStack>
+        <MudText Style="font-weight:bold"
+                 Class="mb-3"
+                 Typo="Typo.h5">
+            Status Monitor
+        </MudText>
+        <MudDataGrid T="ScheduleItem"
+                     Items="ViewModel.ScheduleItems"
+                     Filterable="true"
+                     FilterMode="DataGridFilterMode.ColumnFilterRow"
+                     Dense="true"
+                     Height="calc(90vh - 100px)"
+                     Hover="true"
+                     HeaderClass="header-class"
+                     Class="monitor-grid">
+            <Columns>
+                <PropertyColumn Title="TE Number"
+                                Property="x => x.TestEquipment.TENumber"
+                                CellStyle="font-weight:bold"
+                                Class="te-number-col"/>
+                <PropertyColumn Title="Equipment Name"
+                                Property="x => x.TestEquipment.ModelNo" />
+                <PropertyColumn Title="Date Started"
+                                Property="x => x.RunDate"
+                                Format="dd/MM/yyyy"
+                                Class="date-filter-field"/>
+                <PropertyColumn Title="Estimated Finish"
+                                Property="@(x => FunctionService.GetEstimatedEndDate(x))"
+                                Format="dd/MM/yyyy"
+                                Class="date-filter-field" />
+                <PropertyColumn Title="Engineer"
+                                Property="@(x => x.User.FullName)" />
+                <PropertyColumn Title="Owner"
+                                Property="@(x => x.TestEquipment.Department)" />
+                <TemplateColumn Title="Progress"
+                                Filterable="false">
+                    <CellTemplate>
+                        <MudProgressLinear Color="Color.Success"
+                                           Rounded="true"
+                                           Size="Size.Medium"
+                                           Value="@(FunctionService.GetScheduleItemProgress(context.Item))" />
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+        </MudDataGrid>
+    </MudStack>
+</div>
+
 
 @code {
+    public List<ScheduleItem> StatusMonitorItems { get; set; }
 
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.PopulateSchedules();
+    }
 }

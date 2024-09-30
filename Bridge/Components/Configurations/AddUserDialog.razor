@@ -1,0 +1,134 @@
+﻿@using Bridge.Models
+@using Bridge.Models.Static
+@using MudBlazor.Utilities
+
+<MudDialog Style="overflow:hidden">
+    <DialogContent>
+        <div>
+            <MudStack Class="mt-n8 mb-2">
+                <MudText Typo="Typo.h5" Style="font-weight:bold;">@userFullName</MudText>
+                <MudStack>
+                    <MudGrid>
+                        <MudItem xs="7"
+                                    Class="grid-item-config">
+                            <MudTextField T="string"
+                                            @bind-Value="username"
+                                            Variant="Variant.Filled"
+                                            Margin="Margin.Dense"
+                                            ShrinkLabel="true"
+                                            Immediate="true" />
+                        </MudItem>
+                        <MudItem xs="5" Style="align-content:center"
+                                    Class="grid-item-config">
+                            <MudText Class="label-text">Username</MudText>
+                        </MudItem>
+                        <MudItem xs="7"
+                                    Class="grid-item-config">
+                            <MudTextField T="string"
+                                            @bind-Value="userFirstName"
+                                            Variant="Variant.Filled"
+                                            Margin="Margin.Dense"
+                                            ShrinkLabel="true"
+                                            Immediate="true" />
+                        </MudItem>
+                        <MudItem xs="5" Style="align-content:center"
+                                    Class="grid-item-config">
+                            <MudText Class="label-text">First Name</MudText>
+                        </MudItem>
+                        <MudItem xs="7"
+                                 Class="grid-item-config">
+                            <MudTextField T="string"
+                                          @bind-Value="userLastName"
+                                          Variant="Variant.Filled"
+                                          Margin="Margin.Dense"
+                                          ShrinkLabel="true"
+                                          Immediate="true" />
+                        </MudItem>
+                        <MudItem xs="5" Style="align-content:center"
+                                 Class="grid-item-config">
+                            <MudText Class="label-text">Last Name</MudText>
+                        </MudItem>
+                        <MudItem xs="7"
+                                    Class="grid-item-config">
+                            <MudSelect T="int?"
+                                       @bind-Value="userRole"
+                                       Variant="Variant.Filled"
+                                       Margin="Margin.Dense"
+                                       ShrinkLabel="true"
+                                       Immediate="true">
+                                @foreach (var pair in RolesStatic.GetRolesDict())
+                                {
+                                    <MudSelectItem T="int?" Value="pair.Key">@pair.Value</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="5" Style="align-content:center"
+                                    Class="grid-item-config">
+                            <MudText Class="label-text">Role</MudText>
+                        </MudItem>
+                    </MudGrid>
+                    <MudGrid Class="mt-2">
+                        <MudItem xs="1" />
+                        <MudItem xs="4">
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       OnClick="ConfirmClicked"
+                                       FullWidth="true"
+                                       Disabled="!IsComplete()">
+                                <MudText>Confirm</MudText>
+                            </MudButton>
+                        </MudItem>
+                        <MudItem xs="2" />
+                        <MudItem xs="4">
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Error"
+                                       OnClick="CancelClicked"
+                                       FullWidth="true">
+                                <MudText>Cancel</MudText>
+                            </MudButton>
+                        </MudItem>
+                        <MudItem xs="1" />
+                    </MudGrid>
+                </MudStack>
+            </MudStack>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] MudDialogInstance MudDialog { get; set; }
+
+    private string username;
+    private string userFirstName;
+    private string userLastName;
+    private string userFullName;
+    private int? userRole;
+
+
+    private async Task ConfirmClicked()
+    {
+        User user;
+        user = new()
+        {
+            Username = username,
+            FirstName = userFirstName,
+            LastName = userLastName,
+            RoleId = userRole ?? 0
+        };
+
+        MudDialog.Close(user);
+    }
+
+    private void CancelClicked()
+    {
+        MudDialog.Cancel();
+    }
+
+    private bool IsComplete()
+    {
+        return !string.IsNullOrWhiteSpace(username) &&
+            !string.IsNullOrWhiteSpace(userFirstName) &&
+            !string.IsNullOrWhiteSpace(userLastName) &&
+            userRole != null;
+    }
+}

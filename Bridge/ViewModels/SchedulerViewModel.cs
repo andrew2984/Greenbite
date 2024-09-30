@@ -1,11 +1,13 @@
-﻿using Bridge.Models;
+﻿using AutoMapper.Internal;
+using Bridge.Models;
 using Bridge.Models.Scheduler;
 using Bridge.Repositories.Contracts;
+using Microsoft.IdentityModel.Tokens;
 using MudBlazor;
 
 namespace Bridge.ViewModels
 {
-    public class SchedulerViewModel
+    public class SchedulerViewModel : ViewModelBase
     {
         public List<EmployeeSchedule> EmployeeSchedules { get; set; } = new();
         public List<ScheduleItem> DropZoneScheduleItems { get; set; } = new();
@@ -16,7 +18,6 @@ namespace Bridge.ViewModels
         public int PayloadSourceEmployeeId { get; set; }
         public float PayloadDestinationStartHour { get; set; }
         public bool IsDragging { get; set; }
-        public Action? InvokeStateHasChanged { get; set; }
         public Action? SchedulesUpdated { get; set; }
         public ISchedulerRepository schedulerRepo { get; set; }
         public IUserRepository userRepo { get; set; }
@@ -33,10 +34,19 @@ namespace Bridge.ViewModels
             Users = await userRepo.GetAllUsers();
             List<ScheduleItem> scheduleItems = await schedulerRepo.GetDropZoneScheduleItemsByDate(SelectedDate);
 
+            if (scheduleItems.IsNullOrEmpty())
+                return;
+
             Dictionary<int, List<ScheduleItem>> dict = Users.ToDictionary(x => x.UserId, x => new List<ScheduleItem>());
             foreach (var item in scheduleItems)
-                if (item.UserId != null && !item.IsSubcontract)
+            {
+                if (item.UserId != null &&
+                    !item.IsSubcontract &&
+                    dict.ContainsKey((int)item.UserId))
+                {
                     dict[(int)item.UserId].Add(item);
+                }
+            }
             List<EmployeeSchedule> employeeSchedules = dict
                 .Select(x => new EmployeeSchedule()
                 {
@@ -136,9 +146,9 @@ namespace Bridge.ViewModels
             return nearestValidStartTime;
         }
 
-        public async Task ScheduleItemDropped(int itemId, int? destinationEmployeeId, float? destinationStartHour)
+        public async Task ScheduleItemDropped(int itemId, int? destinationEmployeeId, float? destinationStartHour, DateTime? startDate)
         {
-            await schedulerRepo.UpdateScheduleItemDropped(itemId, destinationEmployeeId, destinationStartHour);
+            await schedulerRepo.UpdateScheduleItemDropped(itemId, destinationEmployeeId, destinationStartHour, startDate);
 
             DragPayload = null;
             IsDragging = false;

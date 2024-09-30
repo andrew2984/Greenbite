@@ -6,6 +6,7 @@ namespace Bridge.Models.Static
     public static class PageRouteStatic
     {
         public const string Configurations = "configurations";
+        public const string ConfigurationsSections = "configurations/{SelectedSector}";
     }
 
     // Buttons on left of bar

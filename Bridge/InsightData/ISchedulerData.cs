@@ -15,6 +15,10 @@ namespace Bridge.InsightData
         [Sql("ScheduleItem_Read_ByStartDate")]
         [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<List<ScheduleItem>> GetScheduleItemsByStartDate(DateTime? startDate);
+
+        [Sql("ScheduleItem_Read_StartedItems")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
+        Task<List<ScheduleItem>> GetScheduleItemsStarted();
         #endregion
 
         #region Update
@@ -22,7 +26,7 @@ namespace Bridge.InsightData
         Task<int> UpdateScheduleItem(ScheduleItem request);
 
         [Sql("ScheduleItem_Update_ItemDroppedOnUser")]
-        Task<int> UpdateScheduleItemDropped(int scheduleItemId, int? userId, float? startHour);
+        Task<int> UpdateScheduleItemDropped(int scheduleItemId, int? userId, float? startHour, DateTime? startDate);
 
         [Sql("ScheduleItem_Update_EstimatedDuration")]
         Task<int> UpdateScheduleItemDuration(int scheduleItemId, float estimatedDuration);
