@@ -35,12 +35,6 @@
     [Parameter]
     public string? SelectedSector { get; set; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        if (SelectedSector != null)
-            OnSectorClicked(NavHelperService.LastSelectedSector);
-    }
-
     private void OnSectorClicked(string sector)
     {
         NavHelperService.LastSelectedSector = sector;

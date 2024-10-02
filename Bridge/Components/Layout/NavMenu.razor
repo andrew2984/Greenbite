@@ -7,6 +7,7 @@
 @inject NavigationManager NavigationManager
 @inject NavigationHelperService NavigationHelper
 @inherits ViewBase
+@implements IAsyncDisposable
 @rendermode InteractiveServer
 
 <div>
@@ -33,7 +34,7 @@
 
             <Restrict ToRole="RolesStatic.Manager">
                 <div style="max-height:40px">
-                    <MudNavLink Href="@configHref"
+                    <MudNavLink OnClick="@ConfigButtonClicked"
                                 Match="NavLinkMatch.Prefix"
                                 DisableRipple="true"
                                 Class="config-button nav-link">
@@ -59,13 +60,14 @@
             string name = Regex.Replace(field.Name, "(\\B[A-Z])", " $1");
             pageRouteDict[name] = (string)field.GetValue(null);
         }
+
+        NavigationManager.LocationChanged += (s,e) => StateHasChanged();
     }
 
     // Checks if current URI starts with given href
     private bool ShouldBeHighlighted(string href)
     {
-        string uriExtension = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-        return uriExtension.StartsWith(href);
+        return NavigationHelper.IsOnPage(href);
     }
 
     private string GetNavLinkClass(string href)
@@ -80,8 +82,13 @@
         return GetNavLinkClass(PageRouteStatic.Configurations);
     }
 
-    private async Task ConfigButtonClicked()
+    private void ConfigButtonClicked()
     {
         NavigationManager.NavigateTo(NavigationManager.BaseUri + NavigationHelper.GetConfigURL(NavigationHelper.LastSelectedSector));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        NavigationManager.LocationChanged -= (s, e) => StateHasChanged();
     }
 }

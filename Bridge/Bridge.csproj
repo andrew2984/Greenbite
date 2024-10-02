@@ -6,6 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Content Remove="wwwroot\css\PackingNoteTemplate.css" />
+  </ItemGroup>
+
   
   <ItemGroup>
     <PackageReference Include="AutoMapper" Version="13.0.1" />
@@ -20,6 +24,11 @@
     <Content Update="Components\Pages\FOR.razor">
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
+  </ItemGroup>
+
+  
+  <ItemGroup>
+    <None Include="wwwroot\css\PackingNoteTemplate.css" />
   </ItemGroup>
   
 </Project>

@@ -2,6 +2,7 @@
 @using Bridge.Models
 @using Bridge.Models.Scheduler
 @using Bridge.Models.Static
+@using Bridge.Models.UI
 @using Bridge.Services
 @using Bridge.ViewModels
 @inject StatusMonitorViewModel ViewModel
@@ -45,10 +46,13 @@
                 <TemplateColumn Title="Progress"
                                 Filterable="false">
                     <CellTemplate>
-                        <MudProgressLinear Color="Color.Success"
-                                           Rounded="true"
-                                           Size="Size.Medium"
-                                           Value="@(FunctionService.GetScheduleItemProgress(context.Item))" />
+                        @{
+                            StatusMonitorProgress progress = FunctionService.GetScheduleItemProgress(context.Item);
+                            <MudProgressLinear Color="progress.Colour"
+                                               Rounded="true"
+                                               Size="Size.Medium"
+                                               Value="progress.Progress" />
+                        }
                     </CellTemplate>
                 </TemplateColumn>
             </Columns>
