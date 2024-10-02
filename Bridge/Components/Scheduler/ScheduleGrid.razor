@@ -1,4 +1,5 @@
-﻿@using Bridge.Models.Scheduler
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models.Scheduler
 @using Bridge.ViewModels
 @implements IAsyncDisposable
 @inject SchedulerViewModel ViewModel
@@ -52,7 +53,7 @@
             </MudItem>
 
             <MudItem xs="10"
-                        Class="drop-zone-grid">
+                     Class="drop-zone-grid">
                 <SubcontractingRow ScheduleItems="SubcontractSchedule"/>
             </MudItem>
         </MudGrid>

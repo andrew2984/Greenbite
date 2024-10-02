@@ -33,6 +33,7 @@ public static class ServiceExtensions
             .AddTransient(sp => connection.AsParallel<IUserData>())
             .AddTransient(sp => connection.AsParallel<IIInvoiceStatusData>())
             .AddTransient(sp => connection.AsParallel<ITestHouseData>())
+            .AddTransient(sp => connection.AsParallel<IPackingNoteData>())
             .AddTransient(sp => connection.AsParallel<IDepartmentData>());
     }
 }

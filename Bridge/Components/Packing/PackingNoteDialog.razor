@@ -1,0 +1,233 @@
+﻿@using Bridge.Models
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject IJSRuntime JsRuntime
+@inject PackingViewModel ViewModel
+
+<MudDialog Style="overflow:hidden">
+    <TitleContent>
+        <MudGrid>
+            <MudItem xs="8">
+                <MudText Style="font-weight:bold"
+                         Class="mb-3"
+                         Typo="Typo.h6">
+                    Create Packing Note
+                </MudText>
+            </MudItem>
+            <MudItem xs="3"
+                     Style="display:flex; justify-content:end">
+                    <MudButton Color="Color.Success"
+                               Variant="Variant.Filled"
+                               Size="Size.Small"
+                               OnClick="PrintClicked"
+                               Disabled="@(!isComplete && carousel.SelectedIndex == 1)">
+                        Print
+                    </MudButton>
+            </MudItem>
+            <MudItem xs="1" Style="display:flex; justify-content:end">
+                <MudButton Color="Color.Error"
+                           Variant="Variant.Filled"
+                           Size="Size.Small"
+                           OnClick="CloseClicked">
+                    Close
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </TitleContent>
+    <DialogContent>
+        <div>
+            <MudCarousel @ref="carousel"
+                         Class="mud-full-width"
+                         ShowArrows="isComplete" 
+                         TData="object"
+                         Style="height:88vh"
+                         AutoCycle="false"
+                         ShowBullets="false"
+                         ArrowsPosition="Position.Start">
+                <MudCarouselItem Transition="Transition.Slide">
+                    <div>
+                        <MudGrid>
+                            <MudItem xs="1"/>
+                            <MudItem xs="5">
+                                <MudStack>
+                                    <MudTextField T="string"
+                                                  ValueChanged="@PackingNoteNumberChanged"
+                                                  Label="Packing Note Number"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  Immediate="true" />
+                                    <MudTextField T="string"
+                                                  ValueChanged="RecipientChanged"
+                                                  Label="Recipient"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  Immediate="true" />
+                                    <MudDatePicker DateChanged="SendDateChanged"
+                                                   MinDate="minDate"
+                                                   Variant="Variant.Filled"
+                                                   Label="Send Date"
+                                                   PickerVariant="PickerVariant.Inline"/>
+                                </MudStack>
+                            </MudItem>
+                            <MudItem xs="1"/>
+                            <MudItem xs="4">
+                                <MudStack>
+                                    <MudAutocomplete @ref="autocomplete"
+                                                     T="string"
+                                                     ValueChanged="TENumberChanged"
+                                                     Label="TE Number"
+                                                     Variant="Variant.Filled"
+                                                     Dense="true"
+                                                     Margin="Margin.Dense"
+                                                     SearchFunc="SearchFunc"/>
+                                    <div style="height: 75vh; overflow-y:auto">
+                                        <MudStack>
+                                            @if (selectedTEs.Count > 0)
+                                            {
+                                                foreach (var te in selectedTEs)
+                                                {
+                                                    <MudButton EndIcon="@Icons.Material.Filled.Delete"
+                                                               Style="align-items:start; justify-content:start;"
+                                                               OnClick="@(() => RemoveTEClicked(te))">
+                                                        @te
+                                                    </MudButton>
+                                                }
+                                            }
+                                        </MudStack>
+                                    </div>
+                                </MudStack>
+                            </MudItem>
+                            <MudItem xs="1" />
+                        </MudGrid>
+                    </div>
+                </MudCarouselItem>
+                <MudCarouselItem Transition="Transition.Slide">
+                    <div id="packing-note"
+                         class="ml-14 mr-14 packing-note-div">
+                        <PackingNoteTemplate PackingNoteNumber="@packingNoteNumber"
+                                             Recipient="@recipient"
+                                             SendDate="(DateTime)sendDate"
+                                             IsBearley="@isBearley"
+                                             TestEquipmentList="selectedTEs"/>
+                    </div>
+                </MudCarouselItem>
+            </MudCarousel>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    public MudDialogInstance MudDialog { get; set; }
+
+    private MudCarousel<object> carousel;
+    private string packingNoteNumber;
+    private string recipient;
+    private DateTime? sendDate;
+    private string currentTE;
+    private List<string> selectedTEs = new();
+    private MudAutocomplete<string> autocomplete;
+    private bool packingNotePrinted = false;
+    private List<string> test = new()
+    {
+        "help", "me", "test", "pls", "wubba", "1", "2", "3", "4", "5", "6", "7", "8", "9", "end", "bruh", "how", "long", "do", "you", "go", "mate", "er", "ri", "no"
+    };
+
+    private DateTime minDate = DateTime.Today;
+
+    private bool isComplete = false;
+    private bool isBearley => recipient.Contains("bearley", StringComparison.InvariantCultureIgnoreCase);
+
+    private void TENumberChanged(string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value) && !selectedTEs.Contains(value))
+            selectedTEs.Add(value);
+
+        autocomplete.Clear();
+
+        SetIsComplete();
+    }
+
+    private void RemoveTEClicked(string te)
+    {
+        selectedTEs.Remove(te);
+        SetIsComplete();
+    }
+
+    private async Task<IEnumerable<string>> SearchFunc(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return test
+                .Where(x => !selectedTEs.Contains(x));
+
+        return test
+            .Where(x => x.Contains(value, StringComparison.InvariantCultureIgnoreCase) &&
+                !selectedTEs.Contains(x));
+    }
+
+    private void PackingNoteNumberChanged(string value)
+    {
+        packingNoteNumber = value;
+        SetIsComplete();
+    }
+
+    private void RecipientChanged(string value)
+    {
+        recipient = value;
+        SetIsComplete();
+    }
+
+    private void SendDateChanged(DateTime? value)
+    {
+        sendDate = value;
+        SetIsComplete();
+    }
+
+    private void SetIsComplete()
+    {
+        isComplete = !string.IsNullOrWhiteSpace(packingNoteNumber) &&
+            !string.IsNullOrWhiteSpace(recipient) &&
+            sendDate != null &&
+            selectedTEs.Count > 0;
+
+        MudDialog.StateHasChanged();
+    }
+
+    private async Task PrintClicked()
+    {
+        if (!isComplete) return;
+
+        await JsRuntime.InvokeVoidAsync("PrintDiv", "#packing-note");
+
+        PackingNote newPackingNote = new()
+        {
+            Recipient = recipient,
+            SendDate = (DateTime)sendDate,
+            PackingNoteNumber = packingNoteNumber,
+            IsBearley = isBearley,
+            TENumbers = selectedTEs
+        };
+
+        bool alreadyExists = ViewModel.PackingNotes
+            .Any(x => x.SendDate.Equals(newPackingNote.SendDate) &&
+                x.Recipient == newPackingNote.Recipient &&
+                x.PackingNoteNumber == newPackingNote.PackingNoteNumber &&
+                x.IsBearley == newPackingNote.IsBearley &&
+                x.TENumbers.SequenceEqual(newPackingNote.TENumbers));
+
+        if (alreadyExists) return;
+
+        await ViewModel.CreatePackingNote(newPackingNote);
+        await ViewModel.PopulatePackingNotes();
+
+        packingNotePrinted = true;
+    }
+
+    private async Task CloseClicked()
+    {
+        if (packingNotePrinted)
+            MudDialog.Close();
+        
+        MudDialog.Cancel();
+    }
+}

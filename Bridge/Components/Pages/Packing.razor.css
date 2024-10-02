@@ -1,0 +1,25 @@
+﻿.description-col {
+    max-width: 25em;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+::deep .filter-header-cell .gap-3 {
+    gap: 0.1rem !important;
+}
+
+::deep .mud-table-row .mud-input-text {
+    font-size: 0.7rem;
+}
+
+::deep .monitor-grid .filter-header-cell .mud-grid-item-xs-5 {
+    display: none !important;
+}
+
+::deep .monitor-grid .filter-header-cell .mud-grid-item-xs-7 {
+    max-width: 100% !important;
+}
+
+::deep .monitor-grid .filter-header-cell .mud-grid {
+    display: block !important;
+}

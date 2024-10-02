@@ -33,6 +33,7 @@ builder.Services.AddScoped<AuthorisationService>();
 builder.Services.AddScoped<StatusMonitorFunctionsService>();
 builder.Services.AddScoped<NavigationHelperService>();
 builder.Services.AddScoped<RgbHelperService>();
+builder.Services.AddScoped<CloneService>();
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();
@@ -42,6 +43,7 @@ builder.Services.AddScoped<DepartmentsViewModel>();
 builder.Services.AddScoped<InvoiceStatusesViewModel>();
 builder.Services.AddScoped<UsersViewModel>();
 builder.Services.AddScoped<TestHousesViewModel>();
+builder.Services.AddScoped<PackingViewModel>();
 
 // Repos
 builder.Services.AddTransient<ISchedulerRepository, SchedulerRepository>();
@@ -49,6 +51,7 @@ builder.Services.AddTransient<IDepartmentRepository, DepartmentRepository>();
 builder.Services.AddTransient<IUserRepository, UserRepository>();
 builder.Services.AddTransient<IInvoiceStatusRepository, InvoiceStatusRepository>();
 builder.Services.AddTransient<ITestHouseRepository, TestHouseRepository>();
+builder.Services.AddTransient<IPackingNoteRepository, PackingNoteRepository>();
 
 // Auth
 builder.Services.AddScoped<IAuthorisationService, AuthorisationService>();

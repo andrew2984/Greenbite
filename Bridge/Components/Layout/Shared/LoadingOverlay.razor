@@ -1,0 +1,26 @@
+﻿@if (IsLoading)
+{
+    <MudOverlay Absolute
+                Visible
+                LightBackground="true"
+                ZIndex="2000">
+        <MudStack AlignItems="AlignItems.Center"
+                  Class="max-height"
+                  Justify="Justify.Center">
+            <MudProgressCircular Color="Color.Primary"
+                                 Indeterminate
+                                 Size="Size.Large"
+                                 StrokeWidth="4"
+                                 Value="50" />
+            <MudText Align="Align.Center"
+                     Typo="Typo.h4">
+                Loading...
+            </MudText>
+        </MudStack>
+    </MudOverlay>
+}
+
+@code {
+    [Parameter]
+    public bool IsLoading { get; set; }
+}

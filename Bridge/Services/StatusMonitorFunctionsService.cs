@@ -1,4 +1,6 @@
 ﻿using Bridge.Models.Scheduler;
+using Bridge.Models.UI;
+using MudBlazor;
 
 namespace Bridge.Services
 {
@@ -7,7 +9,7 @@ namespace Bridge.Services
         private float workdayEndHour = 17;
         private float workdayDuration = 7.5f;
 
-        public float GetScheduleItemProgress(ScheduleItem scheduleItem)
+        public StatusMonitorProgress GetScheduleItemProgress(ScheduleItem scheduleItem)
         {
             return GetScheduleItemProgress(scheduleItem.RunDate ?? DateTime.MinValue, scheduleItem.CompletionDate = scheduleItem.CompletionDate, scheduleItem.EstimatedDuration);
         }
@@ -46,16 +48,26 @@ namespace Bridge.Services
             return result;
         }
 
-        public float GetScheduleItemProgress(DateTime runDate, DateTime? completionDate, float estimatedDuration)
+        public StatusMonitorProgress GetScheduleItemProgress(DateTime runDate, DateTime? completionDate, float estimatedDuration)
         {
-            if (completionDate != null) return 100;
+            if (completionDate != null)
+                return new StatusMonitorProgress(100, Color.Success);
 
             var estimatedEnd = GetEstimatedEndDate(runDate, estimatedDuration);
 
             var remainingHours = (estimatedEnd - DateTime.Now).TotalHours;
             var expectedHours = (estimatedEnd - runDate).TotalHours;
 
-            return (float)((remainingHours * 100) / expectedHours);
+            float progress = (float)((remainingHours * 100) / expectedHours);
+
+            if (progress < -10)
+                return new StatusMonitorProgress(50, Color.Error);
+            else if (progress < 0)
+                return new StatusMonitorProgress(50, Color.Warning);
+            else if (progress > 90)
+                return new StatusMonitorProgress(90, Color.Success);
+            else 
+                return new StatusMonitorProgress(progress, Color.Success);
         }
 
         private float GetFirstDayHoursRemaining(DateTime runDate) =>
