@@ -17,5 +17,6 @@ namespace Bridge.Models.Scheduler
         public DateTime? CompletionDate { get; set; }
         public DateTime? RunDate { get; set; }
         public bool IsSubcontract { get; set; } = false;
+        public string CellRGB { get; set; }
     }
 }

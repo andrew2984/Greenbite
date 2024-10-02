@@ -159,30 +159,11 @@ else
 
     public string GetStyles()
     {
-        Random rng = new Random();
-        var num = rng.Next(1, 5);
-
-        string color = string.Empty;
+        string color = MyScheduleItem.CellRGB;
         string opacity = string.Empty;
 
         if (isPreview)
             opacity = "opacity: 0.4;";
-
-        switch (num)
-        {
-            case 1:
-                color = "goldenrod";
-                break;
-            case 2:
-                color = "red";
-                break;
-            case 3:
-                color = "blue";
-                break;
-            case 4:
-                color = "forestgreen";
-                break;
-        }
 
         return $"{GetPositioning()} {opacity} --cell-color: {color}";
     }
