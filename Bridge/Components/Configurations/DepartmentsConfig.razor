@@ -21,6 +21,7 @@
                              Hover="true"
                              RowClassFunc="GetRowClassFunc"
                              FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
                              Height="calc(83vh - 100px)"
                              Filterable="true"
                              SortMode="SortMode.None">
@@ -168,13 +169,19 @@
                             <MudGrid>
                                 <MudItem xs="7"
                                          Class="grid-item-config">
-                                    <MudNumericField T="int"
+                                    <MudTextField T="string"
+                                                  @bind-Value="departmentNumber"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  ShrinkLabel="true"
+                                                  Immediate="true" />
+                                    @* <MudNumericField T="int"
                                                      @bind-Value="departmentNumber"
                                                      Variant="Variant.Filled"
                                                      Margin="Margin.Dense"
                                                      HideSpinButtons="true"
                                                      ShrinkLabel="true"
-                                                     Immediate="true" />
+                                                     Immediate="true" /> *@
                                 </MudItem>
                                 <MudItem xs="5" Style="align-content:center"
                                          Class="grid-item-config">
@@ -248,7 +255,7 @@
     private string schedulerEmail;
     private string statusEmail;
     private string departmentName;
-    private int departmentNumber;
+    private string departmentNumber;
     private MudColor departmentColour = new(0, 0, 0, 1);
 
     private bool HasBeenEdited()
@@ -371,9 +378,9 @@
 
     private async Task AddDepartmentClicked()
     {
-        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, DisableBackdropClick = true };
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
 
-        var dialog = await DialogService.ShowAsync<AddInvoiceStatusDialog>("Add Department", format);
+        var dialog = await DialogService.ShowAsync<AddDepartmentDialog>("Add Department", format);
         var result = await dialog.Result;
 
         if (!result.Canceled)

@@ -3,10 +3,10 @@
     background: var(--cell-color);
     color: white;
     user-select: none;
-    height: 50px;
+    height: 48px;
     display: flex;
     justify-content: center;
-    background-color: rgba(150, 150, 250, 0.01);
+    background-color: rgba(150, 150, 250, 0.08);
 }
 
 .item-absolute {

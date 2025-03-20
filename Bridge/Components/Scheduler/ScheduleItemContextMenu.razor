@@ -1,10 +1,14 @@
 ﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
 @using Bridge.Models.Scheduler
 @using Bridge.Repositories
 @using Bridge.Repositories.Contracts
 @using Bridge.ViewModels
 @inject SchedulerViewModel ViewModel
+@inject NavigationManager NavManager
+@inject IDialogService DialogService
 @inject ISchedulerRepository repo
+@inherits ViewBase
 
 <ContextMenu @ref="contextMenu"
              Id="scheduleContextMenu"
@@ -12,6 +16,7 @@
              OnAppearing="OnMenuOpen"
              OnHiding="OnMenuHide">
     <MudNumericField T="float"
+                     Class="mb-2"
                      Min="0.5f"
                      Max="9"
                      HideSpinButtons="true"
@@ -24,11 +29,32 @@
                      Variant="Variant.Filled"
                      Margin="Margin.Dense"
                      Error="isErroneous"
+                     Disabled="!durationChangeEnabled"
                      ErrorText="@($"Max duration is {maxDuration.ToString("#.#")}")"/>
     
-    Missing Test Equipment
-    <Item>Missing T.E.</Item>
-    <Item>Follow Up Reminder</Item>
+    @if (scheduleItem.TENumber != null)
+    {
+        if (scheduleItem.IsSubcontract)
+        {
+            <Seperator />
+            <b>Subcontract</b>
+            <Item OnClick="RequestSubcontractQuoteClicked">Request Subcontract Quote</Item>
+            <Item OnClick="SubmitSubcontractQuoteClicked">Submit Subcontract Quote</Item>
+        }
+        <Seperator/>
+        <b>Missing Test Equipment</b>
+        <Item OnClick="MissingTEClicked">Missing T.E.</Item>
+        <Item OnClick="FollowUpReminderClicked">Follow Up Reminder</Item>
+        <Seperator />
+        <b>Failure Occurrence Report</b>
+        <Item OnClick="FileFORClicked">File an F.O.R.</Item>
+        <Seperator />
+        <b>Logger</b>
+        <Item OnClick="ViewLoggerEntryClicked">View Logger Entry</Item>
+        <Seperator />
+        <b>Instrument Stability Report</b>
+        <Item OnClick="CreateISRClicked">Create an I.S.R.</Item>
+    }
 </ContextMenu>
 
 @code {
@@ -40,13 +66,25 @@
     private float endDuration = 0;
     private float maxDuration = 0;
     private bool isErroneous = false;
+    private bool durationChangeEnabled = false;
 
     public async Task OnMenuOpen(MenuAppearingEventArgs e)
     {
         isErroneous = false;
 
-        scheduleItem = (ScheduleItem)e.ContextMenuTrigger.Attributes["MyScheduleItem"];
-        employeeId = (int)e.ContextMenuTrigger.Attributes["EmployeeId"];
+        if (e.ContextMenuTrigger is null)
+        {
+            var data = (Dictionary<string, object>)e.Data;
+            scheduleItem = (ScheduleItem)data["MyScheduleItem"];
+            employeeId = (int)data["EmployeeId"];
+            durationChangeEnabled = (bool)data["DurationChangeEnabled"];
+        }
+        else
+        {
+            scheduleItem = (ScheduleItem)e.ContextMenuTrigger.Attributes["MyScheduleItem"];
+            employeeId = (int)e.ContextMenuTrigger.Attributes["EmployeeId"];
+            durationChangeEnabled = (bool)e.ContextMenuTrigger.Attributes["DurationChangeEnabled"];
+        }
 
         initialDuration = scheduleItem.EstimatedDuration;
         endDuration = initialDuration;
@@ -130,10 +168,61 @@
             return false;
         }
 
-        await ViewModel.SaveChangedDuration(scheduleItem.ScheduleItemId, endDuration);
+        await ViewModel.SaveChangedDuration(scheduleItem, endDuration);
 
         initialDuration = endDuration;
         await InvokeAsync(ViewModel.InvokeStateHasChanged);
         return true;
+    }
+
+    private async Task RequestSubcontractQuoteClicked()
+    {
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
+        var parameters = new DialogParameters<TestHouseSelectorDialog> { { x => x.MyScheduleItem, scheduleItem } };
+        var dialog = await DialogService.ShowAsync<TestHouseSelectorDialog>(string.Empty, parameters, format);
+        var result = await dialog.Result;
+    }
+
+    private async Task SubmitSubcontractQuoteClicked()
+    {
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
+        var parameters = new DialogParameters<ApproverSelectorDialog> { { x => x.MyScheduleItem, scheduleItem } };
+        var dialog = await DialogService.ShowAsync<ApproverSelectorDialog>(string.Empty, parameters, format);
+        var result = await dialog.Result;
+    }
+
+    private async Task MissingTEClicked()
+    {
+        
+    }
+
+    private async Task FollowUpReminderClicked()
+    {
+        
+    }
+
+    private async Task FileFORClicked()
+    {
+        
+    }
+
+    private async Task ViewLoggerEntryClicked()
+    {
+        var loggerItemId = await ViewModel.GetLoggerItemId(scheduleItem.ScheduleItemId);
+
+        if (loggerItemId is null)
+        {
+            await ShowDialog("Missing", "This item is not present in the Logger");
+        }
+        else
+        {
+            string url = $"{NavManager.BaseUri}logger/table/{loggerItemId}";
+            NavManager.NavigateTo(url);
+        }
+    }
+
+    private async Task CreateISRClicked()
+    {
+        
     }
 }

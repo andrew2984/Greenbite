@@ -9,7 +9,7 @@
 .employee-div {
     background-color: rgb(0,40,80);
     border-radius: 0px 10px 10px 0px;
-    height:50px;
+    height:48px;
     align-content: center;
 }
 
@@ -29,4 +29,46 @@
     height: calc(80vh - 340px);
     left: var(--timeline);
     transform: translateY(4px);
+}
+
+::deep .shrink-names {
+    height: calc(80vh - 340px);
+    padding-bottom: 8px;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+::deep .shrink-names-no-scroll {
+    height: calc(80vh - 340px);
+    padding-bottom: 8px;
+    overflow: hidden;
+    scrollbar-width: none;
+}
+
+::deep .week-timeline {
+    width: 246vw;
+    margin-left: 14vw;
+}
+
+.secret-scrollbar {
+    float: right;
+    overflow-y: auto;
+    overflow-x: hidden;
+    width: 10px;
+    height: calc(80vh - 340px);
+}
+
+::deep .day-grid {
+    overflow-y: auto;
+    overflow-x: hidden;
+    height: calc(80vh - 340px);
+    width: 97vw;
+    display: flex
+}
+
+::deep .not-day-grid {
+    overflow: hidden;
+    height: calc(80vh - 340px);
+    width: 97vw;
+    display: flex
 }

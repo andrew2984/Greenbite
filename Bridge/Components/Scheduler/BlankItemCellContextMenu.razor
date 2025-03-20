@@ -1,0 +1,217 @@
+﻿@using BlazorContextMenu
+@using Bridge.Models.Scheduler
+@using Bridge.Repositories
+@using Bridge.Repositories.Contracts
+@using Bridge.ViewModels
+@using MudBlazor.Utilities
+@inject SchedulerViewModel ViewModel
+@inject ISchedulerRepository repo
+@inject IBlazorContextMenuService contextMenuService
+
+<ContextMenu @ref="contextMenu"
+             Id="blankItemContextMenu"
+             AutoHideEvent="AutoHideEvent.MouseUp"
+             OnAppearing="OnMenuOpen"
+             OnHiding="OnMenuHide">
+    <div style="display:flex">
+        <b style="margin:auto">Add New Cell</b>
+    </div>
+    <MudAutocomplete T="string"
+                     Immediate="true"
+                     SearchFunc="SearchFunc"
+                     Label="Name"
+                     ValueChanged="CustomNameChanged"
+                     CoerceText="false"
+                     CoerceValue="true"
+                     OpenChanged="SetIsInFocus"
+                     Variant="Variant.Filled"
+                     Margin="Margin.Dense" />
+    <MudNumericField T="float"
+                     Min="0.5f"
+                     Max="9"
+                     HideSpinButtons="true"
+                     Label="Duration (Hours)"
+                     OnKeyDown="OnDurationFieldKeyPressed"
+                     @bind-Value="endDuration"
+                     Immediate="true"
+                     Variant="Variant.Filled"
+                     Margin="Margin.Dense"
+                     Error="isErroneous"
+                     ErrorText="@($"Max duration is {maxDuration.ToString("#.#")}")"/>
+    <div>
+        <MudColorPicker @bind-Value="cellColour"
+                        Class="new-colour-picker"
+                        Style="@($"--colour:{GetRGBString()}")"
+                        Label="Colour"
+                        PickerOpened="@(() => SetIsInFocus(true))"
+                        PickerClosed="@(() => SetIsInFocus(false))"
+                        Placeholder="Select Colour"
+                        ColorPickerView="ColorPickerView.Spectrum"
+                        ShowAlpha="false"
+                        ShowModeSwitch="false"
+                        PickerVariant="PickerVariant.Inline"
+                        Variant="Variant.Filled"
+                        Margin="Margin.Dense"
+                        ColorPickerMode="ColorPickerMode.RGB"
+                        AnchorOrigin="Origin.BottomRight" />
+    </div>
+    <div style="display:flex">
+        <MudButton Class="mt-1 mb-1"
+                   Style="margin:auto"
+                   Variant="Variant.Filled"
+                   Color="Color.Success"
+                   OnClick="SubmitCell">
+            <MudText>Submit</MudText>
+        </MudButton>
+    </div>
+</ContextMenu>
+
+@code {
+    private ContextMenu contextMenu;
+    int employeeId;
+    private string newName = string.Empty;
+    private float startHour = 0;
+    private DateTime startDate;
+    private bool isInFocus = false;
+    private float initialDuration = 0;
+    private float endDuration = 0;
+    private float maxDuration = 0;
+    private bool isErroneous = false;
+    private MudColor cellColour = new(0, 50, 100, 1);
+    private IEnumerable<string> autocompleteCustomNames => ViewModel.CustomScheduleCells.Select(x => x.CustomScheduleCellName);
+
+    public async Task OnMenuOpen(MenuAppearingEventArgs e)
+    {
+        isErroneous = false;
+
+        if (e.ContextMenuTrigger is null)
+        {
+            var data = (Dictionary<string, object>)e.Data;
+            startHour = (float)data["StartHour"];
+            employeeId = (int)data["EmployeeId"];
+            startDate = (DateTime)data["StartDate"];
+        }
+        else
+        {
+            startHour = (float)e.ContextMenuTrigger.Attributes["StartHour"];
+            employeeId = (int)e.ContextMenuTrigger.Attributes["EmployeeId"];
+            startDate = (DateTime)e.ContextMenuTrigger.Attributes["StartDate"];
+        }
+
+        newName = string.Empty;
+        cellColour = new(0, 50, 100, 1);
+        initialDuration = 0.5f;
+        endDuration = initialDuration;
+        maxDuration = GetMaxDuration();
+    }
+
+    public async Task OnMenuHide(MenuHidingEventArgs e)
+    {
+        if (isInFocus)
+            e.PreventHide = true;
+    }
+
+    public async Task SetIsInFocus(bool isInFocus)
+    {
+        this.isInFocus = isInFocus;
+    }
+
+    public float GetMaxDuration()
+    {
+        if (employeeId > 0)
+        {
+            var schedule = ViewModel.EmployeeSchedules
+                .First(x => x.UserId == employeeId).ScheduleItems
+                .OrderBy(x => x.StartHour)
+                .ToList();
+
+            var nextScheduleItem = schedule.FirstOrDefault(x => x.StartHour > startHour);
+
+            if (nextScheduleItem != null)
+                return nextScheduleItem.StartHour - startHour ?? 0;
+            else return 7.5f - startHour;
+        }
+        else return 7.5f;
+    }
+
+    public async Task CustomNameChanged(string value)
+    {
+        newName = value;
+
+        if (autocompleteCustomNames.Contains(value))
+        {
+            var selectedCustomCell = ViewModel.CustomScheduleCells.First(x => x.CustomScheduleCellName == value);
+
+            endDuration = selectedCustomCell.DefaultDuration;
+            cellColour = selectedCustomCell.CellRGB;
+        }
+    }
+
+    public async Task OnDurationFieldKeyPressed(KeyboardEventArgs e)
+    {
+        if (e.Code == "Enter")
+        {
+            await SubmitCell();
+        }
+    }
+
+    private float GetValidDuration(float value)
+    {
+        if (value < 0.5 || value > maxDuration)
+        {
+            isErroneous = true;
+            return -1;
+        }
+
+        isErroneous = false;
+        value = (float)(Math.Round(value * 2, 0) / 2);
+
+        return value;
+    }
+
+    private async Task SubmitCell()
+    {
+        bool success = await ConfirmNewCell();
+
+        if (success)
+            await contextMenuService.HideMenu(contextMenu.Id);
+    }
+
+    private async Task<bool> ConfirmNewCell()
+    {
+        endDuration = GetValidDuration(endDuration);
+        if (endDuration == -1)
+        {
+            endDuration = initialDuration;
+            return false;
+        }
+
+        ScheduleItem newScheduleItem = new ScheduleItem()
+        {
+            UserId = employeeId,
+            StartHour = startHour,
+            StartDate = startDate,
+            EstimatedDuration = endDuration,
+            CustomName = newName ?? string.Empty,
+            CellRGB = GetRGBString()
+        };
+
+        await ViewModel.AddNewCell(newScheduleItem);
+
+        initialDuration = endDuration;
+        await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        return true;
+    }
+
+    private async Task<IEnumerable<string>> SearchFunc(string value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return autocompleteCustomNames;
+
+        return autocompleteCustomNames.Where(x => x.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+    }
+
+    private string GetRGBString()
+    {
+        return $"rgb({cellColour.R},{cellColour.G},{cellColour.B})";
+    }
+}

@@ -1,0 +1,396 @@
+﻿@using Blazored.TextEditor
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.ViewModels.Configurations
+@inject IJSRuntime JSRuntime
+@inject EmailTemplatesConfigViewModel ViewModel
+@inject IDialogService DialogService
+@inherits ViewBase
+
+<div class="mt-n2 ml-4 mr-4">
+    <MudGrid>
+        <MudItem xs="7">
+            <MudStack>
+                <MudDataGrid T="EmailTemplateModel"
+                             Items="EmailTemplates"
+                             Dense="true"
+                             RowClick="RowClicked"
+                             Class="main-grid"
+                             Hover="true"
+                             RowClassFunc="GetRowClassFunc"
+                             FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+                             Height="calc(83vh - 100px)"
+                             Filterable="true"
+                             SortMode="SortMode.None">
+                    <Columns>
+                        <PropertyColumn Property="x => x.TemplateName"
+                                        Title="Template Name" />
+                        <PropertyColumn Property="x => x.Subject"
+                                        Title="Subject" />
+                        <PropertyColumn Property="x => x.Type"
+                                        Title="Type" />
+                        <TemplateColumn Filterable="false"
+                                        Sortable="false">
+                            <CellTemplate>
+                                <MudIconButton OnClick="@(() => DownloadTemplate(context.Item))"
+                                               Icon="@Icons.Material.Filled.Download"
+                                               Style="float:right"/>
+                            </CellTemplate>
+                        </TemplateColumn>
+                    </Columns>
+                </MudDataGrid>
+                <div style="height:5vh; align-self:center">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Info"
+                               OnClick="AddEmailTemplateClicked">
+                        <MudText>Add Email Template</MudText>
+                    </MudButton>
+                </div>
+            </MudStack>
+        </MudItem>
+        <MudItem xs="5">
+            <MudStack>
+                @if (selectedTemplate != null)
+                {
+                    <MudPaper Style="padding: 12px"
+                              Class="mb-n2">
+                        <MudStack Style="height:calc(83vh - 123px); overflow-y:auto; padding-right:8px">
+                            <MudText Typo="Typo.h5" Style="font-weight:bold;">@templateName</MudText>
+                            <MudStack>
+                                <MudGrid>
+                                    <MudItem xs="7"
+                                             Class="grid-item-config">
+                                        <MudTextField T="string"
+                                                      @bind-Value="templateName"
+                                                      Variant="Variant.Filled"
+                                                      Margin="Margin.Dense"
+                                                      ShrinkLabel="true"
+                                                      Immediate="true"
+                                                      Class="shrink-field" />
+                                    </MudItem>
+                                    <MudItem xs="5" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudText Class="label-text">Template Name</MudText>
+                                    </MudItem>
+                                    <MudItem xs="7"
+                                             Class="grid-item-config">
+                                        <MudTextField T="string"
+                                                      @bind-Value="subject"
+                                                      Variant="Variant.Filled"
+                                                      Margin="Margin.Dense"
+                                                      ShrinkLabel="true"
+                                                      Immediate="true"
+                                                      Class="shrink-field" />
+
+                                    </MudItem>
+                                    <MudItem xs="5" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudText Class="label-text">Subject</MudText>
+                                    </MudItem>
+                                    <MudItem xs="7"
+                                             Class="grid-item-config">
+                                        <MudTextField T="string"
+                                                      @bind-Value="type"
+                                                      Variant="Variant.Filled"
+                                                      Margin="Margin.Dense"
+                                                      ShrinkLabel="true"
+                                                      Immediate="true"
+                                                      Class="shrink-field" />
+
+                                    </MudItem>
+                                    <MudItem xs="5" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudText Class="label-text">Type</MudText>
+                                    </MudItem>
+
+                                    <MudItem xs="3" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudText Class="label-text">Attachments</MudText>
+                                    </MudItem>
+                                    <MudItem xs="4" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudFileUpload T="IBrowserFile"
+                                                       FilesChanged="AttachmentChanged">
+                                            <ActivatorContent>
+                                                <MudButton HtmlTag="label"
+                                                           Variant="Variant.Filled"
+                                                           Color="Color.Primary"
+                                                           StartIcon="@Icons.Material.Filled.CloudUpload"
+                                                           Size="Size.Small">
+                                                    <MudText Style="font-size:12px">Add Attachment</MudText>
+                                                </MudButton>
+                                            </ActivatorContent>
+                                        </MudFileUpload>
+                                    </MudItem>
+                                </MudGrid>
+
+                                <div class="attachments-list">
+                                    <MudStack>
+                                        @if (attachments.Count == 0)
+                                        {
+                                            <MudButton Style="align-items:start; justify-content:start;"
+                                                       Size="Size.Small">
+                                                <MudText Style="font-size:12px">None</MudText>
+                                            </MudButton>
+                                        }
+                                        @foreach (var attachment in attachments)
+                                        {
+                                            <MudButton EndIcon="@Icons.Material.Filled.Delete"
+                                                        Style="align-items:start; justify-content:start;"
+                                                        IconSize="Size.Small"
+                                                        Size="Size.Small"
+                                                        OnClick="@(() => DeleteAttachment(attachment.Filename))">
+                                                <MudText Style="font-size:12px">@attachment.Filename</MudText>
+                                            </MudButton>
+                                        }
+                                    </MudStack>
+                                </div>
+
+                                <MudText Class="label-text pt-4">Content</MudText>
+
+                                <MudGrid>
+                                    <MudItem xs="7">
+                                        <div>
+                                            <BlazoredTextEditor @ref="@editor"
+                                                                Placeholder="Email Content"
+                                                                EditorCssClass="editor">
+                                                <ToolbarContent>
+                                                    <span class="ql-formats">
+                                                        <button class="ql-bold"></button>
+                                                        <button class="ql-underline"></button>
+                                                    </span>
+                                                    <span class="ql-formats">
+                                                        <select class="ql-color"></select>
+                                                        <select class="ql-background"></select>
+                                                    </span>
+                                                    <span class="ql-formats">
+                                                        <button class="ql-list" value="ordered"></button>
+                                                        <button class="ql-list" value="bullet"></button>
+                                                    </span>
+                                                </ToolbarContent>
+                                                <EditorContent>
+                                                    @((MarkupString)initialEditorValue)
+                                                </EditorContent>
+                                            </BlazoredTextEditor>
+                                        </div>
+                                    </MudItem>
+                                    <MudItem xs="5">
+                                        <div>
+                                            <MudPaper Class="keyword-list">
+                                                <MudStack>
+                                                    @foreach (var keyword in ViewModel.GetKeywords())
+                                                    {
+                                                        <MudButton OnClick="@(() => KeywordClicked(keyword))"
+                                                                   FullWidth="true">
+                                                            <MudText Style="font-size: 14px">@keyword</MudText>
+                                                        </MudButton>
+                                                    }
+                                                </MudStack>
+                                            </MudPaper>
+                                        </div>
+                                    </MudItem>
+                                </MudGrid>
+
+                            </MudStack>
+                        </MudStack>
+                    </MudPaper>
+                    <MudStack Row="true"
+                              Style="padding-top:8px">
+                        <MudButton Variant="Variant.Filled"
+                                    Color="Color.Success"
+                                    OnClick="UpdateClicked"
+                                    FullWidth="true"
+                                    Disabled="!HasBeenEdited()">
+                            <MudText>Update</MudText>
+                        </MudButton>
+                        <MudSpacer/>
+                        <MudButton Variant="Variant.Filled"
+                                    Color="Color.Info"
+                                    OnClick="PreviewClicked"
+                                    FullWidth="true">
+                            <MudText>Preview</MudText>
+                        </MudButton>
+                        <MudSpacer />
+                        <MudButton Variant="Variant.Filled"
+                                    Color="Color.Error"
+                                    OnClick="DeleteClicked"
+                                    FullWidth="true">
+                            <MudText>Delete</MudText>
+                        </MudButton>
+                    </MudStack>
+                }
+            </MudStack>
+        </MudItem>
+    </MudGrid>
+</div>
+
+@code {
+    [Parameter]
+    public List<EmailTemplateModel> EmailTemplates { get; set; }
+
+    private BlazoredTextEditor editor;
+    private bool editorInitialised = false;
+    private bool updateContent = false;
+    private string initialEditorValue;
+
+    private EmailTemplateModel selectedTemplate;
+    private string templateName;
+    private string subject;
+    private string type;
+    private string content;
+    public List<EmailAttachment> attachments = new();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        EmailTemplates = await ViewModel.PopulateEmailTemplates();
+    }
+
+    private bool HasBeenEdited()
+    {
+        return true;
+    }
+
+    private async Task RowClicked(DataGridRowClickEventArgs<EmailTemplateModel> e)
+    {
+        selectedTemplate = e.Item;
+        templateName = selectedTemplate.TemplateName;
+        subject = selectedTemplate.Subject;
+        type = selectedTemplate.Type;
+        attachments = selectedTemplate.Attachments;
+        content = selectedTemplate.Content;
+
+        if (editor != null)
+            await editor.LoadHTMLContent(content);
+        else initialEditorValue = content;
+    }
+
+    private string GetRowClassFunc(EmailTemplateModel template, int index)
+    {
+        if (selectedTemplate != null &&
+            template.EmailTemplateModelId == selectedTemplate.EmailTemplateModelId)
+            return "row-selected";
+
+        return string.Empty;
+    }
+
+    private async Task UpdateClicked()
+    {
+        var template = await GetDisplayedEmailTemplate();
+
+        await ViewModel.UpdateEmailTemplate(template);
+        await UpdateEmailTemplates();
+        ShowSnackbarSuccess();
+    }
+
+    private async Task DeleteClicked()
+    {
+        bool shouldDelete = await ShowDeleteConfirmation(selectedTemplate.TemplateName);
+        if (shouldDelete)
+        {
+            await ViewModel.DeleteEmailTemplate(selectedTemplate.EmailTemplateModelId);
+            await UpdateEmailTemplates();
+            ShowSnackbarSuccess();
+        }
+    }
+
+    private async Task AddEmailTemplateClicked()
+    {
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Large, FullWidth = true, BackdropClick = false };
+
+        var dialog = await DialogService.ShowAsync<AddEmailTemplateDialog>("Add Email Template", format);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await ViewModel.CreateEmailTemplate((EmailTemplateModel)result.Data);
+            await UpdateEmailTemplates();
+            ShowSnackbarSuccess();
+        }
+    }
+
+    public async Task UpdateEmailTemplates()
+    {
+        EmailTemplates = await ViewModel.PopulateEmailTemplates();
+        StateHasChanged();
+    }
+
+    private async Task DownloadTemplate(EmailTemplateModel template)
+    {
+        var emailInfo = await ViewModel.GenerateEmail(template, JSRuntime);
+        if (emailInfo.Error != null)
+        {
+            await ShowDialog("ERROR", emailInfo.Error);
+            return;
+        }
+    }
+
+    private async Task PreviewClicked()
+    {
+        var templateModel = await GetDisplayedEmailTemplate();
+
+        var emailInfo = await ViewModel.GenerateEmail(templateModel, JSRuntime);
+        if (emailInfo.Error != null)
+        {
+            await ShowDialog("ERROR", emailInfo.Error);
+            return;
+        }
+    }
+
+    private async Task KeywordClicked(string keyword)
+    {
+        var substitution = $"<<{keyword}>>";
+
+        await editor.InsertText(substitution);
+    }
+
+    public async Task AttachmentChanged(IBrowserFile file)
+    {
+        int maxSize = 5000000;
+        if (file.Size < maxSize)
+        {
+            try
+            {
+                var bytes = await ViewModel.AttachmentChanged(file, maxSize);
+                var attachment = new EmailAttachment()
+                {
+                    Filename = file.Name,
+                    BinaryContent = bytes,
+                    EmailTemplateModelId = selectedTemplate.EmailTemplateModelId
+                };
+
+                attachments.Add(attachment);
+            }
+            catch (Exception ex)
+            {
+                await ShowDialog("ERROR", ex.Message);
+            }
+        }
+        else await ShowDialog("Size Limit Exceeded", "Please ensure the size is less than 5 MB.");
+    }
+
+    public async Task DeleteAttachment(string fileName)
+    {
+        attachments = attachments
+            .Where(x => x.Filename != fileName)
+            .ToList();
+    }
+
+    public async Task<EmailTemplateModel> GetDisplayedEmailTemplate()
+    {
+        var currentContent = await editor.GetHTML();
+
+        EmailTemplateModel templateModel = new()
+        {
+            EmailTemplateModelId = selectedTemplate.EmailTemplateModelId,
+            TemplateName = templateName,
+            Subject = subject,
+            Type = type,
+            Attachments = attachments,
+            Content = currentContent
+        };
+
+        return templateModel;
+    }
+}

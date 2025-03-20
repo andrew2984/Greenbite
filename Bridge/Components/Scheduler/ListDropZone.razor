@@ -1,7 +1,12 @@
-﻿@using Bridge.Models.Scheduler
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models.Scheduler
+@using Bridge.Services
 @using Bridge.ViewModels
 @implements IAsyncDisposable
 @inject SchedulerViewModel ViewModel
+@inject TENumberToStringService TENumberService
+@rendermode InteractiveServer
+@inherits ViewBase
 
 <div ondragover="event.preventDefault();"
      @ondrop="HandleDrop">
@@ -20,21 +25,31 @@
         </MudStack>
         <div style="overflow-x:auto" class="pb-2 mt-n2">
             <MudStack>
+                @* <div style="display:flex: width:95%">
+                    @foreach (var schedule in GetFilteredScheduleItems().Take(ScheduleItems.Count / 2))
+                    {
+                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
+                    }
+                </div>
+                <div style="display:flex: width:95%">
+                    @foreach (var schedule in GetFilteredScheduleItems().Skip(ScheduleItems.Count / 2))
+                    {
+                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
+                    }
+                </div> *@
                 <MudStack Row="true"
-                          Style="width:95%;">
+                          Style="width:95%;" >
                     @foreach (var schedule in GetFilteredScheduleItems().Take(ScheduleItems.Count / 2))
                     {
                         <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false"/>
-                        <MudSpacer/>
                     }
                 </MudStack>
                 <div/>
                 <MudStack Row="true"
-                            Style="width:95%;">
+                          Style="width:95%;">
                     @foreach (var schedule in GetFilteredScheduleItems().Skip(ScheduleItems.Count / 2))
                     {
                         <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
-                        <MudSpacer />
                     }
                 </MudStack>
             </MudStack>
@@ -71,7 +86,7 @@
             if (!string.IsNullOrWhiteSpace(filter))
             {
                 var filtered = ScheduleItems
-                    .Where(x => x.TENumber.Contains(filter));
+                    .Where(x => TENumberService.GetTENumberString(x.TENumber).Contains(filter));
 
                 filterListCache = filtered
                     .ToList();
@@ -92,10 +107,25 @@
 
     public async Task HandleDrop()
     {
-        if (ViewModel.DragPayload != null &&
-            (ViewModel.DragPayload.UserId != null || ViewModel.DragPayload.IsSubcontract))
+        var payload = ViewModel.DragPayload;
+
+        if (payload != null)
         {
-            await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, null, null, null);
+            if (payload.UserId != null || payload.IsSubcontract)
+            {
+                if (payload.TENumber is null && payload.CustomName != "Annual Leave")
+                {
+                    await ViewModel.RemoveCustomCell(payload.ScheduleItemId);
+                    ShowSnackbarError("Cell Removed");
+                }
+                else
+                    await ViewModel.ScheduleItemDroppedInDropZone(payload.ScheduleItemId);
+            }
+            else
+            {
+                ViewModel.DragPayload = null;
+                ViewModel.IsDragging = false;
+            }
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);

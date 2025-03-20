@@ -19,17 +19,20 @@
                      Class="ml-1 mr-3 bridge-title">
                      BRIDGE
             </MudText>
-            @foreach (var pageRoutePair in pageRouteDict)
-            {
-                <div>
-                    <MudNavLink Href="@pageRoutePair.Value" 
-                                Match="NavLinkMatch.Prefix"
-                                DisableRipple="true"
-                                Class="nav-link">
-                        <MudText Class="@GetNavLinkClass(pageRoutePair.Value)">@pageRoutePair.Key</MudText>
-                    </MudNavLink>
-                </div>
-            }
+            <MudStack Row="true"
+                      Class="top-bar-stack">
+                @foreach (var pageRoutePair in pageRouteDict)
+                {
+                    <div class="nav-buttons">
+                        <MudNavLink Href="@pageRoutePair.Value" 
+                                    Match="NavLinkMatch.Prefix"
+                                    Ripple="false"
+                                    Class="@pageRoutePair.Value">
+                            <MudText Class="@GetNavLinkClass(pageRoutePair.Value)">@pageRoutePair.Key</MudText>
+                        </MudNavLink>
+                    </div>
+                }
+            </MudStack>
             <MudSpacer/>
 
             <Restrict ToRole="RolesStatic.Manager">
@@ -79,7 +82,7 @@
 
     private string GetConfigLinkClass()
     {
-        return GetNavLinkClass(PageRouteStatic.Configurations);
+        return GetNavLinkClass(PageRouteConfigStatic.Configurations);
     }
 
     private void ConfigButtonClicked()

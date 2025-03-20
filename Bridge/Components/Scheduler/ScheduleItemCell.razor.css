@@ -4,8 +4,7 @@
     color: white;
     margin: 0px 3px 0px 3px;
     user-select: none;
-    cursor:grab;
-    height: 50px;
+    height: 48px;
     display: flex;
     justify-content: center;
     box-shadow: 0px 0px 0px 2px rgba(0,0,0,0.2) inset;
@@ -13,6 +12,10 @@
 
 .item-absolute {
     position: absolute;
+}
+
+.item-grabbable {
+    cursor: grab;
 }
 
 .state-button {

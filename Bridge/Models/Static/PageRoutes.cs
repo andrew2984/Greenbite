@@ -3,10 +3,21 @@
 namespace Bridge.Models.Static
 {
     // Button(s) on far right of bar
-    public static class PageRouteStatic
+    public static class PageRouteConfigStatic
     {
         public const string Configurations = "configurations";
         public const string ConfigurationsSections = "configurations/{SelectedSector}";
+    }
+
+    public static class PageRouteLoggerStatic
+    {
+        public const string LoggerSections = "logger/{SelectedMode}";
+        public const string LoggerTableLoggerItemId = "logger/{SelectedMode}/{SelectedLoggerItemId:int?}";
+    }
+
+    public static class PageRouteOrdersStatic
+    {
+        public const string OrdersSections = "orders/{SelectedOrdersTab}";
     }
 
     // Buttons on left of bar
@@ -20,5 +31,14 @@ namespace Bridge.Models.Static
         public const string Orders = "orders";
         public const string StatusMonitor = "status-monitor";
         public const string FOR = "for";
+        public const string BulkMove = "bulk-move";
+        public const string Labels = "labels";
+        public const string ExtensionRequests = "extension-requests";
+        public const string Commissioning = "commissioning";
+    }
+
+    public static class PageRoutesHidden
+    {
+        public const string HaloRedirect = "halo-redirect";
     }
 }

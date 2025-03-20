@@ -20,6 +20,7 @@
                              Hover="true"
                              RowClassFunc="GetRowClassFunc"
                              FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
                              Height="calc(83vh - 100px)"
                              Filterable="true"
                              SortMode="SortMode.None">
@@ -210,7 +211,7 @@
 
     private async Task AddUserClicked()
     {
-        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, DisableBackdropClick = true };
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
 
         var dialog = await DialogService.ShowAsync<AddUserDialog>("Add User", format);
         var result = await dialog.Result;

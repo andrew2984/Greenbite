@@ -29,4 +29,46 @@
 ::deep .top-bar-stack {
     vertical-align: middle;
     width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+::deep .scheduler {
+    width: 117px;
+}
+
+::deep .workload {
+    width: 113px;
+}
+
+::deep .logger {
+    width: 95px;
+}
+
+::deep .isr {
+    width: 77px;
+}
+
+::deep .packing {
+    width: 102px;
+}
+
+::deep .orders {
+    width: 93px;
+}
+
+::deep .status-monitor {
+    width: 152px;
+}
+
+::deep .for {
+    width: 83px;
+}
+
+::deep .bulk-move {
+    width: 120px;
+}
+
+::deep .labels {
+    width: 120px;
 }

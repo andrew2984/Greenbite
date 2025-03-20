@@ -8,15 +8,26 @@
 
   <ItemGroup>
     <Content Remove="wwwroot\css\PackingNoteTemplate.css" />
+    <Content Remove="wwwroot\js\DownloadFile.js" />
+    <Content Remove="wwwroot\js\ReadCookie.js" />
+    <Content Remove="wwwroot\js\WriteCookie.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <_ContentIncludedByDefault Remove="wwwroot\js\DownloadFile.js" />
+    <_ContentIncludedByDefault Remove="wwwroot\js\WriteCookie.js" />
   </ItemGroup>
 
   
   <ItemGroup>
     <PackageReference Include="AutoMapper" Version="13.0.1" />
     <PackageReference Include="Blazor.ContextMenu" Version="2.1.0" />
+    <PackageReference Include="Blazored.TextEditor" Version="1.1.2" />
+    <PackageReference Include="HtmlAgilityPack" Version="1.11.74" />
     <PackageReference Include="Insight.Database" Version="8.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="8.0.8" />
-    <PackageReference Include="MudBlazor" Version="6.*" />
+    <PackageReference Include="MimeKit" Version="4.10.0" />
+    <PackageReference Include="MudBlazor" Version="8.3.0" />
   </ItemGroup>
 
   
@@ -24,11 +35,26 @@
     <Content Update="Components\Pages\FOR.razor">
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
+    <Content Update="Components\Scheduler\BlankItemCellContextMenu.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="wwwroot\js\SyncScrolls.js">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
 
   
   <ItemGroup>
     <None Include="wwwroot\css\PackingNoteTemplate.css" />
+    <None Include="wwwroot\js\DownloadFile.js" />
+    <None Include="wwwroot\js\ReadCookie.js" />
+    <None Include="wwwroot\js\WriteCookie.js" />
+  </ItemGroup>
+
+  
+  <ItemGroup>
+    <Folder Include="Components\Labels\" />
   </ItemGroup>
   
 </Project>

@@ -10,6 +10,7 @@ namespace Bridge.ViewModels
     {
         public List<PackingNote> PackingNotes { get; set; } = new();
         public IPackingNoteRepository packingRepo { get; set; }
+        public int NextNoteId { get; set; }
 
         public PackingViewModel(IPackingNoteRepository packingRepo)
         {
@@ -19,6 +20,8 @@ namespace Bridge.ViewModels
         public async Task PopulatePackingNotes()
         {
             PackingNotes = await packingRepo.GetAllPackingNotes();
+            NextNoteId = PackingNotes
+                .Max(x => x.PackingNoteId) + 1;
         }
 
         public async Task CreatePackingNote(PackingNote packingNote)

@@ -13,7 +13,6 @@
     <DialogContent>
         <div>
             <MudStack>
-                <MudText Typo="Typo.h5" Style="font-weight:bold;">@invoiceStatusName</MudText>
                 <MudText Typo="Typo.body1" Style="font-weight:bold"
                          Class="mb-n2">Information</MudText>
                 <MudStack>
@@ -85,10 +84,10 @@
 </MudDialog>
 
 @code {
-    [CascadingParameter] MudDialogInstance MudDialog { get; set; }
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
 
     private string invoiceStatusName;
-    private MudColor statusColour = new(0, 0, 0, 1);
+    private MudColor statusColour = new(0, 50, 100, 1);
 
     private bool IsComplete()
     {
@@ -104,10 +103,10 @@
     {
         InvoiceStatus newStatus;
         newStatus = new()
-            {
-                InvoiceStatusName = invoiceStatusName,
-                InvoiceStatusRGB = GetRGBString()
-            };
+        {
+            InvoiceStatusName = invoiceStatusName,
+            InvoiceStatusRGB = GetRGBString()
+        };
 
         MudDialog.Close(newStatus);
     }

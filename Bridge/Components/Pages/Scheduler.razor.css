@@ -6,6 +6,15 @@
 .list-drop-div {
     height: fit-content;
     background-color: rgb(234, 234, 234);
+    position: relative;
+}
+
+.drop-overlay {
+    top: 0;
+    z-index: 10;
+    position: absolute;
+    height: 100%;
+    width: 100%
 }
 
 .cancel-div {
@@ -19,8 +28,7 @@
     overflow: hidden;
 }
 
-.inner-cancel-div:hover
-{
+.inner-cancel-div:hover {
     cursor: grab;
 }
 
@@ -29,6 +37,7 @@
     height: 150%;
     width: 150%;
     transform: rotate(-10deg);
+    z-index: 10;
 }
 
 ::deep .cancel-content {
@@ -39,4 +48,8 @@
 
 ::deep .mud-picker .mud-input-root {
     padding: 18px 12px 6px !important;
+}
+
+::deep .mud-picker .mud-input-label {
+    font-size: 14px;
 }

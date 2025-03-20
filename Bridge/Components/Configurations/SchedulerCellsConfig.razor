@@ -1,0 +1,261 @@
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Services
+@using Bridge.ViewModels.Configurations
+@using MudBlazor.Utilities
+@rendermode InteractiveServer
+@inject SchedulerCellsViewModel ViewModel
+@inject IDialogService DialogService
+@inject RgbHelperService RgbHelper
+@inherits ViewBase
+
+<div class="mt-n2 ml-4 mr-4">
+    <MudGrid>
+        <MudItem xs="8">
+            <MudStack>
+                <MudDataGrid T="CustomScheduleCell"
+                             Items="ScheduleCells"
+                             Dense="true"
+                             RowClick="RowClicked"
+                             Class="main-grid"
+                             Hover="true"
+                             RowClassFunc="GetRowClassFunc"
+                             FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+                             Height="calc(83vh - 100px)"
+                             Filterable="true"
+                             SortMode="SortMode.None">
+                    <Columns>
+                        <TemplateColumn Filterable="false"
+                                        CellStyle="padding-left:0px; width:10px;">
+                            <CellTemplate>
+                                <div class="grid-colour-div"
+                                     style="@($"--colour:{context.Item.CellRGB};")" />
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <PropertyColumn Property="x => x.CustomScheduleCellName"
+                                        Title="Cell Name"/>
+                        <PropertyColumn Property="x => x.DefaultDuration"
+                                        Title="Default Duration" />
+                    </Columns>
+                </MudDataGrid>
+                <div style="height:5vh; align-self:center">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Info"
+                               OnClick="AddCustomScheduleCellClicked">
+                        Add Custom Cell
+                    </MudButton>
+                </div>
+            </MudStack>
+        </MudItem>
+        <MudItem xs="4">
+            @if (selectedScheduleCell != null)
+            {
+                <MudPaper Style="padding: 12px"
+                          Class="mb-n2">
+                    <MudStack>
+                        <MudText Typo="Typo.h5" Style="font-weight:bold;">@customScheduleCellName</MudText>
+                        <MudText Typo="Typo.body1" Style="font-weight:bold"
+                                 Class="mb-n2">Information</MudText>
+                        <MudStack>
+                            <MudGrid>
+                                <MudItem xs="7"
+                                         Class="grid-item-config">
+                                    <MudTextField T="string"
+                                                  @bind-Value="customScheduleCellName"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  ShrinkLabel="true"
+                                                  Immediate="true" />
+                                </MudItem>
+                                <MudItem xs="5" Style="align-content:center"
+                                         Class="grid-item-config">
+                                    <MudText Class="label-text">Name</MudText>
+                                </MudItem>
+                            </MudGrid>
+                            <MudGrid>
+                                <MudItem xs="7"
+                                         Class="grid-item-config">
+                                    <MudNumericField T="float"
+                                                     @bind-Value="defaultDuration"
+                                                     Class="mb-2"
+                                                     Min="0.5f"
+                                                     Max="7.5f"
+                                                     HideSpinButtons="true"
+                                                     Immediate="true"
+                                                     Variant="Variant.Filled"
+                                                     Margin="Margin.Dense" />
+                                </MudItem>
+                                <MudItem xs="5" Style="align-content:center"
+                                         Class="grid-item-config">
+                                    <MudText Class="label-text">Default Duration</MudText>
+                                </MudItem>
+                            </MudGrid>
+                            <MudGrid>
+                                <MudItem xs="7"
+                                         Class="grid-item-config">
+                                    <MudColorPicker @bind-Value="cellColour"
+                                                    Placeholder="Select Colour"
+                                                    ColorPickerView="ColorPickerView.Spectrum"
+                                                    DisableAlpha="true"
+                                                    DisableModeSwitch="true"
+                                                    PickerVariant="PickerVariant.Inline"
+                                                    Variant="Variant.Filled"
+                                                    Margin="Margin.Dense"
+                                                    ColorPickerMode="ColorPickerMode.RGB"
+                                                    AnchorOrigin="Origin.BottomRight" />
+                                </MudItem>
+                                <MudItem xs="2" Style="align-content:center"
+                                         Class="grid-item-config">
+                                    <MudText Class="label-text">Colour</MudText>
+                                </MudItem>
+                                <MudItem xs="3" Style="align-content:center; overflow:hidden"
+                                         Class="grid-item-config">
+                                    <div class="colour-div"
+                                         style="@($"--colour:{GetRGBString()};")" />
+                                </MudItem>
+                            </MudGrid>
+                            <MudGrid>
+                                <MudItem xs="1" />
+                                <MudItem xs="4">
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Success"
+                                               OnClick="UpdateClicked"
+                                               FullWidth="true"
+                                               Disabled="!HasBeenEdited()">
+                                        <MudText>Update</MudText>
+                                    </MudButton>
+                                </MudItem>
+                                <MudItem xs="2" />
+                                <MudItem xs="4">
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Error"
+                                               OnClick="DeleteClicked"
+                                               FullWidth="true">
+                                        <MudText>Delete</MudText>
+                                    </MudButton>
+                                </MudItem>
+                                <MudItem xs="1" />
+                            </MudGrid>
+                        </MudStack>
+                    </MudStack>
+                </MudPaper>
+            }
+        </MudItem>
+    </MudGrid>
+</div>
+
+@code {
+    [Parameter]
+    public List<CustomScheduleCell> ScheduleCells { get; set; }
+
+    private float maxDuration = 7.5f;
+    private CustomScheduleCell selectedScheduleCell;
+    private string customScheduleCellName;
+    private float defaultDuration;
+    private MudColor cellColour = new(0, 0, 0, 1);
+
+    private bool HasBeenEdited()
+    {
+        return selectedScheduleCell.CustomScheduleCellName != customScheduleCellName ||
+            selectedScheduleCell.DefaultDuration != defaultDuration ||
+            selectedScheduleCell.CellRGB != GetRGBString();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ScheduleCells = await ViewModel.GetCustomScheduleCells();
+    }
+
+    private void RowClicked(DataGridRowClickEventArgs<CustomScheduleCell> e)
+    {
+        selectedScheduleCell = e.Item;
+        customScheduleCellName = selectedScheduleCell.CustomScheduleCellName;
+        defaultDuration = selectedScheduleCell.DefaultDuration;
+        InitialiseColour(selectedScheduleCell);
+    }
+
+    private void InitialiseColour(CustomScheduleCell customScheduleCell)
+    {
+        int[] rgbArray = RgbHelper.RgbStringToArray(customScheduleCell.CellRGB);
+        int r = rgbArray[0];
+        int g = rgbArray[1];
+        int b = rgbArray[2];
+        cellColour = cellColour.SetR(r);
+        cellColour = cellColour.SetG(g);
+        cellColour = cellColour.SetB(b);
+    }
+
+    private string GetRGBString()
+    {
+        return $"rgb({cellColour.R},{cellColour.G},{cellColour.B})";
+    }
+
+    private string GetRowClassFunc(CustomScheduleCell customScheduleCell, int index)
+    {
+        if (selectedScheduleCell != null && 
+            customScheduleCell.CustomScheduleCellId == selectedScheduleCell.CustomScheduleCellId)
+            return "row-selected";
+
+        return string.Empty;
+    }
+
+    private async Task UpdateClicked()
+    {
+        CustomScheduleCell updatedCustomScheduleCell;
+        updatedCustomScheduleCell = new()
+        {
+            CustomScheduleCellId = selectedScheduleCell.CustomScheduleCellId,
+            DefaultDuration = GetValidDuration(defaultDuration),
+            CustomScheduleCellName = customScheduleCellName,
+            CellRGB = GetRGBString()
+        };
+
+        await ViewModel.UpdateCustomScheduleCell(updatedCustomScheduleCell);
+        await UpdateCustomScheduleCells();
+        ShowSnackbarSuccess();
+    }
+
+    private async Task DeleteClicked()
+    {
+        bool shouldDelete = await ShowDeleteConfirmation(selectedScheduleCell.CustomScheduleCellName);
+        if (shouldDelete)
+        {
+            await ViewModel.DeleteCustomScheduleCell(selectedScheduleCell.CustomScheduleCellId);
+            await UpdateCustomScheduleCells();
+            ShowSnackbarSuccess();
+        }
+    }
+
+    private async Task AddCustomScheduleCellClicked()
+    {
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
+
+        var dialog = await DialogService.ShowAsync<AddScheduleCellDialog>("Add Custom Cell", format);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await ViewModel.AddCustomScheduleCell((CustomScheduleCell)result.Data);
+            await UpdateCustomScheduleCells();
+            ShowSnackbarSuccess();
+        }
+    }
+
+    public async Task UpdateCustomScheduleCells()
+    {
+        ScheduleCells = await ViewModel.GetCustomScheduleCells();
+        StateHasChanged();
+    }
+
+    private float GetValidDuration(float value)
+    {
+        if (value < 0.5) return 0.5f;
+        else if (value > maxDuration) return maxDuration;
+
+        value = (float)(Math.Round(value * 2, 0) / 2);
+
+        return value;
+    }
+}

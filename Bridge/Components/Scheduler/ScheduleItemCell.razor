@@ -1,9 +1,15 @@
 ﻿@using Bridge.Components.Interfaces
 @using Bridge.Components.Layout.Shared
 @using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Models.UI
+@using Bridge.Services
 @using Bridge.ViewModels
 @using BlazorContextMenu
 @inject SchedulerViewModel ViewModel
+@inject IBlazorContextMenuService contextMenuService
+@inject TENumberToStringService TENumberService
+@inject IJSRuntime JsRuntime
 @implements IScheduleDragDrop
 @inherits ViewBase
 @rendermode InteractiveServer
@@ -12,15 +18,17 @@
 {
     <div class="item-cell item-absolute disable-div"
          style="@GetStyles()"
-         title="@MyScheduleItem.TENumber"
          ondragover="event.preventDefault();">
         <MudStack Row="true"
                   Style="width: 100%">
             <div class="resize-div" />
-            <div style="margin:auto;">
-                <MudText Class="@GetTextClass()"
-                         Style="@GetFontSize()">@MyScheduleItem.TENumber</MudText>
-            </div>
+            @if (!shouldHideText)
+            {
+                <div style="margin:auto;">
+                    <MudText Class="@GetTextClass()"
+                             Style="@GetFontSize()">@CellTitle</MudText>
+                </div>
+            }
             <button class="@GetIconClass()"
                     disabled="@true">
                 <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
@@ -35,83 +43,101 @@ else
 {
     if (isDraggable)
     {
-        <ContextMenuTrigger MenuId="scheduleContextMenu"
-                            Attributes="GetContextMenuAttributes()">
-            <div class="@(IsInGrid ? "item-cell item-absolute" : "item-cell")"
+        <div class="@(IsInGrid ? "item-cell item-absolute item-grabbable" : "item-cell item-grabbable")"
                  style="@GetStyles()"
                  draggable="true"
-                 title="@MyScheduleItem.TENumber"
                  ondragover="event.preventDefault();"
+                 oncontextmenu="event.preventDefault();"
                  @ondrop="@(() => HandleDrop(EmployeeId, MyScheduleItem.StartHour ?? 0))"
                  @ondragenter="@(() => HandleDragEnter(EmployeeId, MyScheduleItem.StartHour ?? 0))"
                  @ondragleave="@(() => HandleDragLeave(EmployeeId, MyScheduleItem.StartHour ?? 0))"
                  @ondragstart="@(() => HandleDragStart(MyScheduleItem))"
-                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))">
+                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))"
+                 @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))"
+                 @onmouseenter="@(e => QueueTooltip(ViewModel.GetSchedulerTooltipText(MyScheduleItem), e))"
+                 @onmouseleave="CancelTooltip">
                 <MudStack Row="true"
                           Style="width: 100%">
                     <div class="resize-div" />
-                    <div style="margin:auto;">
-                        <MudText Class="@GetTextClass()"
-                                 Style="@GetFontSize()">@MyScheduleItem.TENumber</MudText>
+                    @if (!shouldHideText || !IsInGrid)
+                    {
+                        <div style="margin:auto;">
+                            <MudText Class="@GetTextClass()"
+                                     Style="@GetFontSize()">@CellTitle</MudText>
                     </div>
-                    <button class="@GetIconClass()"
-                            disabled="@(!IsInGrid)"
-                            @onclick="OnRunClick">
-                        @if (MyScheduleItem.RunDate is null)
-                        {
-                            <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
-                                @(new MarkupString(StartIcon))
-                            </svg>
-                        }
-                    </button>
+                    }
+                    @if (!IsRunDisabled())
+                    {
+                        <button class="@GetIconClass()"
+                                @onclick="OnRunClick">
+                            @if (MyScheduleItem.RunDate is null)
+                            {
+                                <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
+                                    @(new MarkupString(StartIcon))
+                                </svg>
+                            }
+                        </button>
+                    }
                     <div style="width: 8px;" />
                 </MudStack>
             </div>
-        </ContextMenuTrigger>
     }
     else
     {
-        <ContextMenuTrigger MenuId="scheduleContextMenu"
-                            Attributes="GetContextMenuAttributes()">
-            <div class="@(IsInGrid ? "item-cell item-absolute" : "item-cell")"
+        <div class="@(IsInGrid ? "item-cell item-absolute" : "item-cell")"
                  style="@GetStyles()"
                  draggable="false"
-                 title="@MyScheduleItem.TENumber"
                  ondragover="event.preventDefault();"
+                 oncontextmenu="event.preventDefault();"
                  @ondrop="@(() => HandleDrop(EmployeeId, MyScheduleItem.StartHour ?? 0))"
                  @ondragenter="@(() => HandleDragEnter(EmployeeId, MyScheduleItem.StartHour ?? 0))"
-                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))">
+                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))"
+                 @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))"
+                 @onmouseenter="@(e => QueueTooltip(ViewModel.GetSchedulerTooltipText(MyScheduleItem), e))"
+                 @onmouseleave="CancelTooltip">
                 <MudStack Row="true"
                           Style="width: 100%">
                     <div class="resize-div" />
-                    <div style="margin:auto;">
-                        <MudText Class="@GetTextClass()"
-                                 Style="@GetFontSize()">@MyScheduleItem.TENumber</MudText>
-                    </div>
-                    <button class="@GetIconClass()"
-                            disabled="@(!IsInGrid)"
-                            @onclick="OnRunClick">
-                        @if (MyScheduleItem.CompletionDate is null)
-                        {
-                            <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
-                                @(new MarkupString(StopIcon))
-                            </svg>
-                        }
-                        else if (MyScheduleItem.TestEquipmentId != null)
-                        {
-                            <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
-                                @(new MarkupString(CompleteIcon))
-                            </svg>
-                        }
-                    </button>
-                    <div style="width: 8px;" />
+                    @if (!shouldHideText)
+                    {
+                        <div style="margin:auto;">
+                            <MudText Class="@GetTextClass()"
+                                     Style="@GetFontSize()">@CellTitle</MudText>
+                        </div>
+                    }
+                    @if (!IsRunDisabled())
+                    {
+                        <button class="@GetIconClass()"
+                                @onclick="OnRunClick">
+                            @if (MyScheduleItem.CompletionDate is null)
+                            {
+                                <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
+                                    @(new MarkupString(StopIcon))
+                                </svg>
+                            }
+                            else if (MyScheduleItem.TENumber != null)
+                            {
+                                <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
+                                    @(new MarkupString(CompleteIcon))
+                                </svg>
+                            }
+                        </button>
+                        <div style="width: 8px;" />
+                    }
                 </MudStack>
             </div>
-        </ContextMenuTrigger>
     }
 }
 
-<ScheduleItemContextMenu />
+<MudTooltip @ref="tooltip"
+            Class="grid-tooltip"
+            Delay="0"
+            Style="user-select: none; pointer-events: none;"
+            RootStyle="@tooltipRootStyle"
+            IsVisible="@tooltipIsVisible"
+            Text="@tooltipText"
+            Placement="@tooltipPlacement">
+</MudTooltip>
 
 @code {
     [Parameter]
@@ -124,33 +150,139 @@ else
     public float? PreviewStartHour { get; set; } = null;
     [Parameter]
     public bool IsSubcontractRow { get; set; } = false;
+    [Parameter]
+    public int AdditionalDays { get; set; }
 
+    private DateTime? correctedSelectedDate => ViewModel.SelectedDate?.AddDays(AdditionalDays).Date;
     private bool isPreview => PreviewStartHour != null;
     private string StartIcon = Icons.Material.Outlined.PlayArrow;
     private string StopIcon = Icons.Material.Outlined.Stop;
     private string CompleteIcon = Icons.Material.Filled.Check;
-    private bool isDraggable => MyScheduleItem.TestEquipmentId != null &&
+    private bool isDraggable =>
+        (MyScheduleItem.TENumber != null || (MyScheduleItem.CustomName != null && MyScheduleItem.CustomName != "Annual Leave")) &&
         MyScheduleItem.CompletionDate is null &&
         MyScheduleItem.RunDate is null;
+    private string CellTitle => TENumberService.GetTENumberString(MyScheduleItem.TENumber, MyScheduleItem.CustomName);
+    MudTooltip tooltip;
+    private string tooltipText = "";
+    private bool tooltipIsVisible = false;
+    private Placement tooltipPlacement = Placement.Bottom;
+    private string tooltipRootStyle = "";
+    private CancellationTokenSource cancellationTokenTooltip;
+    private bool shouldHideText => !ViewModel.IsDayMode && MyScheduleItem.EstimatedDuration < 1;
+    private float width = 0;
+    private float displayedCellHours => (width * 8) / 100f;
+    private string cellPositionStyle = "";
 
     protected override async Task OnInitializedAsync()
     {
+        float left = 0;
+        width = (Math.Min(MyScheduleItem.EstimatedDuration, 7.5f) * 100) / 8f;
+        int margin = 0;
 
+        // If is placed in an employee's schedule
+        if (IsInGrid)
+        {
+            float? startHour;
+            if (MyScheduleItem.StartDate?.Date != correctedSelectedDate &&
+                MyScheduleItem.ExpectedEndDate?.Date != correctedSelectedDate)
+            {
+                startHour = isPreview ?
+                    PreviewStartHour :
+                    0;
+                width = isPreview ?
+                    width :
+                    (7.5f * 100) / 8f;
+            }
+            else if (MyScheduleItem.StartDate?.Date != correctedSelectedDate)
+            {
+                startHour = isPreview ?
+                    PreviewStartHour :
+                    0;
+                width = isPreview ?
+                    width :
+                    ((MyScheduleItem.ExpectedEndHour ?? 0) * 100) / 8f;
+            }
+            else if (MyScheduleItem.ExpectedEndDate?.Date != correctedSelectedDate)
+            {
+                startHour = isPreview ?
+                    PreviewStartHour :
+                    MyScheduleItem.StartHour;
+                width = isPreview ?
+                    width :
+                    (Math.Min(MyScheduleItem.EstimatedDuration, 8 - startHour ?? 0) * 100) / 8f;
+            }
+            else
+            {
+                startHour = isPreview ?
+                    PreviewStartHour :
+                    MyScheduleItem.StartHour;
+            }
+
+            left = (startHour * 100) / 8f ?? 0;
+            cellPositionStyle = $"left: calc({left}% + {margin}px); width: calc({width}% - {margin}px);";
+        }
+        else cellPositionStyle = $"min-width: calc({0.8 * width}vw - {margin}px);";
+    }
+
+    protected override bool ShouldRender()
+    {
+        if (ViewModel.DragPayload != null &&
+            ((MyScheduleItem != null &&
+            ViewModel.DragPayload.ScheduleItemId != MyScheduleItem.ScheduleItemId) ||
+            ViewModel.PayloadDestinationEmployeeId != EmployeeId ||
+            ViewModel.PayloadDestinationAdditionalDays != AdditionalDays))
+            return false;
+
+        return true;
     }
 
     public string GetPositioning()
     {
         float left = 0;
-        float width = (MyScheduleItem.EstimatedDuration * 100) / 8;
-        int margin = 8;
+        float width = (Math.Min(MyScheduleItem.EstimatedDuration, 7.5f) * 100) / 8f;
+        int margin = 0;
 
         // If is placed in an employee's schedule
         if (IsInGrid)
         {
-            var startHour = isPreview ?
-                PreviewStartHour :
-                MyScheduleItem.StartHour;
-            left = (startHour * 100) / 8 ?? 0;
+            float? startHour;
+            if (MyScheduleItem.StartDate?.Date != correctedSelectedDate &&
+                MyScheduleItem.ExpectedEndDate?.Date != correctedSelectedDate)
+            {
+                startHour = isPreview ?
+                    PreviewStartHour :
+                    0;
+                width = isPreview ?
+                    width :
+                    (7.5f * 100) / 8f;
+            }
+            else if (MyScheduleItem.StartDate?.Date != correctedSelectedDate)
+            {
+                startHour = isPreview ?
+                    PreviewStartHour :
+                    0;
+                width = isPreview ?
+                    width :
+                    ((MyScheduleItem.ExpectedEndHour ?? 0) * 100) / 8f;
+            }
+            else if (MyScheduleItem.ExpectedEndDate?.Date != correctedSelectedDate)
+            {
+                startHour = isPreview ?
+                    PreviewStartHour :
+                    MyScheduleItem.StartHour;
+                width = isPreview ?
+                    width :
+                    (Math.Min(MyScheduleItem.EstimatedDuration, 8 - startHour ?? 0) * 100) / 8f;
+            }
+            else
+            {
+                startHour = isPreview ?
+                    PreviewStartHour :
+                    MyScheduleItem.StartHour;
+            }
+
+            left = (startHour * 100) / 8f ?? 0;
             return $"left: calc({left}% + {margin}px); width: calc({width}% - {margin}px);";
         }
 
@@ -197,7 +329,9 @@ else
 
     public bool WorkIsSmall()
     {
-        return MyScheduleItem.EstimatedDuration < 1;
+        return ViewModel.IsDayMode || !IsInGrid ?
+            displayedCellHours < 1 :
+            displayedCellHours < 1.5;
     }
 
     private async Task OnRunClick()
@@ -206,7 +340,7 @@ else
         {
             if (await ShowConfirmation($"Do you want to start testing {MyScheduleItem.TENumber}?"))
             {
-                await ViewModel.SetRunDate((int)MyScheduleItem.ScheduleItemId);
+                await ViewModel.SetRunDate(MyScheduleItem);
                 ShowSnackbarSuccess("Test Started");
             }
         }
@@ -252,13 +386,8 @@ else
 
             if (row != null)
             {
-                var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId);
-                var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId);
-                if (correctedStartHour < 0)
-                {
-                    // Hides from view
-                    ViewModel.PayloadDestinationStartHour = 10;
-                }
+                var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays);
+                var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId, AdditionalDays);
 
                 if (ViewModel.InvokeStateHasChanged != null)
                     await InvokeAsync(ViewModel.InvokeStateHasChanged);
@@ -277,27 +406,58 @@ else
 
     public async Task HandleDrop(int destinationEmployeeId, float destinationStartHour)
     {
-        if (ViewModel.DragPayload != null)
+        var payload = ViewModel.DragPayload;
+
+        if (payload != null)
         {
             if (IsInGrid)
             {
-                var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId);
-                var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId);
+                var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays);
+                var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, payload.EstimatedDuration, destinationEmployeeId, AdditionalDays);
                 if (correctedStartHour < 0)
                 {
-                    ViewModel.DragPayload = null;
+                    payload = null;
                     ViewModel.IsDragging = false;
                     ShowSnackbarError("Invalid Drop");
                 }
-                else await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate);
+                else
+                {
+                    int scheduleItemId = ViewModel.DragPayload.ScheduleItemId;
+                    float? duration = ViewModel.DragPayload.EstimatedDuration;
+                    var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays);
+                    bool performDrop = false;
+                    switch (conflictState)
+                    {
+                        case SchedulerConflictEnum.NoIssue:
+                            performDrop = true;
+                            break;
+                        case SchedulerConflictEnum.ExceedsAndShowConflict:
+                            var conflict = ViewModel.RecentConflict;
+                            string name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                            string date = conflict.StartDate?.ToString("dd/MM/yy");
+                            await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with\n{name} on {date} at {conflict.StartHour}h");
+                            break;
+                        case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                            performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                            break;
+                    }
+
+                    if (performDrop)
+                        await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays);
+                }
             }
             else if (IsSubcontractRow)
             {
-                await ViewModel.SetIsSubcontract(ViewModel.DragPayload.ScheduleItemId, true);
+                await ViewModel.SetIsSubcontract(payload.ScheduleItemId, true);
             }
-            else if (ViewModel.DragPayload.UserId != null)
+            else if (payload.UserId != null)
             {
-                await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, null, null, null);
+                if (payload.TENumber is null && payload.CustomName != "Annual Leave")
+                {
+                    await ViewModel.RemoveCustomCell(payload.ScheduleItemId);
+                    ShowSnackbarError("Cell Removed");
+                }
+                else await ViewModel.ScheduleItemDroppedInDropZone(payload.ScheduleItemId);
             }
 
             if (ViewModel.InvokeStateHasChanged != null)
@@ -306,13 +466,83 @@ else
         }
     }
 
+    public async Task OpenContextMenu(MouseEventArgs e, Dictionary<string, object> attributes)
+    {
+        if (e.Button == 2)
+            await contextMenuService.ShowMenu("scheduleContextMenu", (int)e.ClientX, (int)e.ClientY, attributes);
+    }
+
     public Dictionary<string, object> GetContextMenuAttributes()
     {
         var result = new Dictionary<string, object>()
         {
             {nameof(EmployeeId), EmployeeId},
-            {nameof(MyScheduleItem), MyScheduleItem}
+            {nameof(MyScheduleItem), MyScheduleItem},
+            {"DurationChangeEnabled", IsDurationChangeable()}
         };
         return result;
     }
+
+    public bool IsRunDisabled()
+    {
+        return !IsInGrid || MyScheduleItem.TENumber is null;
+    }
+
+    private bool IsDurationChangeable() => isDraggable;
+
+    public async Task QueueTooltip(string content, MouseEventArgs e)
+    {
+        tooltipIsVisible = false;
+
+        if (cancellationTokenTooltip == null) cancellationTokenTooltip = new CancellationTokenSource();
+
+        try
+        {
+            int executionDelay = 200;
+            int visibilityDelay = 400;
+
+            // Wait 200 ms first and cancel if mouse has left
+            await Task.Delay(executionDelay, cancellationTokenTooltip.Token);
+
+            // Cancel again if mouse leaves in within 400 ms
+            var delay = Task.Delay(visibilityDelay, cancellationTokenTooltip.Token);
+
+            var placementTuple = GetTooltipPlacement(e);
+
+            tooltipPlacement = placementTuple.Item1;
+            tooltipRootStyle = placementTuple.Item2;
+            tooltipText = !String.IsNullOrWhiteSpace(content) ? content : "No content";
+
+            // Wait remaining time
+            await delay.WaitAsync(cancellationTokenTooltip.Token);
+
+            tooltipIsVisible = true;
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    public void CancelTooltip()
+    {
+        // Cancel the previous tooltip token if it exists and create new
+        if (cancellationTokenTooltip != null)
+        {
+            cancellationTokenTooltip.Cancel();
+            cancellationTokenTooltip.Dispose();
+
+            cancellationTokenTooltip = new CancellationTokenSource();
+        }
+
+        tooltipIsVisible = false;
+    }
+
+    public Tuple<MudBlazor.Placement, string> GetTooltipPlacement(MouseEventArgs e)
+    {
+        var placement = Placement.Bottom;
+        var style = $"position: absolute; left: {e.ClientX - 200}px; top: {20}px; visibility: visible;";
+
+        return new Tuple<Placement, string>(placement, style);
+    }
+
 }

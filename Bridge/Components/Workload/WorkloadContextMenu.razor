@@ -1,0 +1,68 @@
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Repositories
+@using Bridge.Repositories.Contracts
+@using Bridge.ViewModels
+@inject WorkloadViewModel ViewModel
+@inject IDialogService DialogService
+@inject ISchedulerRepository repo
+@inherits ViewBase
+
+<ContextMenu @ref="contextMenu"
+             Id="workloadContextMenu"
+             AutoHideEvent="AutoHideEvent.MouseUp"
+             OnAppearing="OnMenuOpen"
+             OnHiding="OnMenuHide">
+
+    <b>Logger</b>
+    <Item OnClick="ViewLoggerEntryClicked">View Logger Entry</Item>
+    <Seperator />
+    <b>Scheduler</b>
+    <Item OnClick="AddToSchedulerClicked">Add to Scheduler</Item>
+</ContextMenu>
+
+@code {
+    public WorkloadItem WorkloadItem {get; set;}
+
+    private ContextMenu contextMenu;
+
+    public async Task OnMenuOpen(MenuAppearingEventArgs e)
+    {
+        if (e.ContextMenuTrigger is null)
+        {
+            var data = (Dictionary<string, object>)e.Data;
+            WorkloadItem = (WorkloadItem)data["WorkloadItem"];
+        }
+        else
+        {
+            WorkloadItem = (WorkloadItem)e.ContextMenuTrigger.Attributes["WorkloadItem"];
+        }
+    }
+
+    public async Task OnMenuHide(MenuHidingEventArgs e)
+    {
+    }
+
+    public async Task AddToSchedulerClicked()
+    {
+        ScheduleItem newScheduleItem = new()
+        {
+            TENumber = WorkloadItem.TENumber,
+            EstimatedDuration = Math.Max(WorkloadItem.EstimatedHoursToCalibrate ?? 0.5f, 0.5f)
+        };
+
+        await repo.CreateScheduleItem(newScheduleItem);
+
+        await ViewModel.PopulateProperties();
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        ShowSnackbarSuccess("Added to Scheduler");
+    }
+
+    public async Task ViewLoggerEntryClicked()
+    {
+        
+    }
+}

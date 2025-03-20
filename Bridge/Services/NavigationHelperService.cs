@@ -6,17 +6,25 @@ namespace Bridge.Services
     public class NavigationHelperService
     {
         public string LastSelectedSector { get; set; }
+        public string LastSelectedLoggerMode { get; set; }
+        public string LastSelectedOrderTab { get; set; }
         
         private NavigationManager navigationManager;
 
         public NavigationHelperService(NavigationManager navigationManager) 
         {
-            LastSelectedSector = ConfigurationsStatic.Departments;
+            LastSelectedSector = ConfigurationsStatic.Departments.Parameter;
             this.navigationManager = navigationManager;
         }
 
         public string GetConfigURL(string sector) =>
-            PageRouteStatic.ConfigurationsSections.Replace("{SelectedSector}", sector);
+            PageRouteConfigStatic.ConfigurationsSections.Replace("{SelectedSector}", sector);
+
+        public string GetLoggerURL(string mode) =>
+            PageRouteLoggerStatic.LoggerSections.Replace("{SelectedMode}", mode);
+
+        public string GetOrdersURL(string tab) =>
+            PageRouteOrdersStatic.OrdersSections.Replace("{SelectedOrdersTab}", tab);
 
         public bool IsOnPage(string href) =>
             navigationManager.ToBaseRelativePath(navigationManager.Uri).StartsWith(href);

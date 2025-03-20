@@ -8,37 +8,111 @@
     <MudGrid Class="pr-4 mt-1 mb-1 less-padding-grid">
         <MudItem xs="2" />
         <MudItem xs="10"
-                 Style="position:relative; max-height:40px">
-            <div>
-                <MudStack Row="true">
-                    @for (int i = 0; i <= 7; i++)
+                 Style="position:relative; max-height:40px; overflow:hidden"
+                 id="sync-scroll-timeline">
+                <MudStack Row="true"
+                          Class="@GetTimelineClass()">
+                    @if (ViewModel.SelectedMode == "Day")
                     {
-                        int hour = i;
-                        <MudText Style="font-weight:bold">@hour</MudText>
-                        <MudSpacer/>
+                        for (int i = 0; i <= 7; i++)
+                        {
+                            int hour = i;
+                            <MudText Style="font-weight:bold">@hour</MudText>
+                            <MudSpacer/>
+                        }
+                    }
+                    else
+                    {
+                        for (int i = 0; i < 7; i++)
+                        {
+                            int add = i;
+                            DateTime? day = ViewModel.SelectedDate?.AddDays(add);
+                            <MudText Style="font-weight:bold">@($"{day?.DayOfWeek} - {day?.ToString("dd/MM/yy")}")</MudText>
+                            <MudSpacer />
+                        }
                     }
                 </MudStack>
-            </div>
-            <div class="time-line" style="@GetTimeLinePosition()"/>
+            @* <div class="time-line" style="@GetTimelinePosition()"/> *@
         </MudItem>
     </MudGrid>
-    <div style="overflow-x:hidden; overflow-y:auto; height:calc(80vh - 343px)">
-        <MudGrid ondragover="event.preventDefault();"
-            @ondrop="HandleDropOutOfBounds">
-            @foreach (var employeeSchedule in EmployeeSchedules)
-            {
+    <div class="@(ViewModel.IsDayMode ? "day-grid" : "not-day-grid")">
+        @if (ViewModel.SelectedMode == "Day")
+        {     
+            <MudGrid ondragover="event.preventDefault();"
+                @ondrop="HandleDropOutOfBounds">
+                @foreach (var employeeSchedule in EmployeeSchedules)
+                {
+                    <MudItem xs="2">
+                        <div class="employee-div">
+                            <MudText Class="employee-text">@employeeSchedule.FirstName</MudText>
+                        </div>
+                    </MudItem>
+
+                    <MudItem xs="10"
+                             Class="drop-zone-grid">
+                        <EmployeeScheduleDropZone ScheduleItems="employeeSchedule.ScheduleItems" EmployeeId="employeeSchedule.UserId" AdditionalDays="0"/>
+                    </MudItem>
+                }
+            </MudGrid>
+        }
+        else
+        {
+            <MudGrid Style="overflow:hidden"
+                     ondragover="event.preventDefault();"
+                     @ondrop="HandleDropOutOfBounds">
                 <MudItem xs="2">
-                    <div class="employee-div">
-                        <MudText Class="employee-text">@employeeSchedule.FirstName</MudText>
-                    </div>
+                    <MudGrid id="sync-scroll-namecol"
+                             Class="shrink-names">
+                        @foreach (var employeeSchedule in EmployeeSchedules)
+                        {
+                            <MudItem xs="12">
+                                <div class="employee-div">
+                                    <MudText Class="employee-text">@employeeSchedule.FirstName</MudText>
+                                </div>
+                            </MudItem>
+                        }
+                    </MudGrid>
                 </MudItem>
 
                 <MudItem xs="10"
                          Class="drop-zone-grid">
-                    <EmployeeScheduleDropZone ScheduleItems="employeeSchedule.ScheduleItems" EmployeeId="employeeSchedule.UserId"/>
+                         <MudGrid Style="overflow-x: auto; height:calc(80vh - 340px);"
+                                  id="sync-scroll-grid">
+                            @foreach (var pair in ViewModel.WeekEmployeeSchedules)
+                            {
+                                <MudItem xs="12"
+                                         Style="height: 72px">
+                                    <div class="drop-zone-grid"
+                                        style="display:flex; width: 246vw">
+                                        @for (int i = 0; i < 7; i++)
+                                        {
+                                            int index = i;
+
+                                            <div style="flex-grow:1">
+                                                <EmployeeScheduleDropZone ScheduleItems="pair.Value[index]" EmployeeId="pair.Key" AdditionalDays="index" />
+                                            </div>
+                                        }
+                                    </div>
+                                </MudItem>
+                            }
+                        </MudGrid>
                 </MudItem>
-            }
-        </MudGrid>
+            </MudGrid>
+            <div class="secret-scrollbar">
+                <MudGrid id="sync-scroll-namecol"
+                         Class="shrink-names-no-scroll"
+                         Style="visibility:hidden">
+                    @foreach (var employeeSchedule in EmployeeSchedules)
+                    {
+                        <MudItem xs="12">
+                            <div class="employee-div">
+                                <MudText Class="employee-text">@employeeSchedule.FirstName</MudText>
+                            </div>
+                        </MudItem>
+                    }
+                </MudGrid>
+            </div>
+        }
     </div>
     <div style="overflow-x:hidden; overflow-y:hidden; height:65px; margin-top:5px; margin-bottom:5px;">
         <MudGrid ondragover="event.preventDefault();"
@@ -71,7 +145,7 @@
         ViewModel.InvokeStateHasChanged += StateHasChanged;
     }
 
-    public string GetTimeLinePosition()
+    public string GetTimelinePosition()
     {
         float correctiveMultiplier = 0.93f;
         int correctiveOffset = 15;
@@ -86,7 +160,13 @@
             return $"--timeline: calc({leftPercentage}% + {correctiveOffset}px)";
         }
 
-        return $"--timeline: 100%";
+        return $"--timeline: {95}%";
+    }
+
+    public string GetTimelineClass()
+    {
+        return ViewModel.IsDayMode ?
+            string.Empty : "week-timeline";
     }
 
     public async ValueTask DisposeAsync()

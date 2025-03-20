@@ -1,0 +1,224 @@
+﻿@attribute [Route(PageRoutesMain.BulkMove)]
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Static
+@using Bridge.Components.Layout.Shared
+@using Bridge.Repositories.Contracts
+@using Bridge.Services
+@inject TENumberToStringService teStringService
+@inject IWorkloadRepository workloadRepo
+@inject IAreasRepository areasRepo
+@inherits ViewBase
+
+<div>
+    <MudStack>
+        <div>
+            <MudText Style="font-weight:bold"
+                     Class="mb-3"
+                     Typo="Typo.h5">
+                Bulk Move Items
+            </MudText>
+        </div>
+        <MudGrid>
+            <MudItem xs="7">
+                <MudPaper>
+                    <MudAutocomplete @ref="teAutocomplete"
+                                     T="int?"
+                                     ValueChanged="TENumberChanged"
+                                     Label="TE Number"
+                                     Variant="Variant.Filled"
+                                     Dense="true"
+                                     MaxItems="10"
+                                     Margin="Margin.Dense"
+                                     SearchFunc="SearchFunc" />
+                    <div class="te-div">
+                        <MudStack>
+                            <MudGrid>
+                                <MudItem xs="6">
+                                    <MudButton Style="align-items:start; justify-content:start; font-size:18px"
+                                               Class="ml-2">
+                                        <MudText Style="font-size:18px; font-weight:bold">TE Number</MudText>
+                                    </MudButton>
+                                </MudItem>
+                                <MudItem xs="5"
+                                         Style="align-content:center">
+                                    <MudText Style="font-size:18px; font-weight:bold; float:right">Current Location</MudText>
+                                </MudItem>
+                            </MudGrid>
+                            @if (selectedTEs.Count > 0)
+                            {
+                                foreach (var te in selectedTEs)
+                                {
+                                    <MudGrid>
+                                        <MudItem xs="6">
+                                            <MudButton EndIcon="@Icons.Material.Filled.Delete"
+                                                        Style="align-items:start; justify-content:start; font-size:18px"
+                                                        OnClick="@(() => RemoveTEClicked(te))"
+                                                        IconSize="Size.Large"
+                                                        IconClass="te-remove-icon"
+                                                        Class="ml-2">
+                                                @teStringService.GetTENumberString(te)
+                                            </MudButton>
+                                        </MudItem>
+                                        <MudItem xs="5"
+                                                 Style="align-content:center">
+                                            <MudText Style="font-size:18px; float:right">@(TestEquipmentList.First(x => x.TENumber == te).Location ?? "Not Recorded")</MudText>
+                                        </MudItem>
+                                    </MudGrid>
+                                }
+                            }
+                            else
+                            {
+                                <MudGrid>
+                                    <MudItem xs="6">
+                                        <MudButton Style="align-items:start; justify-content:start; font-size:18px"
+                                                   Class="ml-2">
+                                            <MudText Style="font-size:18px;">None</MudText>
+                                        </MudButton>
+                                    </MudItem>
+                                </MudGrid>
+                            }
+                        </MudStack>
+                    </div>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="2"
+                     Style="">
+                <MudStack Style="height:100%">
+                    <MudButton Style="display:none">
+                        <MudText Style="font-size:18px">Clear</MudText>
+                    </MudButton>
+                    <MudSpacer/>
+                    <MudIconButton Icon="@Icons.Material.Filled.ArrowForward"
+                             Color="Color.Success"
+                             Size="Size.Large"
+                             Variant="Variant.Outlined"
+                             Class="arrow-class"
+                             OnClick="MoveClicked"
+                             Disabled="!IsMoveable()"/>
+                    <MudSpacer />
+                    <MudButton Color="Color.Error"
+                               Variant="Variant.Filled"
+                               OnClick="ClearClicked">
+                        <MudText Style="font-size:18px">Clear</MudText>
+                    </MudButton>
+                </MudStack>
+            </MudItem>
+            <MudItem xs="3"
+                     Style="align-content:center">
+                <MudPaper Class="mt-n12">
+                    <MudAutocomplete @ref="areaAutocomplete"
+                                     T="Area"
+                                     ValueChanged="DestinationChanged"
+                                     Label="Destination"
+                                     ToStringFunc="@(x => x?.AreaDescription ?? "")"
+                                     Variant="Variant.Filled"
+                                     Dense="true"
+                                     MaxItems="10"
+                                     Margin="Margin.Dense"
+                                     SearchFunc="DestinationSearchFunc" />
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudStack>
+</div>
+
+@code {
+    private List<WorkloadItem> TestEquipmentList = new();
+    private List<int> TENumberList = new();
+    private List<int> selectedTEs = new();
+    private List<Area> AreasList = new();
+    private Area selectedArea;
+    private MudAutocomplete<int?> teAutocomplete;
+    private MudAutocomplete<Area> areaAutocomplete;
+
+    protected override async Task OnInitializedAsync()
+    {
+        TestEquipmentList = await workloadRepo.GetWorkloadItems();
+        TENumberList = TestEquipmentList
+            .Where(x => x.TENumber != null)
+            .Select(x => x.TENumber ?? 0)
+            .Order()
+            .ToList();
+
+        AreasList = await areasRepo.GetAllAreas();
+
+        StateHasChanged();
+    }
+
+    private async Task TENumberChanged(int? value)
+    {
+        if (value is null || value <= 0 || selectedTEs.Contains(value ?? 0))
+            return;
+
+        selectedTEs.Add((int)value);
+
+        await teAutocomplete.ClearAsync();
+
+        StateHasChanged();
+    }
+
+    private async Task<IEnumerable<int?>> SearchFunc(string value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return TENumberList
+                .Where(x => !selectedTEs.Contains(x))
+                .Select(x => (int?)x);
+
+        return TENumberList
+            .Where(x => x.ToString().StartsWith(value, StringComparison.InvariantCultureIgnoreCase) &&
+                !selectedTEs.Contains(x))
+            .Select(x => (int?)x);
+    }
+
+    private void RemoveTEClicked(int te)
+    {
+        selectedTEs.Remove(te);
+        StateHasChanged();
+    }
+
+    private async Task DestinationChanged(Area value)
+    {
+        if (string.IsNullOrWhiteSpace(value.AreaDescription))
+            return;
+
+        selectedArea = value;
+
+        StateHasChanged();
+    }
+
+    private async Task<IEnumerable<Area>> DestinationSearchFunc(string value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return AreasList;
+
+        return AreasList
+            .Where(x => x.AreaDescription.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+    }
+
+    private bool IsMoveable() =>
+        selectedTEs.Any() && selectedArea != null;
+
+    private async Task MoveClicked()
+    {
+        await areasRepo.UpdateEquipmentInfoLocation(selectedTEs, selectedArea.AreaId);
+
+        ShowSnackbarSuccess("Moved Successfully");
+
+        foreach (var teNumber in selectedTEs)
+        {
+            TestEquipmentList.First(x => x.TENumber == teNumber).Location = selectedArea.AreaDescription;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task ClearClicked()
+    {
+        selectedTEs = new();
+        selectedArea = null;
+        areaAutocomplete.Text = string.Empty;
+
+        StateHasChanged();
+    }
+}

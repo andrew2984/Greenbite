@@ -9,7 +9,7 @@ namespace Bridge.Services
         private float workdayEndHour = 17;
         private float workdayDuration = 7.5f;
 
-        public StatusMonitorProgress GetScheduleItemProgress(ScheduleItem scheduleItem)
+        public ProgressBar GetScheduleItemProgress(ScheduleItem scheduleItem)
         {
             return GetScheduleItemProgress(scheduleItem.RunDate ?? DateTime.MinValue, scheduleItem.CompletionDate = scheduleItem.CompletionDate, scheduleItem.EstimatedDuration);
         }
@@ -48,10 +48,10 @@ namespace Bridge.Services
             return result;
         }
 
-        public StatusMonitorProgress GetScheduleItemProgress(DateTime runDate, DateTime? completionDate, float estimatedDuration)
+        public ProgressBar GetScheduleItemProgress(DateTime runDate, DateTime? completionDate, float estimatedDuration)
         {
             if (completionDate != null)
-                return new StatusMonitorProgress(100, Color.Success);
+                return new ProgressBar(100, Color.Success);
 
             var estimatedEnd = GetEstimatedEndDate(runDate, estimatedDuration);
 
@@ -61,13 +61,13 @@ namespace Bridge.Services
             float progress = (float)((remainingHours * 100) / expectedHours);
 
             if (progress < -10)
-                return new StatusMonitorProgress(50, Color.Error);
+                return new ProgressBar(50, Color.Error);
             else if (progress < 0)
-                return new StatusMonitorProgress(50, Color.Warning);
+                return new ProgressBar(50, Color.Warning);
             else if (progress > 90)
-                return new StatusMonitorProgress(90, Color.Success);
+                return new ProgressBar(90, Color.Success);
             else 
-                return new StatusMonitorProgress(progress, Color.Success);
+                return new ProgressBar(progress, Color.Success);
         }
 
         private float GetFirstDayHoursRemaining(DateTime runDate) =>

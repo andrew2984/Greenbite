@@ -5,7 +5,7 @@
 <MudDialog Style="overflow:hidden">
     <DialogContent>
         <div>
-            <MudStack Class="mt-n8 mb-2">
+            <MudStack Class="mb-2">
                 <MudText Typo="Typo.h5" Style="font-weight:bold;">@userFullName</MudText>
                 <MudStack>
                     <MudGrid>
@@ -96,7 +96,7 @@
 </MudDialog>
 
 @code {
-    [CascadingParameter] MudDialogInstance MudDialog { get; set; }
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
 
     private string username;
     private string userFirstName;

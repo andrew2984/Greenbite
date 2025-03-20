@@ -33,6 +33,7 @@
                      Items="ViewModel.PackingNotes"
                      Filterable="true"
                      FilterMode="DataGridFilterMode.ColumnFilterRow"
+                     FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
                      Dense="true"
                      Height="calc(90vh - 100px)"
                      Hover="true"
@@ -71,7 +72,7 @@
         @if (selectedPackingNote != null)
         {
             <PackingNoteTemplate SendDate="selectedPackingNote.SendDate"
-                                 PackingNoteNumber="@selectedPackingNote.PackingNoteNumber"
+                                 PackingNoteNumber="@selectedPackingNote.PackingNoteId"
                                  Recipient="@selectedPackingNote.Recipient"
                                  IsBearley="selectedPackingNote.IsBearley"
                                  TestEquipmentList="selectedPackingNote.TENumbers"/>
@@ -89,9 +90,14 @@
         await ViewModel.PopulatePackingNotes();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //await AuthenticateHalo(firstRender);
+    }
+
     private async Task CreatePackingNoteClicked()
     {
-        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Large, FullWidth = true, DisableBackdropClick = true };
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Large, FullWidth = true, BackdropClick = false };
 
         var dialog = await DialogService.ShowAsync<PackingNoteDialog>("", format);
         var result = await dialog.Result;

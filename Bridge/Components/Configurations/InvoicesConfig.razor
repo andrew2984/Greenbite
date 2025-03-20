@@ -21,6 +21,7 @@
                              Hover="true"
                              RowClassFunc="GetRowClassFunc"
                              FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
                              Height="calc(83vh - 100px)"
                              Filterable="true"
                              SortMode="SortMode.None">
@@ -204,7 +205,7 @@
 
     private async Task AddInvoiceStasusClicked()
     {
-        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, DisableBackdropClick = true };
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
 
         var dialog = await DialogService.ShowAsync<AddInvoiceStatusDialog>("Add Invoice Status", format);
         var result = await dialog.Result;

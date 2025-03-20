@@ -14,7 +14,7 @@ namespace Bridge.ViewModels
             this.schedulerRepo = schedulerRepo;
         }
 
-        public async Task PopulateSchedules()
+        public async Task PopulateOrders()
         {
             ScheduleItems = await schedulerRepo.GetScheduleItemsStarted();
         }
