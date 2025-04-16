@@ -12,16 +12,17 @@
         {
             <ScheduleItemCell MyScheduleItem="work" EmployeeId="EmployeeId" AdditionalDays="AdditionalDays" />
         }
-        else if (ViewModel.PayloadDestinationEmployeeId != EmployeeId)
+        else if (ViewModel.PayloadDestinationEmployeeId != EmployeeId &&
+                 (ViewModel.DragPayload.StartDate ?? DateTime.MinValue) == (ViewModel.SelectedDate?.AddDays(AdditionalDays).Date ?? DateTime.MinValue))
         {
             <BlankItemCell StartHour="work.StartHour ?? 0" EmployeeId="EmployeeId" MyScheduleItem="work" AdditionalDays="AdditionalDays" />
         }
         else
         {
-            foreach (var blankCellStart in GetBlankItemCellStartHours(work.StartHour ?? 0, work.EstimatedDuration))
+            @* foreach (var blankCellStart in GetBlankItemCellStartHours(work.StartHour ?? 0, work.EstimatedDuration))
             {
                 <BlankItemCell StartHour="blankCellStart" EmployeeId="EmployeeId" HiddenScheduleItem="work" AdditionalDays="AdditionalDays" />
-            }
+            } *@
         }
     }
     @foreach (var blankCellStart in GetBlankItemCellStartHours())
@@ -49,7 +50,7 @@
 
     private List<float> GetBlankItemCellStartHours()
     {
-        return ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays)
+        return ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays, ViewModel.IsDragging)
             .SelectMany(x => x)
             .ToList();
     }

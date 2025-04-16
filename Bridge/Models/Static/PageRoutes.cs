@@ -20,6 +20,11 @@ namespace Bridge.Models.Static
         public const string OrdersSections = "orders/{SelectedOrdersTab}";
     }
 
+    public static class PageRouteLabelsStatic
+    {
+        public const string LabelsSections = "labels/{SelectedLabelsTab}";
+    }
+
     // Buttons on left of bar
     public static class PageRoutesMain
     {

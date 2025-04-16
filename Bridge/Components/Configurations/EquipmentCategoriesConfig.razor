@@ -1,17 +1,175 @@
 ﻿@using Bridge.Components.Layout.Shared
 @using Bridge.Models
+@using Bridge.Repositories.Contracts
 @using Bridge.Services
 @using Bridge.ViewModels.Configurations
 @using MudBlazor.Utilities
 @rendermode InteractiveServer
+@inject IEquipmentCategoryRepository equipRepo
 @inherits ViewBase
 
-<MudText Style="font-weight:bold"
-         Class="mb-3"
-         Typo="Typo.h5">
-    Equip Cat
-</MudText>
+<div class="mt-n2 ml-4 mr-4">
+    <MudGrid>
+        <MudItem xs="8">
+            <MudStack>
+                <MudDataGrid T="EquipmentCategory"
+                             Items="EquipmentCategories"
+                             Dense="true"
+                             RowClick="RowClicked"
+                             Class="main-grid"
+                             Hover="true"
+                             RowClassFunc="GetRowClassFunc"
+                             FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+                             Height="calc(83vh - 100px)"
+                             Filterable="true"
+                             SortMode="SortMode.None">
+                    <Columns>
+                        <PropertyColumn Property="x => x.Category"
+                                        Title="Equipment Category" />
+                    </Columns>
+                </MudDataGrid>
+                <div style="height:5vh; align-self:center">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Info"
+                               OnClick="AddInvoiceStasusClicked">
+                        Add Status
+                    </MudButton>
+                </div>
+            </MudStack>
+        </MudItem>
+        <MudItem xs="4">
+            @if (selectedEquipCat != null)
+            {
+                <MudPaper Style="padding: 12px"
+                          Class="mb-n2">
+                    <MudStack>
+                        <MudText Typo="Typo.h5" Style="font-weight:bold;">@categoryName</MudText>
+                        <MudText Typo="Typo.body1" Style="font-weight:bold"
+                                 Class="mb-n2">Information</MudText>
+                        <MudStack>
+                            <MudGrid>
+                                <MudItem xs="7"
+                                         Class="grid-item-config">
+                                    <MudTextField T="string"
+                                                  @bind-Value="categoryName"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  ShrinkLabel="true"
+                                                  Immediate="true" />
+                                </MudItem>
+                                <MudItem xs="5" Style="align-content:center"
+                                         Class="grid-item-config">
+                                    <MudText Class="label-text">Name</MudText>
+                                </MudItem>
+                            </MudGrid>
+                            <MudGrid>
+                                <MudItem xs="1" />
+                                <MudItem xs="4">
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Success"
+                                               OnClick="UpdateClicked"
+                                               FullWidth="true"
+                                               Disabled="!HasBeenEdited()">
+                                        <MudText>Update</MudText>
+                                    </MudButton>
+                                </MudItem>
+                                <MudItem xs="2" />
+                                <MudItem xs="4">
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Error"
+                                               OnClick="DeleteClicked"
+                                               FullWidth="true">
+                                        <MudText>Delete</MudText>
+                                    </MudButton>
+                                </MudItem>
+                                <MudItem xs="1" />
+                            </MudGrid>
+                        </MudStack>
+                    </MudStack>
+                </MudPaper>
+            }
+        </MudItem>
+    </MudGrid>
+</div>
 
 @code {
+    [Parameter]
+    public List<EquipmentCategory> EquipmentCategories { get; set; }
 
+    private EquipmentCategory selectedEquipCat;
+    private string categoryName;
+    private MudColor statusColour = new(0, 0, 0, 1);
+
+    private bool HasBeenEdited()
+    {
+        return selectedEquipCat.Category != categoryName;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        EquipmentCategories = await equipRepo.GetAllEquipmentCategories();
+    }
+
+    private void RowClicked(DataGridRowClickEventArgs<EquipmentCategory> e)
+    {
+        selectedEquipCat = e.Item;
+        categoryName = selectedEquipCat.Category;
+    }
+
+    private string GetRowClassFunc(EquipmentCategory invoiceStatus, int index)
+    {
+        if (selectedEquipCat != null &&
+            invoiceStatus.EquipmentTypeId == selectedEquipCat.EquipmentTypeId)
+            return "row-selected";
+
+        return string.Empty;
+    }
+
+    private async Task UpdateClicked()
+    {
+        // InvoiceStatus updatedStatus;
+        // updatedStatus = new()
+        //     {
+        //         InvoiceStatusId = selectedInvoiceStatus.InvoiceStatusId,
+        //         InvoiceStatusName = selectedInvoiceStatus.InvoiceStatusName,
+        //         InvoiceStatusRGB = GetRGBString()
+        //     };
+
+        // await ViewModel.UpdateInvoiceStatus(updatedStatus);
+        // await UpdateInvoiceStatuses();
+        // ShowSnackbarSuccess();
+    }
+
+    private async Task DeleteClicked()
+    {
+        // bool shouldDelete = await ShowDeleteConfirmation(selectedInvoiceStatus.InvoiceStatusName);
+        // if (shouldDelete)
+        // {
+        //     await ViewModel.DeleteInvoiceStatus(selectedInvoiceStatus.InvoiceStatusId);
+        //     await UpdateInvoiceStatuses();
+        //     ShowSnackbarSuccess();
+        // }
+    }
+
+    private async Task AddInvoiceStasusClicked()
+    {
+        // DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
+
+        // var dialog = await DialogService.ShowAsync<AddInvoiceStatusDialog>("Add Invoice Status", format);
+        // var result = await dialog.Result;
+
+        // if (!result.Canceled)
+        // {
+        //     await ViewModel.AddInvoiceStatus((InvoiceStatus)result.Data);
+        //     await UpdateInvoiceStatuses();
+        //     ShowSnackbarSuccess();
+        // }
+    }
+
+    public async Task UpdateInvoiceStatuses()
+    {
+        // EquipmentCategories = await ViewModel.GetInvoiceStatuses();
+        // StateHasChanged();
+    }
 }

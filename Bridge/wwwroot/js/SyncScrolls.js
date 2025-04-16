@@ -17,6 +17,7 @@
             nameCol = document.getElementById(nameColId);
             grid = document.getElementById(gridId);
             timeline = document.getElementById(timelineId);
+
             if (nameCol != null && grid != null) {
                 nameCol.scrollTop = grid.scrollTop;
             }

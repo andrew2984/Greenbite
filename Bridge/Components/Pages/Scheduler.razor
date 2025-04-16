@@ -6,70 +6,159 @@
 @using Bridge.ViewModels
 @implements IAsyncDisposable
 @inject SchedulerViewModel ViewModel
+@inject WorkloadViewModel WorkloadViewModel
 @inject IDialogService DialogService
 @inject IJSRuntime JsRuntime
 @inherits ViewBase
 @rendermode InteractiveServer
+
+<style>
+    body {
+        height: 100%;
+        overflow: hidden;
+    }
+</style>
 
 <div ondragover="event.preventDefault();"
      @ondrop="HandleDropOutOfBounds"
      style="height:100%; width:100%">
     <MudStack Row="true"
               Class="mb-3 mt-n1"
-              Style="max-height:44px">
+              Style="max-height:calc(13px + 3vh)">
         <MudText Style="font-weight:bold"
-                 Class="mb-3"
-                 Typo="Typo.h5">
+                 Class="mb-3 mr-8 large-text-size">
                  Scheduler
         </MudText>
+        <MudButtonGroup Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">
+            <MudButton Size="Size.Small" OnClick="@(() => DropZoneModeChanged(DropZoneMode.CompactPills))"><MudText Class="default-text-size">@DropZoneMode.CompactPills</MudText></MudButton>
+            <MudButton Size="Size.Small" OnClick="@(() => DropZoneModeChanged(DropZoneMode.ListView))"><MudText Class="default-text-size">@DropZoneMode.ListView</MudText></MudButton>
+        </MudButtonGroup>
         <MudSpacer/>
-        <div style="width:60px">
+        <div class="cal-filter-menu">
+            @if (ViewModel.IsListView)
+            {
+                <MudMenu ActivationEvent="@MouseEvent.MouseOver">
+                    <ActivatorContent>
+                        <MudButton StartIcon="@Icons.Material.Filled.FilterAlt"
+                                   Color="Color.Primary"
+                                   Size="Size.Small"
+                                   Variant="Variant.Filled">
+                            <MudText Class="default-text-size">Cal Filters</MudText>
+                        </MudButton>
+                    </ActivatorContent>
+                    <ChildContent>
+                        <div style="padding:4px">
+                            <MudGrid Class="cal-filter-grid pt-6">
+                                <MudItem xs="7">
+                                    <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                                                    @bind-Date="WorkloadViewModel.SelectedDate"
+                                                    Margin="Margin.Dense"
+                                                    Class="view-selector"
+                                                    IconSize="Size.Small"
+                                                    Label="Out of Calibration in the month"
+                                                    Variant="Variant.Filled" />
+                                </MudItem>
+                                <MudItem xs="5">
+                                    <MudButton OnClick="SubmitMonthFilter"
+                                                Size="Size.Small"
+                                                Color="Color.Info"
+                                                Variant="Variant.Filled"
+                                                Style="max-height: 40px"
+                                                Class="mt-2">
+                                        <MudText Class="default-text-size">Submit Filter</MudText>
+                                    </MudButton>
+                                </MudItem>
+                                <MudItem xs="7">
+                                    <MudNumericField T="int"
+                                                        Min="0"
+                                                        HideSpinButtons="true"
+                                                        Label="Out of Calibration in X days"
+                                                        @bind-Value="calDays"
+                                                        Immediate="true"
+                                                        Variant="Variant.Filled"
+                                                        Margin="Margin.Dense"
+                                                        Class="shrink-field"
+                                                        ErrorText="@($"Cannot be negative")" />
+                                </MudItem>
+                                <MudItem xs="5">
+                                    <MudButton OnClick="SubmitOutOfCalFilter"
+                                                Size="Size.Small"
+                                                Color="Color.Info"
+                                                Variant="Variant.Filled"
+                                                Style="max-height: 40px"
+                                                Class="mt-2">
+                                        <MudText Class="default-text-size">Submit Filter</MudText>
+                                    </MudButton>
+                                </MudItem>
+                            </MudGrid>
+                        </div>
+                    </ChildContent>
+                </MudMenu>
+            }
+        </div>
+        <MudSpacer/>
+        <MudButton StartIcon="@Icons.Material.Filled.UTurnRight"
+                   Variant="Variant.Filled"
+                   Class="today-button"
+                   Size="Size.Small"
+                   OnClick="ReturnTodayClicked">
+            <MudText Class="default-text-size">Back to Today</MudText>
+        </MudButton>
+        <div style="width:10px"/>
+        <div style="width:40px; align-content:center">
             @if (!ViewModel.IsDayMode)
             {
                 <MudIconButton Icon="@Icons.Material.Filled.ArrowCircleLeft"
                                Color="Color.Info"
                                Size="Size.Large"
+                               Class="week-button"
                                OnClick="PreviousWeekClick" />
             }
         </div>
-        <div style="width:200px">
+        <div class="select-view-div">
             <MudSelect @ref="ViewModeSelect"
                        T="string"
                        Label="Select View"
                        ValueChanged="ViewModeChanged"
                        Value="ViewModel.SelectedMode"
                        Variant="Variant.Filled"
-                       Margin="Margin.Dense"
-                       Style="transform:scaleY(0.95) translateY(-3px)"
-                       Immediate="true">
+                       Margin="Margin.None"
+                       Immediate="true"
+                       ListClass="default-text-size"
+                       Class="view-selector"
+                       InputClass="default-text-size">
                 <MudSelectItem Value="@("Day")">Day</MudSelectItem>
                 <MudSelectItem Value="@("Week")">Week</MudSelectItem>
+                <MudSelectItem Value="@("Month")">Month</MudSelectItem>
             </MudSelect>
         </div>
-        <div style="width:60px">
+        <div style="width:40px; align-content:center">
             @if (!ViewModel.IsDayMode)
             {
                 <MudIconButton Icon="@Icons.Material.Filled.ArrowCircleRight"
                                Color="Color.Info"
                                Size="Size.Large"
+                               Class="week-button"
                                OnClick="NextWeekClick" />
             }
         </div>
-        <div style="width: 40px"/>
-        <div style="width:16vw; align-content:end">
+        <div style="width:10px"/>
+        <div class="select-date-div">
             <MudDatePicker PickerVariant="PickerVariant.Dialog"
                            DateChanged="OnDateChanged"
                            Date="ViewModel.SelectedDate"
-                           Margin="Margin.Dense"
+                           Margin="Margin.None"
                            Label="Date"
-                           Variant="Variant.Filled"/>
+                           IconSize="Size.Small"
+                           Variant="Variant.Filled"
+                           Class="select-datepicker" />
         </div>
         <MudButton StartIcon="@Icons.Material.Filled.BeachAccess"
                    Variant="Variant.Filled"
                    Color="Color.Success"
                    Size="Size.Small"
                    OnClick="OnAnnualLeaveClick">
-            <MudText>Schedule Annual Leave</MudText>
+            <MudText Class="default-text-size">Schedule Annual Leave</MudText>
         </MudButton>
     </MudStack>
 
@@ -89,7 +178,7 @@
         {
             <div class="drop-overlay"
                  ondragover="event.preventDefault();"
-                 @ondrop="HandleDropInDropDiv" />
+            @ondrop="HandleDropInDropDiv" />
         }
     </MudPaper>
 </div>
@@ -118,6 +207,10 @@
 @code {
     private MudSelect<string> ViewModeSelect;
     private bool isSyncScrollsSet = false;
+
+    private int calDays = 30;
+    private bool showOutOfCal = false;
+    private string modeString = "Show All";
 
     protected override async Task OnInitializedAsync()
     {
@@ -216,6 +309,8 @@
             ViewModeSelect.Text = mode;
             ViewModeSelect.Value = mode;
 
+            await ViewModel.PopulateSchedules();
+
             await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
             isSyncScrollsSet = false;
 
@@ -240,5 +335,57 @@
             var nextWeek = date.AddDays(7);
             await OnDateChanged(nextWeek);
         }
+    }
+
+    public async Task DropZoneModeChanged(string mode)
+    {
+        ViewModel.SelectedDropZoneMode = mode;
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            ViewModel.InvokeStateHasChanged();
+    }
+
+    public async Task ReturnTodayClicked()
+    {
+        await OnDateChanged(DateTime.Today);
+    }
+
+    private async Task ModeValueChanged(bool value)
+    {
+        showOutOfCal = value;
+        modeString = value ?
+            "Show Out of Cal" :
+            "Show All";
+
+        if (value)
+        {
+            WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
+                .Where(x => x.CalibrationDueDate <= DateTime.Now)
+                .ToList();
+        }
+        else
+        {
+            WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems;
+        }
+
+        StateHasChanged();
+    }
+
+    private void SubmitOutOfCalFilter()
+    {
+        WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
+            .Where(x => x.CalibrationDueDate >= DateTime.Now && x.CalibrationDueDate <= DateTime.Now.AddDays(calDays))
+            .ToList();
+
+        StateHasChanged();
+    }
+
+    private void SubmitMonthFilter()
+    {
+        WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
+            .Where(x => x.CalibrationDueDate?.Month == WorkloadViewModel.SelectedDate?.Month && x.CalibrationDueDate?.Year == WorkloadViewModel.SelectedDate?.Year)
+            .ToList();
+
+        StateHasChanged();
     }
 }

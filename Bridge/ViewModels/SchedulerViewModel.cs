@@ -20,6 +20,7 @@ namespace Bridge.ViewModels
         public float PayloadDestinationStartHour { get; set; }
         public int PayloadDestinationAdditionalDays { get; set; } = -1;
         public bool IsDragging { get; set; }
+        public bool IsNewScheduleItem { get; set; }
         public Action? SchedulesUpdated { get; set; }
         public ISchedulerRepository schedulerRepo { get; set; }
         public IUserRepository userRepo { get; set; }
@@ -31,7 +32,17 @@ namespace Bridge.ViewModels
         public ScheduleItem RecentConflict;
         public string SelectedMode { get; set; } = "Day";
         public bool IsDayMode => SelectedMode == "Day";
-        public Dictionary<int, List<List<ScheduleItem>>> WeekEmployeeSchedules { get; set; } = new();
+        public Dictionary<int, List<List<ScheduleItem>>> EmployeeSchedulesByDay { get; set; } = new();
+        public string SelectedDropZoneMode { get; set; } = DropZoneMode.CompactPills;
+        public Dictionary<string, int> ViewModeDict = new()
+        {
+            {"Day", 1 },
+            {"Week", 7 },
+            {"Month", 28 },
+        };
+        public bool IsListView => SelectedDropZoneMode == DropZoneMode.ListView;
+        public int CurrentViewModeDays => ViewModeDict[SelectedMode];
+
 
         public SchedulerViewModel(ISchedulerRepository schedulerRepo,
             IUserRepository userRepo,
@@ -50,13 +61,15 @@ namespace Bridge.ViewModels
 
         public async Task PopulateSchedules()
         {
-            WeekEmployeeSchedules.Clear();
+            int days = CurrentViewModeDays;
+
+            EmployeeSchedulesByDay.Clear();
 
             Users = await userRepo.GetAllUsers();
 
             List<ScheduleItem> selectedScheduleItems = new();
 
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < days; i++)
             {
                 int daysToAdd = i;
                 List<ScheduleItem> scheduleItems = await schedulerRepo.GetDropZoneScheduleItemsByDate(SelectedDate?.AddDays(daysToAdd));
@@ -85,13 +98,13 @@ namespace Bridge.ViewModels
 
                 foreach (var pair in dict)
                 {
-                    if (WeekEmployeeSchedules.ContainsKey(pair.Key))
+                    if (EmployeeSchedulesByDay.ContainsKey(pair.Key))
                     {
-                        WeekEmployeeSchedules[pair.Key].Add(pair.Value);
+                        EmployeeSchedulesByDay[pair.Key].Add(pair.Value);
                     }
                     else
                     {
-                        WeekEmployeeSchedules.Add(pair.Key, new List<List<ScheduleItem>>() { pair.Value });
+                        EmployeeSchedulesByDay.Add(pair.Key, new List<List<ScheduleItem>>() { pair.Value });
                     }
                 }
 
@@ -114,10 +127,10 @@ namespace Bridge.ViewModels
             SchedulesUpdated?.Invoke();
         }
 
-        public List<List<float>> GetBundledBlankItemCellStartHours(int employeeId, int additionalDays)
+        public List<List<float>> GetBundledBlankItemCellStartHours(int employeeId, int additionalDays, bool isEntire = false)
         {
-            var scheduleItems = WeekEmployeeSchedules.Any() ?
-                WeekEmployeeSchedules[employeeId][additionalDays] :
+            var scheduleItems = EmployeeSchedulesByDay.Any() ?
+                EmployeeSchedulesByDay[employeeId][additionalDays] :
                 new();
 
             if (DragPayload != null)
@@ -133,14 +146,55 @@ namespace Bridge.ViewModels
                 preliminary.Add(i);
             }
 
+            if (isEntire)
+                return new List<List<float>>() { preliminary };
+
+            var addedDateNullable = SelectedDate?.AddDays(additionalDays);
             foreach (var work in scheduleItems.OrderBy(x => x.StartHour))
             {
-                float start = work.StartHour ?? 0;
-                float end = start + work.EstimatedDuration;
+                if (work.StartDate is DateTime startDateTime &&
+                    work.ExpectedEndDate is DateTime endDateTime &&
+                    addedDateNullable is DateTime addedDateTime)
+                {
+                    float start = work.StartHour ?? 0;
+                    float end = (float)GetExpectedEndHour(start, work.EstimatedDuration);
 
-                preliminary = preliminary
-                    .Where(x => start > x || x >= end)
-                    .ToList();
+                    var startDate = startDateTime.Date;
+                    var endDate = endDateTime.Date;
+                    var addedDate = addedDateTime.Date;
+
+                    if (startDate == addedDate &&
+                        endDate == addedDate)
+                    {
+                        // Starts and ends on given day
+                        preliminary = preliminary
+                            .Where(x => start > x || x >= end)
+                            .ToList();
+                    }
+                    else if (startDate == addedDate &&
+                             endDate > addedDate)
+                    {
+                        // Starts on given day and ends later
+                        preliminary = preliminary
+                            .Where(x => start > x)
+                            .ToList();
+                    }
+                    else if (startDate < addedDate &&
+                             endDate == addedDate)
+                    {
+                        // Starts before and ends on given day
+                        preliminary = preliminary
+                            .Where(x => x >= end)
+                            .ToList();
+                    }
+                    else if (startDate < addedDate &&
+                             endDate > addedDate)
+                    {
+                        // Starts before and ends after given day
+                        preliminary = new List<float>();
+                    }
+                }
+
             }
 
             if (preliminary.Count == 0) return new List<List<float>>() { preliminary };
@@ -264,14 +318,26 @@ namespace Bridge.ViewModels
                 7.5f : endHour;
         }
 
-        public async Task ScheduleItemDropped(int itemId, int destinationEmployeeId, float destinationStartHour, DateTime? nullableDate, float? duration, int additionalDays)
+        public async Task ScheduleItemDropped(int itemId, int destinationEmployeeId, float destinationStartHour, DateTime? nullableDate, float? duration, int additionalDays, ScheduleItem newScheduleItem = null)
         {
             if (nullableDate is DateTime startDate)
             {
                 startDate = startDate.AddDays(additionalDays);
                 DateTime? expectedEndDate = GetExpectedEndDate(startDate, destinationStartHour, duration);
                 float? expectedEndHour = GetExpectedEndHour(destinationStartHour, duration);
-                await schedulerRepo.UpdateScheduleItemDropped(itemId, destinationEmployeeId, destinationStartHour, startDate, expectedEndDate, expectedEndHour);
+
+                if (IsNewScheduleItem && newScheduleItem != null)
+                {
+                    newScheduleItem.UserId = destinationEmployeeId;
+                    newScheduleItem.StartDate = startDate;
+                    newScheduleItem.StartHour = destinationStartHour;
+                    newScheduleItem.ExpectedEndDate = expectedEndDate;
+                    newScheduleItem.ExpectedEndHour = expectedEndHour;
+                    newScheduleItem.IsSubcontract = false;
+
+                    await schedulerRepo.CreateScheduleItem(newScheduleItem);
+                }
+                else await schedulerRepo.UpdateScheduleItemDropped(itemId, destinationEmployeeId, destinationStartHour, startDate, expectedEndDate, expectedEndHour);
 
                 DragPayload = null;
                 IsDragging = false;
@@ -367,7 +433,13 @@ namespace Bridge.ViewModels
 
         public async Task SetIsSubcontract(int scheduleItemId, bool isSubcontract)
         {
-            await schedulerRepo.UpdateScheduleItemIsSubcontract(scheduleItemId, isSubcontract);
+            if (IsNewScheduleItem && DragPayload != null)
+            {
+                DragPayload.IsSubcontract = true;
+
+                await schedulerRepo.CreateScheduleItem(DragPayload);
+            }
+            else await schedulerRepo.UpdateScheduleItemIsSubcontract(scheduleItemId, isSubcontract);
 
             DragPayload = null;
             IsDragging = false;

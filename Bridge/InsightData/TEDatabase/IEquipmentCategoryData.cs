@@ -3,16 +3,16 @@ using Bridge.Models.Scheduler;
 using Bridge.Models.UI;
 using Insight.Database;
 
-namespace Bridge.InsightData
+namespace Bridge.InsightData.TEDatabase
 {
-    public interface IAreasData
+    public interface IEquipmentCategoryData
     {
         #region Create
         #endregion
 
         #region Read
-        [Sql("TEDb_Areas_Read_All")]
-        Task<List<Area>> GetAllAreas();
+        [Sql("TEDb_EquipmentCategory_Read_All")]
+        Task<List<EquipmentCategory>> GetAllEquipmentCategories();
         #endregion
 
         #region Update

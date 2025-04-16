@@ -41,3 +41,7 @@
 .row-assigned {
     box-shadow: 0px 0px 0px 10px green inset;
 }
+
+::deep .row-selected {
+    background-color: rgba(255, 216, 0, 0.3) !important;
+}

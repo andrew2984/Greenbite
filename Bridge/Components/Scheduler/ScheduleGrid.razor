@@ -8,27 +8,28 @@
     <MudGrid Class="pr-4 mt-1 mb-1 less-padding-grid">
         <MudItem xs="2" />
         <MudItem xs="10"
-                 Style="position:relative; max-height:40px; overflow:hidden"
+                 Class="sync-scroll-timeline-grid-item"
                  id="sync-scroll-timeline">
                 <MudStack Row="true"
-                          Class="@GetTimelineClass()">
+                          Class="@GetTimelineClass()"
+                          Style="@($"--viewWidth: {GetGridWidth()}vw")">
                     @if (ViewModel.SelectedMode == "Day")
                     {
                         for (int i = 0; i <= 7; i++)
                         {
                             int hour = i;
-                            <MudText Style="font-weight:bold">@hour</MudText>
+                            <MudText Class="timeline-text default-text-size">@hour</MudText>
                             <MudSpacer/>
                         }
                     }
                     else
                     {
-                        for (int i = 0; i < 7; i++)
+                        for (int i = 0; i < ViewModel.CurrentViewModeDays; i++)
                         {
                             int add = i;
                             DateTime? day = ViewModel.SelectedDate?.AddDays(add);
-                            <MudText Style="font-weight:bold">@($"{day?.DayOfWeek} - {day?.ToString("dd/MM/yy")}")</MudText>
-                            <MudSpacer />
+                            <MudText Class="timeline-text default-text-size">@($"{day?.DayOfWeek} - {day?.ToString("dd/MM/yy")}")</MudText>
+                                <MudSpacer />
                         }
                     }
                 </MudStack>
@@ -38,13 +39,13 @@
     <div class="@(ViewModel.IsDayMode ? "day-grid" : "not-day-grid")">
         @if (ViewModel.SelectedMode == "Day")
         {     
-            <MudGrid ondragover="event.preventDefault();"
+            <MudGrid Class="grid-less-padding" ondragover="event.preventDefault();"
                 @ondrop="HandleDropOutOfBounds">
                 @foreach (var employeeSchedule in EmployeeSchedules)
                 {
                     <MudItem xs="2">
                         <div class="employee-div">
-                            <MudText Class="employee-text">@employeeSchedule.FirstName</MudText>
+                            <MudText Class="employee-text default-text-size">@employeeSchedule.FirstName</MudText>
                         </div>
                     </MudItem>
 
@@ -57,7 +58,7 @@
         }
         else
         {
-            <MudGrid Style="overflow:hidden"
+            <MudGrid Class="grid-less-padding week-grid-padding" Style="overflow:hidden"
                      ondragover="event.preventDefault();"
                      @ondrop="HandleDropOutOfBounds">
                 <MudItem xs="2">
@@ -65,9 +66,10 @@
                              Class="shrink-names">
                         @foreach (var employeeSchedule in EmployeeSchedules)
                         {
-                            <MudItem xs="12">
+                            <MudItem xs="12"
+                                     Class="grid-item-height">
                                 <div class="employee-div">
-                                    <MudText Class="employee-text">@employeeSchedule.FirstName</MudText>
+                                    <MudText Class="employee-text default-text-size">@employeeSchedule.FirstName</MudText>
                                 </div>
                             </MudItem>
                         }
@@ -76,15 +78,15 @@
 
                 <MudItem xs="10"
                          Class="drop-zone-grid">
-                         <MudGrid Style="overflow-x: auto; height:calc(80vh - 340px);"
+                         <MudGrid Class="drop-zone-grid-inner"
                                   id="sync-scroll-grid">
-                            @foreach (var pair in ViewModel.WeekEmployeeSchedules)
+                            @foreach (var pair in ViewModel.EmployeeSchedulesByDay)
                             {
                                 <MudItem xs="12"
-                                         Style="height: 72px">
+                                         Class="grid-item-height">
                                     <div class="drop-zone-grid"
-                                        style="display:flex; width: 246vw">
-                                        @for (int i = 0; i < 7; i++)
+                                        style="@($"display:flex; width: {GetGridWidth()}vw")">
+                                        @for (int i = 0; i < ViewModel.CurrentViewModeDays; i++)
                                         {
                                             int index = i;
 
@@ -104,7 +106,8 @@
                          Style="visibility:hidden">
                     @foreach (var employeeSchedule in EmployeeSchedules)
                     {
-                        <MudItem xs="12">
+                        <MudItem xs="12"
+                                 Class="grid-item-height">
                             <div class="employee-div">
                                 <MudText Class="employee-text">@employeeSchedule.FirstName</MudText>
                             </div>
@@ -114,14 +117,15 @@
             </div>
         }
     </div>
-    <div style="overflow-x:hidden; overflow-y:hidden; height:65px; margin-top:5px; margin-bottom:5px;">
+    <div style="overflow-x:hidden; overflow-y:hidden; margin-top:5px; margin-bottom:5px;">
         <MudGrid ondragover="event.preventDefault();"
                  @ondrop="HandleSubcontractDrop">
             <MudItem xs="2">
                 <div class="employee-div"
-                     style="background-color:goldenrod">
-                    <MudText Class="employee-text">
-                        @($"Subcontractor {SubcontractSchedule.Sum(x => x.EstimatedDuration)}hrs")
+                     style="background-color:rgb(188,144,25)">
+                    <MudText Class="employee-text default-text-size">
+                        @* @($"Subcontractor {SubcontractSchedule.Sum(x => x.EstimatedDuration)}hrs") *@
+                        @($"Subcontractor")
                     </MudText>
                 </div>
             </MudItem>
@@ -166,7 +170,7 @@
     public string GetTimelineClass()
     {
         return ViewModel.IsDayMode ?
-            string.Empty : "week-timeline";
+            string.Empty : $"week-timeline";
     }
 
     public async ValueTask DisposeAsync()
@@ -195,5 +199,11 @@
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
         }
+    }
+
+    public int GetGridWidth()
+    {
+        int multiplier = ViewModel.CurrentViewModeDays / 7;
+        return 246 * multiplier;
     }
 }

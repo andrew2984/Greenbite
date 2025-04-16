@@ -59,8 +59,8 @@ else
         if (ViewModel.DragPayload != null &&
             ((MyScheduleItem != null &&
             ViewModel.DragPayload.ScheduleItemId != MyScheduleItem.ScheduleItemId) ||
-            ViewModel.PayloadDestinationEmployeeId != EmployeeId))
-            return false;
+            ViewModel.PayloadDestinationEmployeeId == EmployeeId))
+            return true;
 
         return true;
     }
@@ -109,6 +109,7 @@ else
             }
             else
             {
+                var scheduleItem = ViewModel.DragPayload;
                 int scheduleItemId = ViewModel.DragPayload.ScheduleItemId;
                 float? duration = ViewModel.DragPayload.EstimatedDuration;
                 var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays);
@@ -130,7 +131,7 @@ else
                 }
 
                 if (performDrop)
-                    await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays);
+                    await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
             }
 
             if (ViewModel.InvokeStateHasChanged != null)

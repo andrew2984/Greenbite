@@ -14,7 +14,7 @@
         <MudItem xs="8">
             <MudStack>
                 <MudDataGrid T="TestHouse"
-                             Items="TestHousees"
+                             Items="TestHouses"
                              Dense="true"
                              RowClick="RowClicked"
                              Class="main-grid"
@@ -180,7 +180,7 @@
 
 @code {
     [Parameter]
-    public List<TestHouse> TestHousees { get; set; }
+    public List<TestHouse> TestHouses { get; set; }
 
     private TestHouse selectedTestHouse;
     private string testHouseName;
@@ -202,7 +202,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        TestHousees = await ViewModel.GetTestHouses();
+        TestHouses = await ViewModel.GetTestHouses();
     }
 
     private void RowClicked(DataGridRowClickEventArgs<TestHouse> e)
@@ -271,7 +271,7 @@
 
     public async Task UpdateTestHousees()
     {
-        TestHousees = await ViewModel.GetTestHouses();
+        TestHouses = await ViewModel.GetTestHouses();
         StateHasChanged();
     }
 }

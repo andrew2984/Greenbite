@@ -33,8 +33,7 @@ namespace Bridge.InsightData
 
         #region Delete
         [Sql("LoggerDiaryItem_Delete")]
-        Task<LoggerItem> DeleteLoggerdiaryItem(int loggerDiaryItemId);
-
+        Task<LoggerItem> DeleteLoggerDiaryItem(int loggerDiaryItemId);
         #endregion
     }
 }

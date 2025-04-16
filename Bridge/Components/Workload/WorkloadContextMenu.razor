@@ -15,29 +15,38 @@
              AutoHideEvent="AutoHideEvent.MouseUp"
              OnAppearing="OnMenuOpen"
              OnHiding="OnMenuHide">
-
-    <b>Logger</b>
-    <Item OnClick="ViewLoggerEntryClicked">View Logger Entry</Item>
-    <Seperator />
-    <b>Scheduler</b>
-    <Item OnClick="AddToSchedulerClicked">Add to Scheduler</Item>
+    @if (IsSingleWorkloadItem())
+    {
+        <b>Logger</b>
+        <Item OnClick="ViewLoggerEntryClicked">View Logger Entry</Item>
+        @* <Seperator />
+        <b>Scheduler</b>
+        <Item OnClick="AddToSchedulerClicked">Add to Scheduler</Item> *@
+    }
+    else
+    {
+        @* <b>Scheduler</b>
+        <Item OnClick="AddToSchedulerClicked">Add selected to Scheduler</Item> *@
+    }
 </ContextMenu>
 
 @code {
-    public WorkloadItem WorkloadItem {get; set;}
+    public List<WorkloadItem> WorkloadItems {get; set;}
 
     private ContextMenu contextMenu;
+
+    public bool IsSingleWorkloadItem() => WorkloadItems.Count == 1;
 
     public async Task OnMenuOpen(MenuAppearingEventArgs e)
     {
         if (e.ContextMenuTrigger is null)
         {
             var data = (Dictionary<string, object>)e.Data;
-            WorkloadItem = (WorkloadItem)data["WorkloadItem"];
+            WorkloadItems = (List<WorkloadItem>)data["WorkloadItems"];
         }
         else
         {
-            WorkloadItem = (WorkloadItem)e.ContextMenuTrigger.Attributes["WorkloadItem"];
+            WorkloadItems = (List<WorkloadItem>)e.ContextMenuTrigger.Attributes["WorkloadItems"];
         }
     }
 
@@ -47,13 +56,16 @@
 
     public async Task AddToSchedulerClicked()
     {
-        ScheduleItem newScheduleItem = new()
+        foreach (var workloadItem in WorkloadItems)
         {
-            TENumber = WorkloadItem.TENumber,
-            EstimatedDuration = Math.Max(WorkloadItem.EstimatedHoursToCalibrate ?? 0.5f, 0.5f)
-        };
+            ScheduleItem newScheduleItem = new()
+            {
+                TENumber = workloadItem.TENumber,
+                EstimatedDuration = Math.Max(workloadItem.EstimatedHoursToCalibrate ?? 0.5f, 0.5f)
+            };
 
-        await repo.CreateScheduleItem(newScheduleItem);
+            await repo.CreateScheduleItem(newScheduleItem);
+        }
 
         await ViewModel.PopulateProperties();
         if (ViewModel.InvokeStateHasChanged != null)

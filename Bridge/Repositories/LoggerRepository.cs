@@ -18,6 +18,6 @@ namespace Bridge.Repositories
 
         public Task ApproveLoggerItem(int workloadItemId, DateTime date) => data.ApproveLoggerItem(workloadItemId, date);
 
-        public Task DeleteLoggerItem(int workloadItemId) => data.DeleteLoggerdiaryItem(workloadItemId);
+        public Task DeleteLoggerItem(int workloadItemId) => data.DeleteLoggerDiaryItem(workloadItemId);
     }
 }

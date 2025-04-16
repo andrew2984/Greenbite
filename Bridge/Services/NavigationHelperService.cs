@@ -8,6 +8,7 @@ namespace Bridge.Services
         public string LastSelectedSector { get; set; }
         public string LastSelectedLoggerMode { get; set; }
         public string LastSelectedOrderTab { get; set; }
+        public string LastSelectedLabelTab { get; set; }
         
         private NavigationManager navigationManager;
 
@@ -25,6 +26,9 @@ namespace Bridge.Services
 
         public string GetOrdersURL(string tab) =>
             PageRouteOrdersStatic.OrdersSections.Replace("{SelectedOrdersTab}", tab);
+
+        public string GetLabelsURL(string tab) =>
+            PageRouteLabelsStatic.LabelsSections.Replace("{SelectedLabelsTab}", tab);
 
         public bool IsOnPage(string href) =>
             navigationManager.ToBaseRelativePath(navigationManager.Uri).StartsWith(href);

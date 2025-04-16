@@ -6,7 +6,7 @@
         public string AreaDescription { get; set; }
         public string BarcodeText { get; set; }
         public bool ForUseInTEdB { get; set; }
-        public bool ForUseInMAchTS { get; set; }
+        public bool ForUseInMachTS { get; set; }
         public int SiteId { get; set; }
     }
 }

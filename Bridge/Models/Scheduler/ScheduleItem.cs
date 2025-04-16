@@ -21,5 +21,6 @@ namespace Bridge.Models.Scheduler
         public int? TENumber { get; set; }
         public TestEquipment TestEquipment { get; set; }
         public decimal SubcontractQuote { get; set; }
+        public bool IsLocked { get; set; }
     }
 }

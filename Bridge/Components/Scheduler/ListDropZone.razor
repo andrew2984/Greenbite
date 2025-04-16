@@ -1,82 +1,340 @@
-﻿@using Bridge.Components.Layout.Shared
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
 @using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Repositories.Contracts
 @using Bridge.Services
 @using Bridge.ViewModels
 @implements IAsyncDisposable
-@inject SchedulerViewModel ViewModel
+@inject SchedulerViewModel SchedulerViewModel
 @inject TENumberToStringService TENumberService
+@inject WorkloadViewModel WorkloadViewModel
+@inject IBlazorContextMenuService contextMenuService
+@inject TENumberToStringService TENumberService
+@inject IDepartmentRepository depRepository
 @rendermode InteractiveServer
 @inherits ViewBase
 
 <div ondragover="event.preventDefault();"
      @ondrop="HandleDrop">
-    <MudStack Class="mt-n4 ml-2 mr-2">
-        <MudStack Row="true">
-            <MudText Class="drop-zone-title" Typo="Typo.h6">Drop Zone</MudText>
-            <div style="width:400px; margin-left:calc(100vw - 555px)">
-                <MudTextField T="string"
-                              Label="Filter"
-                              ValueChanged="FilterValueChanged"
-                              Immediate="true"
-                              Margin="Margin.Dense"
-                              Variant="Variant.Filled"
-                              Style="transform:scaleY(0.7)"/>
+    @if (SchedulerViewModel.SelectedDropZoneMode == DropZoneMode.CompactPills)
+    {
+        <MudStack Class="ml-2 mr-2">
+            <MudStack Row="true">
+                <MudText Class="drop-zone-title large-text-size">Drop Zone</MudText>
+                <MudSpacer/>
+                <div style="width:200px">
+                    <MudSelect T="string"
+                               ValueChanged="SortModeChanged"
+                               Margin="Margin.None"
+                               Variant="Variant.Filled"
+                               Immediate="true"
+                               Class="shrink-field"
+                               Label="Sort">
+                        <MudSelectItem T="string" Value="@SchedulerSortMode.Numerical">@SchedulerSortMode.Numerical</MudSelectItem>
+                        <MudSelectItem T="string" Value="@SchedulerSortMode.OutOfCalDate">@SchedulerSortMode.OutOfCalDate</MudSelectItem>
+                    </MudSelect>
+                </div>
+                <div style="width:200px">
+                    <MudTextField T="string"
+                                  Label="Filter"
+                                  ValueChanged="FilterValueChanged"
+                                  Immediate="true"
+                                  Margin="Margin.None"
+                                  Class="shrink-field"
+                                  Variant="Variant.Filled"/>
+                </div>
+            </MudStack>
+            <div style="overflow-x:auto" class="pb-2">
+                <MudStack>
+                    @* <div style="display:flex: width:95%">
+                        @foreach (var schedule in GetFilteredScheduleItems().Take(ScheduleItems.Count / 2))
+                        {
+                            <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
+                        }
+                    </div>
+                    <div style="display:flex: width:95%">
+                        @foreach (var schedule in GetFilteredScheduleItems().Skip(ScheduleItems.Count / 2))
+                        {
+                            <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
+                        }
+                    </div> *@
+                    <div class="flex-container" style="width:95%;">
+                        @foreach (var schedule in GetFilteredScheduleItems().Take(ScheduleItems.Count / 2))
+                        {
+                            <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
+                        }
+                    </div>
+                    <div class="flex-container" style="width:95%;">
+                        @foreach (var schedule in GetFilteredScheduleItems().Skip(ScheduleItems.Count / 2))
+                        {
+                            <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
+                        }
+                    </div>
+                </MudStack>
             </div>
         </MudStack>
-        <div style="overflow-x:auto" class="pb-2 mt-n2">
-            <MudStack>
-                @* <div style="display:flex: width:95%">
-                    @foreach (var schedule in GetFilteredScheduleItems().Take(ScheduleItems.Count / 2))
-                    {
-                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
-                    }
-                </div>
-                <div style="display:flex: width:95%">
-                    @foreach (var schedule in GetFilteredScheduleItems().Skip(ScheduleItems.Count / 2))
-                    {
-                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
-                    }
-                </div> *@
-                <MudStack Row="true"
-                          Style="width:95%;" >
-                    @foreach (var schedule in GetFilteredScheduleItems().Take(ScheduleItems.Count / 2))
-                    {
-                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false"/>
-                    }
-                </MudStack>
-                <div/>
-                <MudStack Row="true"
-                          Style="width:95%;">
-                    @foreach (var schedule in GetFilteredScheduleItems().Skip(ScheduleItems.Count / 2))
-                    {
-                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
-                    }
-                </MudStack>
-            </MudStack>
-        </div>
-    </MudStack>
+    }
+    else if (SchedulerViewModel.SelectedDropZoneMode == DropZoneMode.ListView)
+    {
+        <MudStack>
+            <div>
+                <MudDataGrid T="WorkloadItem"
+                             Items="WorkloadViewModel.ShownWorkloadItems"
+                             Filterable="true"
+                             FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+                             Dense="true"
+                             Height="calc(40vh - 40px)"
+                             Hover="true"
+                             HeaderClass="header-class"
+                             ShowColumnOptions="false"
+                             SortMode="SortMode.None"
+                             RowClassFunc="GetRowClassFunc"
+                             RowContextMenuClick="RowContextMenuClick"
+                             RowClick="RowClicked"
+                             RowsPerPage="100"
+                             RowStyleFunc="@WorkloadStyleFunc"
+                             Class="monitor-grid">
+                    <Columns>
+                        @* <PropertyColumn Title="TE Number"
+                                        Property="x => TENumberService.GetTENumberString(x.TENumber, string.Empty)"
+                                        CellStyle="font-weight:bold"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col" />
+                        <PropertyColumn Title="Manufacturer"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Property="x => x.ManufacturerName" />
+                        <PropertyColumn Title="Equipment Type"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Property="x => x.EquipmentType" />
+                        <PropertyColumn Title="Model"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Property="x => x.Model" />
+                        <PropertyColumn Title="Calibration Type"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Property="x => x.CalibrationType" />
+                        <PropertyColumn Title="Calibration Due Date"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Property="x => x.CalibrationDueDate"
+                                        Filterable="false"
+                                        Format="dd/MM/yyyy" />
+                        <PropertyColumn Title="Department"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Property="x => x.DepartmentName" />
+                        <PropertyColumn Title="Location"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Property="x => x.Location" />
+                        <PropertyColumn Title="Times Used in Past Year"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="small-text-size header-line-height"
+                                        Property="x => x.TimesUsed" />
+                        <PropertyColumn Title="Estimated Hours to Calibrate"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="small-text-size header-line-height"
+                                        Property="x => x.EstimatedHoursToCalibrate" />
+                        <PropertyColumn Title="Description"
+                                        CellClass="small-text-size cell-line-height"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Property="x => x.Description" /> *@
+
+                        <TemplateColumn Title="TE Number"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height"
+                                             Style="font-weight:bold">@TENumberService.GetTENumberString(context.Item.TENumber, string.Empty)</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Manufacturer"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.ManufacturerName</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Equipment Type"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.EquipmentType</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Model"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.Model</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Calibration Type"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.CalibrationType</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Calibration Due Date"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.CalibrationDueDate?.ToString("dd/MM/yyyy")</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Department"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.DepartmentName</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Location"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.Location</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Times Used in Past Year"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="small-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.TimesUsed</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Estimated Hours to Calibrate"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="small-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.EstimatedHoursToCalibrate</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Description"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.Description</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                    </Columns>
+                    <PagerContent>
+                        <MudDataGridPager T="WorkloadItem" />
+                    </PagerContent>
+                </MudDataGrid>
+            </div>
+        </MudStack>
+    }
 </div>
 
+<Bridge.Components.Workload.WorkloadContextMenu/>
 
 @code {
     [Parameter]
     public List<ScheduleItem> ScheduleItems { get; set; } = new();
 
     private string filter = "";
+    private string sortMode = "Numerical";
     private bool filterHasChanged = true;
+    private bool sortModeChanged = true;
     private bool schedulesUpdated = false;
     private List<ScheduleItem> filterListCache = null;
+    private List<Department> departments;
 
     protected override async Task OnInitializedAsync()
     {
-        ViewModel.InvokeStateHasChanged += StateHasChanged;
-        ViewModel.SchedulesUpdated += () => schedulesUpdated = true;
+        await WorkloadViewModel.PopulateProperties();
+
+        SchedulerViewModel.InvokeStateHasChanged += StateHasChanged;
+        SchedulerViewModel.SchedulesUpdated += () => schedulesUpdated = true;
+
+        departments = await depRepository.GetAllDepartments();
     }
 
     private void FilterValueChanged(string value)
     {
         filter = value;
         filterHasChanged = true;
+    }
+
+    private void SortModeChanged(string value)
+    {
+        sortMode = value;
+        sortModeChanged = true;
     }
 
     private IEnumerable<ScheduleItem> GetFilteredScheduleItems()
@@ -100,14 +358,32 @@
                 schedulesUpdated = false;
         }
 
+        if (sortModeChanged)
+        {
+            switch (sortMode)
+            {
+                case SchedulerSortMode.Numerical:
+                    filterListCache = filterListCache
+                        .OrderBy(x => x.TENumber ?? 0)
+                        .ToList();
+                    break;
+                case SchedulerSortMode.OutOfCalDate:
+                    filterListCache = filterListCache
+                        .OrderBy(x => x.TestEquipment.CalibrationDueDate)
+                        .ToList();
+                    break;
+            }
+        }
+
         filterHasChanged = false;
+        sortModeChanged = false;
 
         return filterListCache;
     }
 
     public async Task HandleDrop()
     {
-        var payload = ViewModel.DragPayload;
+        var payload = SchedulerViewModel.DragPayload;
 
         if (payload != null)
         {
@@ -115,25 +391,130 @@
             {
                 if (payload.TENumber is null && payload.CustomName != "Annual Leave")
                 {
-                    await ViewModel.RemoveCustomCell(payload.ScheduleItemId);
+                    await SchedulerViewModel.RemoveCustomCell(payload.ScheduleItemId);
                     ShowSnackbarError("Cell Removed");
                 }
                 else
-                    await ViewModel.ScheduleItemDroppedInDropZone(payload.ScheduleItemId);
+                    await SchedulerViewModel.ScheduleItemDroppedInDropZone(payload.ScheduleItemId);
             }
             else
             {
-                ViewModel.DragPayload = null;
-                ViewModel.IsDragging = false;
+                SchedulerViewModel.DragPayload = null;
+                SchedulerViewModel.IsDragging = false;
             }
 
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            if (SchedulerViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(SchedulerViewModel.InvokeStateHasChanged);
         }
     }
 
     public async ValueTask DisposeAsync()
     {
-        ViewModel.InvokeStateHasChanged -= StateHasChanged;
+        SchedulerViewModel.InvokeStateHasChanged -= StateHasChanged;
+    }
+
+
+
+    private int calDays = 30;
+    private bool showOutOfCal = false;
+    private string modeString = "Show All";
+    private List<WorkloadItem> selectedWorkloadItems = new();
+
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // if (firstRender)
+        //     SubmitOutOfCalFilter();
+
+        //await AuthenticateHalo(firstRender);
+    }
+
+    private async Task RowClicked(DataGridRowClickEventArgs<WorkloadItem> args)
+    {
+        var workloadItem = args.Item;
+        // if (args.MouseEventArgs.CtrlKey)
+        // {
+        //     if (IsWorkloadItemSelected(workloadItem))
+        //     {
+        //         selectedWorkloadItems.Remove(workloadItem);
+        //     }
+        //     else selectedWorkloadItems.Add(workloadItem);
+        // }
+        // else
+        // {
+        //     selectedWorkloadItems.Clear();
+        //     selectedWorkloadItems.Add(workloadItem);
+        // }
+
+        if (IsWorkloadItemSelected(workloadItem))
+        {
+            selectedWorkloadItems.Clear();
+        }
+        else
+        {
+            selectedWorkloadItems.Clear();
+            selectedWorkloadItems.Add(workloadItem);
+        }
+    }
+
+    private bool IsWorkloadItemSelected(WorkloadItem item) =>
+        selectedWorkloadItems.Contains(item);
+
+    private string GetRowClassFunc(WorkloadItem item, int index)
+    {
+        if (selectedWorkloadItems.Contains(item))
+            return "row-selected";
+
+        return string.Empty;
+    }
+
+    private async Task RowContextMenuClick(DataGridRowClickEventArgs<WorkloadItem> args)
+    {
+        var workloadItem = args.Item;
+        if (!IsWorkloadItemSelected(workloadItem))
+        {
+            selectedWorkloadItems.Clear();
+            selectedWorkloadItems.Add(workloadItem);
+        }
+
+        Dictionary<string, object> attributes = new();
+        attributes.Add("WorkloadItems", selectedWorkloadItems);
+        await contextMenuService.ShowMenu("workloadContextMenu", (int)args.MouseEventArgs.ClientX, (int)args.MouseEventArgs.ClientY, attributes);
+    }
+
+    private string WorkloadStyleFunc(WorkloadItem item, int index)
+    {
+        var teNumbers = WorkloadViewModel.ScheduleItems.Select(x => x.TENumber);
+        if (teNumbers.Contains(item.TENumber))
+        {
+            var mostRecentItem = WorkloadViewModel.ScheduleItems.Last(x => x.TENumber == item.TENumber);
+            if (mostRecentItem.User != null)
+                return "box-shadow: 0px 0px 2px 3px green inset;";
+            else return "box-shadow: 0px 0px 2px 3px orange inset;";
+        }
+
+        return string.Empty;
+    }
+
+    private async Task DragStart(WorkloadItem workloadItem)
+    {
+        Department department = departments.FirstOrDefault(x => x.DepartmentNumber == workloadItem.DepartmentNumber);
+
+        ScheduleItem scheduleItem = new()
+        {
+            TENumber = workloadItem.TENumber,
+            TestEquipment = workloadItem,
+            EstimatedDuration = Math.Max(workloadItem.EstimatedHoursToCalibrate ?? 0.5f, 0.5f),
+            CellRGB = department?.DepartmentRGB ?? "rgb(100,100,100)"
+        };
+
+        SchedulerViewModel.DragPayload = scheduleItem;
+        SchedulerViewModel.PayloadSourceEmployeeId = -1;
+        SchedulerViewModel.IsDragging = true;
+        SchedulerViewModel.IsNewScheduleItem = true;
+
+        if (SchedulerViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(SchedulerViewModel.InvokeStateHasChanged);
     }
 }

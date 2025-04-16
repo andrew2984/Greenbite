@@ -14,6 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <_ContentIncludedByDefault Remove="wwwroot\css\font-sizes.css" />
+    <_ContentIncludedByDefault Remove="wwwroot\css\shrink-fields.css" />
     <_ContentIncludedByDefault Remove="wwwroot\js\DownloadFile.js" />
     <_ContentIncludedByDefault Remove="wwwroot\js\WriteCookie.js" />
   </ItemGroup>
@@ -50,11 +52,6 @@
     <None Include="wwwroot\js\DownloadFile.js" />
     <None Include="wwwroot\js\ReadCookie.js" />
     <None Include="wwwroot\js\WriteCookie.js" />
-  </ItemGroup>
-
-  
-  <ItemGroup>
-    <Folder Include="Components\Labels\" />
   </ItemGroup>
   
 </Project>

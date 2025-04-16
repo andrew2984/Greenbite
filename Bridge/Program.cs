@@ -20,16 +20,16 @@ var builder = WebApplication.CreateBuilder(args);
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 //var isDevEnv = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Local");
 
-/*var configuration = new ConfigurationBuilder()
+var configuration = new ConfigurationBuilder()
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
         .AddJsonFile($"appsettings.{environment ?? "DevServer"}.json", true, true)
-        .Build();*/
+        .Build();
 
-builder.Configuration
+/*builder.Configuration
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);
+        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);*/
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -66,6 +66,7 @@ builder.Services.AddScoped<PackingViewModel>();
 builder.Services.AddScoped<WorkloadViewModel>();
 builder.Services.AddScoped<OrdersViewModel>();
 builder.Services.AddScoped<LoggerViewModel>();
+builder.Services.AddScoped<LabelsViewModel>();
 builder.Services.AddScoped<EmailTemplatesConfigViewModel>();
 
 // Repos
@@ -80,6 +81,8 @@ builder.Services.AddTransient<IWorkloadRepository, WorkloadRepository>();
 builder.Services.AddTransient<IOrdersRepository, OrdersRepository>();
 builder.Services.AddTransient<ILoggerRepository, LoggerRepository>();
 builder.Services.AddTransient<IAreasRepository, AreaRepository>();
+builder.Services.AddTransient<IEquipmentCategoryRepository, EquipmentCategoryRepository>();
+builder.Services.AddTransient<IManufacturerRepository, ManufacturerRepository>();
 builder.Services.AddTransient<IEmailTemplateRepository, EmailTemplateRepository>();
 
 // Auth

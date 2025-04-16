@@ -1,0 +1,22 @@
+﻿.shrink-field .mud-input-label {
+    font-size: calc(4px + 1vh);
+    transform: translate(12px, 1.5vh);
+}
+
+.shrink-field .mud-input {
+    height: calc(13px + 3vh);
+}
+
+.shrink-field .mud-input-slot {
+    font-size: calc(5px + 1vh);
+    padding-top: 14px;
+    padding-bottom: 4px;
+}
+
+.shrink-field .mud-input:focus-within ~ label.mud-input-label.mud-input-label-inputcontrol.mud-input-label-filled {
+    transform: translate(12px, 4px) scale(0.75);
+}
+
+.shrink-field .mud-shrink ~ label.mud-input-label.mud-input-label-inputcontrol.mud-input-label-filled, .mud-input:focus-within ~ label.mud-input-label.mud-input-label-inputcontrol.mud-input-label-filled {
+    transform: translate(12px, 4px) scale(0.75);
+}

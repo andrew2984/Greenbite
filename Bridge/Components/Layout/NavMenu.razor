@@ -12,7 +12,8 @@
 
 <div>
     <MudAppBar Elevation="1"
-               Style="background-color: rgb(0,40,80);">
+               Style="background-color: rgb(0,40,80);"
+               ToolBarClass="bridge-toolbar">
         <MudStack Row="true"
                   Class="top-bar-stack">
             <MudText Typo="Typo.h5"
@@ -36,10 +37,10 @@
             <MudSpacer/>
 
             <Restrict ToRole="RolesStatic.Manager">
-                <div style="max-height:40px">
+                <div style="align-content:center">
                     <MudNavLink OnClick="@ConfigButtonClicked"
                                 Match="NavLinkMatch.Prefix"
-                                DisableRipple="true"
+                                Ripple="false"
                                 Class="config-button nav-link">
                         <MudIcon Icon="@Icons.Material.Outlined.Settings" 
                                  Class="@GetConfigLinkClass()" />

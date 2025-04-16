@@ -3,6 +3,14 @@
     text-shadow: 0px 0px 1px white !important;
 }
 
+::deep .bridge-toolbar {
+    height: calc(30px + 2vh);
+}
+
+::deep .nav-buttons {
+    align-content: center;
+}
+
 ::deep .not-highlighted {
     opacity: 0.4;
 }
@@ -16,9 +24,15 @@
     --mud-palette-action-default-hover: rgba(0, 0, 0, 0) !important;
 }
 
+::deep .nav-buttons p {
+    font-size: calc(6px + 1vh);
+}
+
 ::deep .bridge-title {
     font-weight: bold;
-    transform: translateY(2px);
+    align-self: center;
+    transform: translateY(-2px);
+    font-size: calc(10px + 1vh);
 }
 
 ::deep .config-button {
@@ -33,42 +47,10 @@
     overflow-y: hidden;
 }
 
-::deep .scheduler {
-    width: 117px;
-}
-
-::deep .workload {
-    width: 113px;
-}
-
-::deep .logger {
-    width: 95px;
-}
-
 ::deep .isr {
-    width: 77px;
-}
-
-::deep .packing {
-    width: 102px;
-}
-
-::deep .orders {
-    width: 93px;
-}
-
-::deep .status-monitor {
-    width: 152px;
+    white-space: nowrap;
 }
 
 ::deep .for {
-    width: 83px;
-}
-
-::deep .bulk-move {
-    width: 120px;
-}
-
-::deep .labels {
-    width: 120px;
+    white-space: nowrap;
 }
