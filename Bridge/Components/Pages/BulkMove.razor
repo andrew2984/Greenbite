@@ -134,6 +134,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var areasList = await areasRepo.GetAllAreas();
+
         TestEquipmentList = await workloadRepo.GetWorkloadItems();
         TENumberList = TestEquipmentList
             .Where(x => x.TENumber != null)

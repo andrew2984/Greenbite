@@ -1,6 +1,7 @@
 ﻿using Bridge.Models;
 using Bridge.Models.Scheduler;
 using Bridge.Models.Static;
+using Bridge.Models.UI;
 using Bridge.Repositories.Contracts;
 using Bridge.Services;
 using MudBlazor;
@@ -26,6 +27,7 @@ namespace Bridge.ViewModels
         public IUserRepository userRepo { get; set; }
         public ICustomScheduleCellRepository customCellRepo { get; set; }
         public ILoggerRepository loggerRepo { get; set; }
+        public IWorkPatternRepository workPatternRepo { get; set; }
         public BusinessDayHelperService businessDayHelperService { get; set; }
         public TENumberToStringService teNumberService { get; set; }
         public DateTime? SelectedDate { get; set; } = DateTime.Today;
@@ -42,12 +44,14 @@ namespace Bridge.ViewModels
         };
         public bool IsListView => SelectedDropZoneMode == DropZoneMode.ListView;
         public int CurrentViewModeDays => ViewModeDict[SelectedMode];
+        public Dictionary<int, List<UserDailyWorkHours>> DayWorkPatternDict { get; set; } = new();
 
 
         public SchedulerViewModel(ISchedulerRepository schedulerRepo,
             IUserRepository userRepo,
             ICustomScheduleCellRepository customCellRepo,
             ILoggerRepository loggerRepo,
+            IWorkPatternRepository workPatternRepo,
             BusinessDayHelperService businessDayHelperService,
             TENumberToStringService teNumberService)
         {
@@ -57,6 +61,7 @@ namespace Bridge.ViewModels
             this.businessDayHelperService = businessDayHelperService;
             this.teNumberService = teNumberService;
             this.loggerRepo = loggerRepo;
+            this.workPatternRepo = workPatternRepo;
         }
 
         public async Task PopulateSchedules()
@@ -68,6 +73,9 @@ namespace Bridge.ViewModels
             Users = await userRepo.GetAllUsers();
 
             List<ScheduleItem> selectedScheduleItems = new();
+
+            var allWorkPatterns = await workPatternRepo.GetAllWorkPatterns();
+            SetDayWorkPatternDict(allWorkPatterns, Users, days);
 
             for (int i = 0; i < days; i++)
             {
@@ -125,6 +133,67 @@ namespace Bridge.ViewModels
             CustomScheduleCells = await customCellRepo.GetAllCustomScheduleCells();
 
             SchedulesUpdated?.Invoke();
+        }
+
+        public void SetDayWorkPatternDict(List<WorkPattern> workPatterns, List<User> users, int days)
+        {
+            Dictionary<int, List<UserDailyWorkHours>> result = new();
+
+            var workPatternsDict = workPatterns
+                .GroupBy(x => x.UserId)
+                .ToDictionary(x => x.Key, x => x.ToList());
+
+            foreach (var user in users)
+                if (!workPatternsDict.ContainsKey(user.UserId))
+                    workPatternsDict.Add(user.UserId, new List<WorkPattern>());
+
+            foreach (var userWorkPattern in workPatternsDict)
+            {
+                List<UserDailyWorkHours> userDailyWorkHours = new List<UserDailyWorkHours>();
+
+                var userNullable = users.FirstOrDefault(x => x.UserId == userWorkPattern.Key);
+                if (userNullable is User user && SelectedDate is DateTime selectedDate)
+                {
+                    for (int i = 0; i < days; i++)
+                    {
+                        var workingDate = selectedDate.AddDays(i);
+                        DayOfWeek dayOfWeek = workingDate.DayOfWeek;
+                        var closest = businessDayHelperService.GetNearestWorkPattern(userWorkPattern.Value, user, workingDate);
+
+                        if (closest != null)
+                        {
+                            float workingHours = businessDayHelperService.GetWorkPatternDayHour(dayOfWeek, closest);
+
+                            var newUserDailyWorkHours = new UserDailyWorkHours()
+                            {
+                                User = user,
+                                Date = workingDate,
+                                DayOfWeek = dayOfWeek,
+                                WorkHours = workingHours
+                            };
+
+                            userDailyWorkHours.Add(newUserDailyWorkHours);
+                        }
+                        else
+                        {
+                            var newUserDailyWorkHours = new UserDailyWorkHours()
+                            {
+                                User = user,
+                                Date = workingDate,
+                                DayOfWeek = dayOfWeek,
+                                WorkHours = businessDayHelperService.GetDefaultWorkPatternDayHour(dayOfWeek)
+                            };
+
+                            userDailyWorkHours.Add(newUserDailyWorkHours);
+                        }
+                    }
+
+                }
+
+                result[userWorkPattern.Key] = userDailyWorkHours;
+            }
+
+            DayWorkPatternDict = result;
         }
 
         public List<List<float>> GetBundledBlankItemCellStartHours(int employeeId, int additionalDays, bool isEntire = false)

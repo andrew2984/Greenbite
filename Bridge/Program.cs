@@ -68,6 +68,7 @@ builder.Services.AddScoped<OrdersViewModel>();
 builder.Services.AddScoped<LoggerViewModel>();
 builder.Services.AddScoped<LabelsViewModel>();
 builder.Services.AddScoped<EmailTemplatesConfigViewModel>();
+builder.Services.AddScoped<WorkPatternsViewModel>();
 
 // Repos
 builder.Services.AddTransient<ISchedulerRepository, SchedulerRepository>();
@@ -84,6 +85,7 @@ builder.Services.AddTransient<IAreasRepository, AreaRepository>();
 builder.Services.AddTransient<IEquipmentCategoryRepository, EquipmentCategoryRepository>();
 builder.Services.AddTransient<IManufacturerRepository, ManufacturerRepository>();
 builder.Services.AddTransient<IEmailTemplateRepository, EmailTemplateRepository>();
+builder.Services.AddTransient<IWorkPatternRepository, WorkPatternRepository>();
 
 // Auth
 builder.Services.AddScoped<IAuthorisationService, AuthorisationService>();

@@ -1,0 +1,19 @@
+﻿namespace Bridge.Models
+{
+    public class WorkPattern
+    {
+        public int WorkPatternId { get; set; }
+        public float MondayHours { get; set; }
+        public float TuesdayHours { get; set; }
+        public float WednesdayHours { get; set;}
+        public float ThursdayHours { get; set; }
+        public float FridayHours { get; set; }
+        public float SaturdayHours { get; set; }
+        public float SundayHours { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public int UserId { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+    }
+}

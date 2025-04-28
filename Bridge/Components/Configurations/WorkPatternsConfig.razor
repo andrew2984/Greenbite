@@ -1,0 +1,220 @@
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Repositories.Contracts
+@using Bridge.Services
+@using Bridge.ViewModels.Configurations
+@using MudBlazor.Utilities
+@inject WorkPatternsViewModel ViewModel
+@inject BusinessDayHelperService dayHelperService
+@inject IDialogService DialogService
+@inherits ViewBase
+
+<div style="margin-left: 14px">
+    <MudStack Style="width: calc(20vw + 100px)">
+        <MudSelect T="User"
+                   ValueChanged="SelectedUserChanged" Margin="Margin.None"
+                   Variant="Variant.Filled"
+                   Immediate="true"
+                   Dense="true"
+                   Label="Engineer">
+            @foreach (var user in Users)
+            {
+                <MudSelectItem T="User" Value="@user">@($"{user.FirstName} {user.LastName}")</MudSelectItem>
+            }
+        </MudSelect>
+        
+
+        <MudStack Row="true">
+            <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                           DateChanged="StartDateChanged"
+                           Date="startDate"
+                           Margin="Margin.Dense"
+                           Class="view-selector"
+                           IconSize="Size.Small"
+                           Label="Starting From"
+                           Variant="Variant.Filled" />
+            <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                           @bind-Date="endDate"
+                           Margin="Margin.Dense"
+                           Class="view-selector"
+                           IconSize="Size.Small"
+                           Label="Ending On"
+                           Variant="Variant.Filled" />
+        </MudStack>
+
+        <MudNumericField T="float"
+                         Min="0"
+                         Max="999"
+                         HideSpinButtons="true"
+                         Label="Monday"
+                         @bind-Value="mondayHours"
+                         Immediate="true"
+                         Variant="Variant.Filled"
+                         Margin="Margin.Dense" />
+
+        <MudNumericField T="float"
+                         Min="0"
+                         Max="999"
+                         HideSpinButtons="true"
+                         Label="Tuesday"
+                         @bind-Value="tuesdayHours"
+                         Immediate="true"
+                         Variant="Variant.Filled"
+                         Margin="Margin.Dense" />
+
+        <MudNumericField T="float"
+                         Min="0"
+                         Max="999"
+                         HideSpinButtons="true"
+                         Label="Wednesday"
+                         @bind-Value="wednesdayHours"
+                         Immediate="true"
+                         Variant="Variant.Filled"
+                         Margin="Margin.Dense" />
+
+        <MudNumericField T="float"
+                         Min="0"
+                         Max="999"
+                         HideSpinButtons="true"
+                         Label="Thursday"
+                         @bind-Value="thursdayHours"
+                         Immediate="true"
+                         Variant="Variant.Filled"
+                         Margin="Margin.Dense" />
+
+        <MudNumericField T="float"
+                         Min="0"
+                         Max="999"
+                         HideSpinButtons="true"
+                         Label="Friday"
+                         @bind-Value="fridayHours"
+                         Immediate="true"
+                         Variant="Variant.Filled"
+                         Margin="Margin.Dense" />
+
+        <MudNumericField T="float"
+                         Min="0"
+                         Max="999"
+                         HideSpinButtons="true"
+                         Label="Saturday"
+                         @bind-Value="saturdayHours"
+                         Immediate="true"
+                         Variant="Variant.Filled"
+                         Margin="Margin.Dense" />
+
+        <MudNumericField T="float"
+                         Min="0"
+                         Max="999"
+                         HideSpinButtons="true"
+                         Label="Sunday"
+                         @bind-Value="sundayHours"
+                         Immediate="true"
+                         Variant="Variant.Filled"
+                         Margin="Margin.Dense" />
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Success"
+                   OnClick="SaveClicked">
+            <MudText>Save</MudText>
+        </MudButton>
+    </MudStack>
+
+</div>
+
+@code {
+    [Parameter]
+    public List<WorkPattern> WorkPatterns { get; set; } = new();
+
+    [Parameter]
+    public List<User> Users { get; set; } = new();
+
+    private User selectedUser;
+    private DateTime startDate = DateTime.Now;
+    private DateTime? endDate;
+    private float mondayHours = 7.5f;
+    private float tuesdayHours = 7.5f;
+    private float wednesdayHours = 7.5f;
+    private float thursdayHours = 7.5f;
+    private float fridayHours = 7.5f;
+    private float saturdayHours = 0;
+    private float sundayHours = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        WorkPatterns = await ViewModel.GetWorkPatterns();
+        Users = await ViewModel.GetUsers();
+
+        if (Users.Any())
+            selectedUser = Users.First();
+    }
+
+    private async Task StartDateChanged(DateTime? dateTimeNullable)
+    {
+        if (dateTimeNullable is DateTime dateTime)
+        {
+            if (startDate.Date != dateTime.Date)
+            {
+                startDate = dateTime;
+                SetNearestWorkPattern(selectedUser, startDate);
+            }
+        }
+    }
+
+    private async Task SelectedUserChanged(User user)
+    {
+        selectedUser = user;
+
+        SetNearestWorkPattern(selectedUser, startDate);
+    }
+
+    private async Task SaveClicked()
+    {
+        var workPattern = new WorkPattern()
+        {
+            MondayHours = mondayHours,
+            TuesdayHours = tuesdayHours,
+            WednesdayHours = wednesdayHours,
+            ThursdayHours = thursdayHours,
+            FridayHours = fridayHours,
+            SaturdayHours = saturdayHours,
+            SundayHours = sundayHours,
+            UserId = selectedUser.UserId,
+            StartDate = startDate,
+            EndDate = endDate
+        };
+
+        await ViewModel.CreateWorkPattern(workPattern);
+    }
+
+    private void SetNearestWorkPattern(User user, DateTime startDate)
+    {
+        if (user is null)
+            return;
+
+        var closestPatternNullable = dayHelperService.GetNearestWorkPattern(WorkPatterns, user, startDate);
+
+        if (closestPatternNullable is WorkPattern closestPattern)
+        {
+            mondayHours = closestPattern.MondayHours;
+            tuesdayHours = closestPattern.TuesdayHours;
+            wednesdayHours = closestPattern.WednesdayHours;
+            thursdayHours = closestPattern.ThursdayHours;
+            fridayHours = closestPattern.FridayHours;
+            saturdayHours = closestPattern.SaturdayHours;
+            sundayHours = closestPattern.SundayHours;
+
+        }
+        else
+        {
+            mondayHours = 7.5f;
+            tuesdayHours = 7.5f;
+            wednesdayHours = 7.5f;
+            thursdayHours = 7.5f;
+            fridayHours = 7.5f;
+            saturdayHours = 0;
+            sundayHours = 0;
+        }
+
+        StateHasChanged();
+    }
+}

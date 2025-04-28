@@ -37,7 +37,7 @@
         <div class="cal-filter-menu">
             @if (ViewModel.IsListView)
             {
-                <MudMenu ActivationEvent="@MouseEvent.MouseOver">
+                <MudMenu ActivationEvent="@MouseEvent.LeftClick">
                     <ActivatorContent>
                         <MudButton StartIcon="@Icons.Material.Filled.FilterAlt"
                                    Color="Color.Primary"
@@ -70,15 +70,15 @@
                                 </MudItem>
                                 <MudItem xs="7">
                                     <MudNumericField T="int"
-                                                        Min="0"
-                                                        HideSpinButtons="true"
-                                                        Label="Out of Calibration in X days"
-                                                        @bind-Value="calDays"
-                                                        Immediate="true"
-                                                        Variant="Variant.Filled"
-                                                        Margin="Margin.Dense"
-                                                        Class="shrink-field"
-                                                        ErrorText="@($"Cannot be negative")" />
+                                                     Min="0"
+                                                     HideSpinButtons="true"
+                                                     Label="Out of Calibration in X days"
+                                                     @bind-Value="calDays"
+                                                     Immediate="true"
+                                                     Variant="Variant.Filled"
+                                                     Margin="Margin.Dense"
+                                                     Class="shrink-field"
+                                                     ErrorText="@($"Cannot be negative")" />
                                 </MudItem>
                                 <MudItem xs="5">
                                     <MudButton OnClick="SubmitOutOfCalFilter"

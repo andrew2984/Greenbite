@@ -1,4 +1,6 @@
-﻿namespace Bridge.Services
+﻿using Bridge.Models;
+
+namespace Bridge.Services
 {
     public class BusinessDayHelperService
     {
@@ -32,6 +34,76 @@
 
             return date.AddDays(extraDays);
 
+        }
+
+        public WorkPattern? GetNearestWorkPattern(List<WorkPattern> workPatterns, User user, DateTime startDate)
+        {
+            List<WorkPattern> userPatterns = workPatterns
+                .Where(x => x.UserId == user.UserId)
+                .ToList();
+
+            return userPatterns
+                .LastOrDefault(x => IsBetweenDates(startDate, x.StartDate, x.EndDate));
+        }
+
+        public bool IsBetweenDates(DateTime subject, DateTime start, DateTime? end)
+        {
+            if (subject.Date >= start.Date)
+            {
+                if (end is DateTime notNullEnd)
+                {
+                    return subject <= notNullEnd;
+                }
+                else return true;
+            }
+
+            return false;
+        }
+
+        public float GetWorkPatternDayHour(DayOfWeek dayOfWeek, WorkPattern workPattern)
+        {
+            switch (dayOfWeek)
+            {
+                case DayOfWeek.Monday:
+                    return workPattern.MondayHours;
+                case DayOfWeek.Tuesday:
+                    return workPattern.TuesdayHours;
+                case DayOfWeek.Wednesday:
+                    return workPattern.WednesdayHours;
+                case DayOfWeek.Thursday:
+                    return workPattern.ThursdayHours;
+                case DayOfWeek.Friday:
+                    return workPattern.FridayHours;
+                case DayOfWeek.Saturday:
+                    return workPattern.SaturdayHours;
+                case DayOfWeek.Sunday:
+                    return workPattern.SundayHours;
+                default:
+                    return 0;
+            }
+        }
+
+        public float GetDefaultWorkPatternDayHour(DayOfWeek dayOfWeek)
+        {
+            switch (dayOfWeek)
+            {
+                case DayOfWeek.Monday:
+                    return 7.5f;
+                case DayOfWeek.Tuesday:
+                    return 7.5f;
+                case DayOfWeek.Wednesday:
+                    return 7.5f;
+                case DayOfWeek.Thursday:
+                    return 7.5f;
+                case DayOfWeek.Friday:
+                    return 7.5f;
+                case DayOfWeek.Saturday:
+                    return 0;
+                case DayOfWeek.Sunday:
+                    return 0;
+                default:
+                    return 0;
+            }
         }
     }
 }
