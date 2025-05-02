@@ -6,7 +6,7 @@
     height: calc(15px + 2.5vh);
     display: flex;
     justify-content: center;
-    background-color: rgba(150, 150, 250, 0.08);
+    background-color: rgba(150, 150, 250, 0.1);
 }
 
 .item-absolute {

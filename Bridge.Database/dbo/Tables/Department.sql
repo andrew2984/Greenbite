@@ -5,8 +5,11 @@
     [DepartmentRGB]        NVARCHAR (50) NOT NULL,
     [ISRContact]           NVARCHAR (50) NOT NULL,
     [StatusMonitorContact] NVARCHAR (50) NOT NULL,
-    [SchedulerContact]     NVARCHAR (50) NOT NULL
+    [SchedulerContact]     NVARCHAR (50) NOT NULL,
+    CONSTRAINT [PK_Department] PRIMARY KEY CLUSTERED ([DepartmentId] ASC)
 );
+
+
 
 
 

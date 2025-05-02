@@ -27,6 +27,7 @@ BEGIN
 				s.CustomName,
 				s.ExpectedEndDate,
 				s.ExpectedEndHour,
+				s.IsLocked,
 				CASE
 					WHEN s.CustomName IS NOT NULL THEN s.CellRGB
 					ELSE b_dep.DepartmentRGB
@@ -72,6 +73,7 @@ BEGIN
 	LEFT OUTER JOIN [dbo].[User] u
 	ON (u.IsDeleted = 0 AND u.UserId = s.UserId)
 	WHERE CASE
+			WHEN [IsSubcontract] = 1 THEN 1
 			WHEN @StartDate IS NULL AND [StartDate] IS NULL THEN 1
 			WHEN t_equip_info.[TE Number] IS NULL AND @StartDate BETWEEN [StartDate] AND [CompletionDate] THEN 1
 			WHEN convert(date, @StartDate, 102) BETWEEN convert(date, [StartDate], 102) AND convert(date, [ExpectedEndDate], 102) THEN 1
@@ -90,6 +92,7 @@ BEGIN
 				s.CellRGB,
 				s.ExpectedEndDate,
 				s.ExpectedEndHour,
+				s.IsLocked,
 				b_dep.DepartmentRGB,
 				[t_equip_info].[TE Number], 
 				[t_manu].[ManName], 

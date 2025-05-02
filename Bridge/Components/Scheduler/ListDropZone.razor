@@ -325,6 +325,14 @@
         departments = await depRepository.GetAllDepartments();
     }
 
+    protected override bool ShouldRender()
+    {
+        if (SchedulerViewModel.DragPayload != null)
+            return false;
+
+        return true;
+    }
+
     private void FilterValueChanged(string value)
     {
         filter = value;

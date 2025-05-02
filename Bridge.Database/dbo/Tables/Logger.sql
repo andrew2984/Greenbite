@@ -4,6 +4,9 @@
     [DateApproved]   DATETIME      NULL,
     [TENumber]       INT           NOT NULL,
     [ScheduleItemId] INT           NOT NULL,
-    [UserId]         INT           NOT NULL
+    [UserId]         INT           NOT NULL,
+    CONSTRAINT [PK_Logger] PRIMARY KEY CLUSTERED ([LoggerItemId] ASC)
 );
+
+
 

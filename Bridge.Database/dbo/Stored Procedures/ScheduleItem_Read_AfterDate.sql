@@ -29,6 +29,7 @@ BEGIN
 				s.CustomName,
 				s.ExpectedEndDate,
 				s.ExpectedEndHour,
+				s.IsLocked,
 				CASE
 					WHEN s.CustomName IS NOT NULL THEN s.CellRGB
 					ELSE b_dep.DepartmentRGB
@@ -92,6 +93,7 @@ BEGIN
 				s.CellRGB,
 				s.ExpectedEndDate,
 				s.ExpectedEndHour,
+				s.IsLocked,
 				b_dep.DepartmentRGB,
 				[t_equip_info].[TE Number], 
 				[t_manu].[ManName], 

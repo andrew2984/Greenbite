@@ -38,8 +38,13 @@ namespace Bridge.Services
 
         public WorkPattern? GetNearestWorkPattern(List<WorkPattern> workPatterns, User user, DateTime startDate)
         {
+            return GetNearestWorkPattern(workPatterns, user.UserId, startDate);
+        }
+
+        public WorkPattern? GetNearestWorkPattern(List<WorkPattern> workPatterns, int userId, DateTime startDate)
+        {
             List<WorkPattern> userPatterns = workPatterns
-                .Where(x => x.UserId == user.UserId)
+                .Where(x => x.UserId == userId)
                 .ToList();
 
             return userPatterns

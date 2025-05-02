@@ -8,6 +8,7 @@
     display: flex;
     justify-content: center;
     box-shadow: 0px 0px 0px 2px rgba(0,0,0,0.2) inset;
+    z-index: 4;
 }
 
 .locked {
@@ -29,6 +30,8 @@
 
 ::deep .te-text {
     font-weight: 500;
+    line-height: 1em;
+    text-align: center;
 }
 
 ::deep .mud-svg-icon {
@@ -44,7 +47,7 @@
 
 ::deep .icon-small-center .mud-svg-icon {
     width: calc(1.1vh + 2.5px);
-    margin-left: 0.6vw;
+    /*margin-left: 0.6vw;*/
 }
 
 ::deep .icon-default .mud-svg-icon {
@@ -66,6 +69,8 @@
 
 ::deep .text-small {
     font-weight: 400 !important;
+    line-height: 1em;
+    text-align: center;
 }
 
 .disable-div {

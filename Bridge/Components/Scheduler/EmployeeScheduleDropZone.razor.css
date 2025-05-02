@@ -5,3 +5,7 @@
     display: inline-flex;
     align-self: center;
 }
+
+.not-day {
+    width: var(--customWidth);
+}

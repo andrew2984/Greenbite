@@ -3,6 +3,9 @@
     [SendDate]          DATETIME       NOT NULL,
     [Recipient]         NVARCHAR (200) NOT NULL,
     [PackingNoteNumber] NVARCHAR (50)  NOT NULL,
-    [IsBearley]         BIT            NOT NULL
+    [IsBearley]         BIT            NOT NULL,
+    CONSTRAINT [PK_PackingNote] PRIMARY KEY CLUSTERED ([PackingNoteId] ASC)
 );
+
+
 

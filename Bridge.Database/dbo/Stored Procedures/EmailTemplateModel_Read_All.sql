@@ -14,7 +14,9 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	SELECT tem.*, att.* FROM [dbo].[EmailTemplateModel] tem
+	SELECT * FROM [dbo].[EmailTemplateModel]
+
+	SELECT att.* FROM [dbo].[EmailTemplateModel] tem
 	LEFT OUTER JOIN [dbo].[EmailAttachment] att
 	ON tem.[EmailTemplateModelId] = att.[EmailTemplateModelId]
 END

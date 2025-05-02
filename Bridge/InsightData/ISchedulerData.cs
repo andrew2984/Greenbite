@@ -24,12 +24,20 @@ namespace Bridge.InsightData
         [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<List<ScheduleItem>> GetScheduleItemsAfterDate(DateTime startDate);
 
+        [Sql("ScheduleItem_Read_AfterDateAndByUserId")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
+        Task<List<ScheduleItem>> GetScheduleItemsAfterDateAndByUserId(DateTime startDate, int userId);
+
         [Sql("ScheduleItem_Read_StartedItems")]
         [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<List<ScheduleItem>> GetScheduleItemsStarted();
 
         [Sql("ScheduleItem_Read_LoggerItemId")]
         Task<int?> GetLoggerItemId(int scheduleItemId);
+
+        [Sql("SchedulerUserCellMode_Read_ByUserId")]
+        Task<SchedulerUserCellMode?> GetSchedulerUserCellModeByUserId(int userId);
+
         #endregion
 
         #region Update
@@ -50,6 +58,19 @@ namespace Bridge.InsightData
 
         [Sql("ScheduleItem_Update_IsSubcontract")]
         Task<int> UpdateScheduleItemIsSubcontract(int scheduleItemId, bool isSubcontract);
+
+        [Sql("ScheduleItem_Update_IsLocked")]
+        Task<int> UpdateScheduleItemIsLocked(int scheduleItemId, bool isLocked);
+
+        [Sql("ScheduleItem_Update_ItemsShuffled")]
+        Task<int> UpdateScheduleItemsShuffled(List<ShuffleResult> shuffleResults);
+
+        [Sql("ScheduleItem_Update_ItemsShuffledPlusCreate")]
+        Task<int> UpdateScheduleItemsShuffledPlusCreate(List<ShuffleResult> shuffleResults, ScheduleItem scheduleItem);
+
+        [Sql("SchedulerUserCellMode_Upsert")]
+        Task<int> UpsertSchedulerUserCellMode(SchedulerUserCellMode request);
+        
         #endregion
 
         #region Delete

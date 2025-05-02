@@ -20,7 +20,7 @@
          oncontextmenu="event.preventDefault();"
          @ondrop="@(() => HandleDrop(EmployeeId, StartHour))"
          @ondragenter="@(() => HandleDragEnter(EmployeeId, StartHour))"
-         @ondragleave="@(() => HandleDragLeave(EmployeeId, StartHour))">
+         >
         
          <ScheduleItemCell EmployeeId="EmployeeId" IsInGrid="true" PreviewStartHour="StartHour" MyScheduleItem="MyScheduleItem" AdditionalDays="AdditionalDays" />
     </div>
@@ -33,7 +33,7 @@ else
          oncontextmenu="event.preventDefault();"
          @ondrop="@(() => HandleDrop(EmployeeId, StartHour))"
          @ondragenter="@(() => HandleDragEnter(EmployeeId, StartHour))"
-         @ondragleave="@(() => HandleDragLeave(EmployeeId, StartHour))"
+
          @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))">
     </div>
 }
@@ -54,22 +54,32 @@ else
     private string StopIcon = Icons.Material.Outlined.Stop;
     private string CompleteIcon = Icons.Material.Filled.Check;
 
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
     protected override bool ShouldRender()
     {
-        if (ViewModel.DragPayload != null &&
-            ((MyScheduleItem != null &&
-            ViewModel.DragPayload.ScheduleItemId != MyScheduleItem.ScheduleItemId) ||
-            ViewModel.PayloadDestinationEmployeeId == EmployeeId))
-            return true;
+        if ((AdditionalDays != ViewModel.PreviousPayloadDestinationAdditionalDays ||
+            EmployeeId != ViewModel.PreviousPayloadDestinationEmployeeId) &&
+            (ViewModel.DragPayload != null))
+        {
+            //ViewModel.NoRenderCount++;
+            return false;
+        }
 
+        //ViewModel.RenderCount++;
         return true;
     }
 
     public string GetPositioning()
     {
-        float width = 6.25f; // 100 / 16
-        float left = (StartHour * 100) / 8;
-        int margin = 0;
+        var maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays);
+
+        float width = 100 / (maxHours * 2);
+        float left = (StartHour * 100) / maxHours;
+        int margin = 1;
 
         return $"left: calc({left}% + {margin}px); width: calc({width}% - {margin}px);";
     }
@@ -86,14 +96,14 @@ else
         }
     }
 
-    public async Task HandleDragLeave(int destinationEmployeeId, float destinationStartHour)
-    {
-        if (ViewModel.DragPayload != null)
-        {
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
-        }
-    }
+    // public async Task HandleDragLeave(int destinationEmployeeId, float destinationStartHour)
+    // {
+    //     if (ViewModel.DragPayload != null)
+    //     {
+    //         if (ViewModel.InvokeStateHasChanged != null)
+    //             await InvokeAsync(ViewModel.InvokeStateHasChanged);
+    //     }
+    // }
 
     public async Task HandleDrop(int destinationEmployeeId, float destinationStartHour)
     {
@@ -112,26 +122,50 @@ else
                 var scheduleItem = ViewModel.DragPayload;
                 int scheduleItemId = ViewModel.DragPayload.ScheduleItemId;
                 float? duration = ViewModel.DragPayload.EstimatedDuration;
-                var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays);
+                var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays, scheduleItem);
                 bool performDrop = false;
-                switch (conflictState)
+                switch (conflictState.Result)
                 {
                     case SchedulerConflictEnum.NoIssue:
                         performDrop = true;
                         break;
-                    case SchedulerConflictEnum.ExceedsAndShowConflict:
-                        var conflict = ViewModel.RecentConflict;
-                        string name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
-                        string date = conflict.StartDate?.ToString("dd/MM/yy");
-                        await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with\n{name} on {date} at {conflict.StartHour}h");
+                    case SchedulerConflictEnum.HasConflict:
+                        performDrop = await ShowConfirmation($"This will shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
                         break;
                     case SchedulerConflictEnum.ExceedsAndShowConfirmation:
-                        performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                        //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                        performDrop = true;
+                        break;
+                    case SchedulerConflictEnum.HasConflictWithLocked:
+                        var conflict = conflictState.Conflicts.First();
+
+                        if (conflict.IsAnnualLeave)
+                        {
+                            var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                            await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with annual leave:\n{name}");
+                        }
+                        else
+                        {
+                            var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                            var date = conflict.StartDate?.ToString("dd/MM/yy");
+                            await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                        }
                         break;
                 }
 
                 if (performDrop)
-                    await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
+                {
+                    if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
+                        await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
+                    else if (ViewModel.IsNewScheduleItem)
+                    {
+                        await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
+                    }
+                    else
+                    {
+                        await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+                    }
+                }
             }
 
             if (ViewModel.InvokeStateHasChanged != null)

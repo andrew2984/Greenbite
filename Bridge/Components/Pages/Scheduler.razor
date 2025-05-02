@@ -216,6 +216,7 @@
     {
         ViewModel.InvokeStateHasChanged += StateHasChanged;
         await ViewModel.PopulateSchedules();
+        await ViewModel.SetSchedulerCellDisplayMode((await GetUser()).UserId);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

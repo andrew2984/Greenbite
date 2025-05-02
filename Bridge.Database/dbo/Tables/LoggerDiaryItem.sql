@@ -13,6 +13,9 @@
     [Model]             NVARCHAR (500) NULL,
     [CMSNumber]         NVARCHAR (500) NULL,
     [SerialNumber]      NVARCHAR (500) NULL,
-    [Customer]          NVARCHAR (500) NULL
+    [Customer]          NVARCHAR (500) NULL,
+    CONSTRAINT [PK_LoggerDiaryItem] PRIMARY KEY CLUSTERED ([LoggerDiaryItemId] ASC)
 );
+
+
 

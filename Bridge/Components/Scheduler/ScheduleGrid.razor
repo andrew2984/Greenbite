@@ -10,30 +10,7 @@
         <MudItem xs="10"
                  Class="sync-scroll-timeline-grid-item"
                  id="sync-scroll-timeline">
-                <MudStack Row="true"
-                          Class="@GetTimelineClass()"
-                          Style="@($"--viewWidth: {GetGridWidth()}vw")">
-                    @if (ViewModel.SelectedMode == "Day")
-                    {
-                        for (int i = 0; i <= 7; i++)
-                        {
-                            int hour = i;
-                            <MudText Class="timeline-text default-text-size">@hour</MudText>
-                            <MudSpacer/>
-                        }
-                    }
-                    else
-                    {
-                        for (int i = 0; i < ViewModel.CurrentViewModeDays; i++)
-                        {
-                            int add = i;
-                            DateTime? day = ViewModel.SelectedDate?.AddDays(add);
-                            <MudText Class="timeline-text default-text-size">@($"{day?.DayOfWeek} - {day?.ToString("dd/MM/yy")}")</MudText>
-                                <MudSpacer />
-                        }
-                    }
-                </MudStack>
-            @* <div class="time-line" style="@GetTimelinePosition()"/> *@
+            <Timeline SelectedMode="@ViewModel.SelectedMode" Days="ViewModel.CurrentViewModeDays" DayMaxHours="ViewModel.GetLargestDayWorkingHours()" />
         </MudItem>
     </MudGrid>
     <div class="@(ViewModel.IsDayMode ? "day-grid" : "not-day-grid")">
@@ -84,8 +61,7 @@
                             {
                                 <MudItem xs="12"
                                          Class="grid-item-height">
-                                    <div class="drop-zone-grid"
-                                        style="@($"display:flex; width: {GetGridWidth()}vw")">
+                                    <div class="drop-zone-grid" style="height:100%">
                                         @for (int i = 0; i < ViewModel.CurrentViewModeDays; i++)
                                         {
                                             int index = i;
@@ -93,6 +69,8 @@
                                             <div style="flex-grow:1">
                                                 <EmployeeScheduleDropZone ScheduleItems="pair.Value[index]" EmployeeId="pair.Key" AdditionalDays="index" />
                                             </div>
+
+                                            <div class="day-end-line"/>
                                         }
                                     </div>
                                 </MudItem>
@@ -170,7 +148,7 @@
     public string GetTimelineClass()
     {
         return ViewModel.IsDayMode ?
-            string.Empty : $"week-timeline";
+            "day-timeline" : $"week-timeline";
     }
 
     public async ValueTask DisposeAsync()

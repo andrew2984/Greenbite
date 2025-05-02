@@ -9,7 +9,8 @@ CREATE PROCEDURE [dbo].[Order_Create]
 	@DateSent datetime,
 	@DepartmentId int,
 	@Price money,
-	@TestHouseId int
+	@TestHouseId int,
+	@ScheduleItemId int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -17,8 +18,8 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	INSERT INTO [dbo].[Order] ([DateSent], [DepartmentId], [Price], [TestHouseId])
-	VALUES (@DateSent, @DepartmentId, @Price, @TestHouseId)
+	INSERT INTO [dbo].[Order] ([DateSent], [DepartmentId], [Price], [TestHouseId], [ScheduleItemId])
+	VALUES (@DateSent, @DepartmentId, @Price, @TestHouseId, @ScheduleItemId)
 
 	SELECT TOP 1 * FROM [dbo].[Order] ORDER BY OrderItemId DESC
 END

@@ -135,5 +135,20 @@
     <Build Include="dbo\User Defined Types\LoggerDiaryLineItemTable.sql" />
     <Build Include="dbo\User Defined Types\LoggerCorrectionFileLineTable.sql" />
     <Build Include="dbo\User Defined Types\EmailAttachmentTable.sql" />
+    <Build Include="dbo\Tables\WorkPattern.sql" />
+    <Build Include="dbo\Tables\Workload.sql" />
+    <Build Include="dbo\Tables\LoggerStatus.sql" />
+    <Build Include="dbo\Stored Procedures\WorkPattern_Read_All.sql" />
+    <Build Include="dbo\Stored Procedures\WorkPattern_Create.sql" />
+    <Build Include="dbo\Stored Procedures\TEDb_Manufacturer_Read_All.sql" />
+    <Build Include="dbo\Stored Procedures\TEDb_EquipmentInfo_Update_Location.sql" />
+    <Build Include="dbo\Stored Procedures\TEDb_EquipmentCategory_Read_All.sql" />
+    <Build Include="dbo\Stored Procedures\TEDb_Areas_Read_All.sql" />
+    <Build Include="dbo\Stored Procedures\ScheduleItem_Update_IsLocked.sql" />
+    <Build Include="dbo\Stored Procedures\ScheduleItem_Read_LoggerItemId.sql" />
+    <Build Include="dbo\Stored Procedures\EmailTemplateModel_Update.sql" />
+    <Build Include="dbo\Stored Procedures\EmailTemplateModel_Delete.sql" />
+    <Build Include="dbo\User Defined Types\TENumberList.sql" />
+    <Build Include="dbo\User Defined Types\TENumberArea.sql" />
   </ItemGroup>
 </Project>

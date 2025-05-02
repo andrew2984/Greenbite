@@ -1,11 +1,14 @@
 ﻿@using Bridge.Components.Layout.Shared
 @using Bridge.Models
+@using Bridge.Models.Static
 @using Bridge.Repositories.Contracts
 @using Bridge.Services
+@using Bridge.ViewModels
 @using Bridge.ViewModels.Configurations
 @using MudBlazor.Utilities
 @inject WorkPatternsViewModel ViewModel
 @inject BusinessDayHelperService dayHelperService
+@inject TENumberToStringService TENumberService
 @inject IDialogService DialogService
 @inherits ViewBase
 
@@ -17,7 +20,7 @@
                    Immediate="true"
                    Dense="true"
                    Label="Engineer">
-            @foreach (var user in Users)
+            @foreach (var user in ViewModel.Users)
             {
                 <MudSelectItem T="User" Value="@user">@($"{user.FirstName} {user.LastName}")</MudSelectItem>
             }
@@ -32,6 +35,7 @@
                            Class="view-selector"
                            IconSize="Size.Small"
                            Label="Starting From"
+                           MinDate="currentDay"
                            Variant="Variant.Filled" />
             <MudDatePicker PickerVariant="PickerVariant.Dialog"
                            @bind-Date="endDate"
@@ -39,12 +43,13 @@
                            Class="view-selector"
                            IconSize="Size.Small"
                            Label="Ending On"
+                           MinDate="currentDay"
                            Variant="Variant.Filled" />
         </MudStack>
 
         <MudNumericField T="float"
                          Min="0"
-                         Max="999"
+                         Max="24"
                          HideSpinButtons="true"
                          Label="Monday"
                          @bind-Value="mondayHours"
@@ -54,7 +59,7 @@
 
         <MudNumericField T="float"
                          Min="0"
-                         Max="999"
+                         Max="24"
                          HideSpinButtons="true"
                          Label="Tuesday"
                          @bind-Value="tuesdayHours"
@@ -64,7 +69,7 @@
 
         <MudNumericField T="float"
                          Min="0"
-                         Max="999"
+                         Max="24"
                          HideSpinButtons="true"
                          Label="Wednesday"
                          @bind-Value="wednesdayHours"
@@ -74,7 +79,7 @@
 
         <MudNumericField T="float"
                          Min="0"
-                         Max="999"
+                         Max="24"
                          HideSpinButtons="true"
                          Label="Thursday"
                          @bind-Value="thursdayHours"
@@ -84,7 +89,7 @@
 
         <MudNumericField T="float"
                          Min="0"
-                         Max="999"
+                         Max="24"
                          HideSpinButtons="true"
                          Label="Friday"
                          @bind-Value="fridayHours"
@@ -94,7 +99,7 @@
 
         <MudNumericField T="float"
                          Min="0"
-                         Max="999"
+                         Max="24"
                          HideSpinButtons="true"
                          Label="Saturday"
                          @bind-Value="saturdayHours"
@@ -104,7 +109,7 @@
 
         <MudNumericField T="float"
                          Min="0"
-                         Max="999"
+                         Max="24"
                          HideSpinButtons="true"
                          Label="Sunday"
                          @bind-Value="sundayHours"
@@ -122,13 +127,8 @@
 </div>
 
 @code {
-    [Parameter]
-    public List<WorkPattern> WorkPatterns { get; set; } = new();
-
-    [Parameter]
-    public List<User> Users { get; set; } = new();
-
     private User selectedUser;
+    private DateTime currentDay = DateTime.Now;
     private DateTime startDate = DateTime.Now;
     private DateTime? endDate;
     private float mondayHours = 7.5f;
@@ -141,11 +141,11 @@
 
     protected override async Task OnInitializedAsync()
     {
-        WorkPatterns = await ViewModel.GetWorkPatterns();
-        Users = await ViewModel.GetUsers();
+        ViewModel.WorkPatterns = await ViewModel.GetWorkPatterns();
+        ViewModel.Users = await ViewModel.GetUsers();
 
-        if (Users.Any())
-            selectedUser = Users.First();
+        if (ViewModel.Users.Any())
+            selectedUser = ViewModel.Users.First();
     }
 
     private async Task StartDateChanged(DateTime? dateTimeNullable)
@@ -169,21 +169,72 @@
 
     private async Task SaveClicked()
     {
-        var workPattern = new WorkPattern()
+        var newWorkPattern = new WorkPattern()
         {
-            MondayHours = mondayHours,
-            TuesdayHours = tuesdayHours,
-            WednesdayHours = wednesdayHours,
-            ThursdayHours = thursdayHours,
-            FridayHours = fridayHours,
-            SaturdayHours = saturdayHours,
-            SundayHours = sundayHours,
+            MondayHours = GetValidDuration(mondayHours),
+            TuesdayHours = GetValidDuration(tuesdayHours),
+            WednesdayHours = GetValidDuration(wednesdayHours),
+            ThursdayHours = GetValidDuration(thursdayHours),
+            FridayHours = GetValidDuration(fridayHours),
+            SaturdayHours = GetValidDuration(saturdayHours),
+            SundayHours = GetValidDuration(sundayHours),
             UserId = selectedUser.UserId,
             StartDate = startDate,
             EndDate = endDate
         };
 
-        await ViewModel.CreateWorkPattern(workPattern);
+        // Check that this work pattern doesn't cause any serious conflicts
+        var conflictState = await ViewModel.CheckConflictState(startDate, newWorkPattern, selectedUser.UserId);
+        bool shouldAdd = false;
+        switch (conflictState.Result)
+        {
+            case SchedulerConflictEnum.NoIssue:
+                shouldAdd = true;
+                break;
+            case SchedulerConflictEnum.HasConflict:
+                shouldAdd = await ShowConfirmation($"This will auto-shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
+                break;
+            case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                shouldAdd = true;
+                break;
+            case SchedulerConflictEnum.HasConflictWithLocked:
+                var conflict = conflictState.Conflicts.First();
+
+                if (conflict.IsAnnualLeave)
+                {
+                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                    await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with annual leave:\n{name}");
+                }
+                else
+                {
+                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                    var date = conflict.StartDate?.ToString("dd/MM/yy");
+                    await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                }
+                break;
+        }
+
+        if (shouldAdd)
+        {
+            await ViewModel.CreateWorkPattern(newWorkPattern);
+            if (conflictState.ShuffledItems.Any())
+            {
+                await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+            }
+        }
+    }
+
+    private float GetValidDuration(float value)
+    {
+        if (value < 0)
+        {
+            return 0;
+        }
+
+        value = (float)(Math.Round(value * 2, 0) / 2);
+
+        return value;
     }
 
     private void SetNearestWorkPattern(User user, DateTime startDate)
@@ -191,7 +242,7 @@
         if (user is null)
             return;
 
-        var closestPatternNullable = dayHelperService.GetNearestWorkPattern(WorkPatterns, user, startDate);
+        var closestPatternNullable = dayHelperService.GetNearestWorkPattern(ViewModel.WorkPatterns, user, startDate);
 
         if (closestPatternNullable is WorkPattern closestPattern)
         {

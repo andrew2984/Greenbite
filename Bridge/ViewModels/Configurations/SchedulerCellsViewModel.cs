@@ -1,16 +1,21 @@
 ﻿using Bridge.Models;
 using Bridge.Models.Scheduler;
+using Bridge.Models.Static;
 using Bridge.Repositories.Contracts;
 
 namespace Bridge.ViewModels.Configurations
 {
     public class SchedulerCellsViewModel
     {
-        ICustomScheduleCellRepository repo;
+        public string SelectedSchedulerCellDisplayMode { get; set; } = SchedulerCellDisplayModeStatic.DisplayModeList.First();
 
-        public SchedulerCellsViewModel(ICustomScheduleCellRepository repo)
+        ICustomScheduleCellRepository repo;
+        ISchedulerRepository schedulerRepo;
+
+        public SchedulerCellsViewModel(ICustomScheduleCellRepository repo, ISchedulerRepository schedulerRepo)
         {
             this.repo = repo;
+            this.schedulerRepo = schedulerRepo;
         }
 
         public async Task<List<CustomScheduleCell>> GetCustomScheduleCells()
@@ -31,6 +36,16 @@ namespace Bridge.ViewModels.Configurations
         public async Task DeleteCustomScheduleCell(int customScheduleCellId)
         {
             await repo.DeleteCustomScheduleCell(customScheduleCellId);
+        }
+
+        public async Task<SchedulerUserCellMode?> GetSchedulerUserCellMode(int userId)
+        {
+            return await schedulerRepo.GetSchedulerUserCellModeByUserId(userId);
+        }
+
+        public async Task UpsertSchedulerUserCellMode(SchedulerUserCellMode request)
+        {
+            await schedulerRepo.UpsertSchedulerUserCellModeByUserId(request);
         }
     }
 }

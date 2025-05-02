@@ -5,6 +5,7 @@
         Cancel = 1,
         NoIssue = 2,
         ExceedsAndShowConfirmation = 3,
-        ExceedsAndShowConflict = 4
+        HasConflict = 4,
+        HasConflictWithLocked = 5
     }
 }

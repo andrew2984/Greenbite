@@ -19,11 +19,11 @@
     <div class="item-cell item-absolute disable-div"
          style="@GetStyles()"
          ondragover="event.preventDefault();">
-        <div class="flex-container" style="width:100%">
+        <div class="flex-container" style="width:100%; justify-content:center">
             @if (!shouldHideText)
             {
                 <div style="margin:auto">
-                    <MudText Class="@GetTextClass()">@CellTitle</MudText>
+                    <MudText Class="@GetTextClass()">@GetCellTitle()</MudText>
                 </div>
             }
             <button class="@GetIconClass()"
@@ -46,14 +46,13 @@ else
                 oncontextmenu="event.preventDefault();"
                 @ondrop="@(() => HandleDrop(EmployeeId, MyScheduleItem.StartHour ?? 0))"
                 @ondragenter="@(() => HandleDragEnter(EmployeeId, MyScheduleItem.StartHour ?? 0))"
-                @ondragleave="@(() => HandleDragLeave(EmployeeId, MyScheduleItem.StartHour ?? 0))"
                 @ondragstart="@(() => HandleDragStart(MyScheduleItem))"
                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))"
                 @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))"
                 @onmouseenter="@(e => QueueTooltip(ViewModel.GetSchedulerTooltipText(MyScheduleItem), e))"
                 @onmouseleave="CancelTooltip">
-            <div class="flex-container" style="width:100%">
-                @if (MyScheduleItem.IsLocked && !IsSubcontractRow)
+            <div class="flex-container" style="width:100%; justify-content:center">
+                @if (MyScheduleItem.IsLocked && !IsSubcontractRow && !MyScheduleItem.IsAnnualLeave && MyScheduleItem.EstimatedDuration > 0.5f)
                 {
                     <div class="@GetLockedIconClass()">
                         <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
@@ -65,7 +64,7 @@ else
                 {
                     <div style="margin:auto">
                         <MudText Class="@GetTextClass()"
-                                    Style="@GetFontSize()">@CellTitle</MudText>
+                                 Style="@GetFontSize()">@GetCellTitle()</MudText>
                 </div>
                 }
                 @if (!IsRunDisabled())
@@ -96,12 +95,12 @@ else
                 @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))"
                 @onmouseenter="@(e => QueueTooltip(ViewModel.GetSchedulerTooltipText(MyScheduleItem), e))"
                 @onmouseleave="CancelTooltip">
-            <div class="flex-container" style="width:100%">
+            <div class="flex-container" style="width:100%; justify-content:center">
                 @if (!shouldHideText)
                 {
                     <div style="margin:auto">
                         <MudText Class="@GetTextClass()"
-                                    Style="@GetFontSize()">@CellTitle</MudText>
+                                 Style="@GetFontSize()">@GetCellTitle()</MudText>
                     </div>
                 }
                 @if (!IsRunDisabled())
@@ -162,36 +161,43 @@ else
         (MyScheduleItem.TENumber != null || (MyScheduleItem.CustomName != null && MyScheduleItem.CustomName != "Annual Leave")) &&
         MyScheduleItem.CompletionDate is null &&
         MyScheduleItem.RunDate is null;
-    private string CellTitle => TENumberService.GetTENumberString(MyScheduleItem.TENumber, MyScheduleItem.CustomName);
     MudTooltip tooltip;
     private string tooltipText = "";
     private bool tooltipIsVisible = false;
     private Placement tooltipPlacement = Placement.Bottom;
     private string tooltipRootStyle = "";
     private CancellationTokenSource cancellationTokenTooltip;
-    private bool shouldHideText => !ViewModel.IsDayMode && MyScheduleItem.EstimatedDuration < 1;
+    private bool shouldHideText => (!ViewModel.IsDayMode && WorkIsVerySmall()) && string.IsNullOrWhiteSpace(MyScheduleItem.CustomName);
     private float width = 0;
-    private float displayedCellHours => (width * 8) / 100f;
+    private float maxHours = 0;
 
     protected override async Task OnInitializedAsync()
     {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+
+        maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays);
+        float userMaxHours = ViewModel.GetDayWorkPattern(EmployeeId, AdditionalDays)?.WorkHours ?? maxHours;
+
         float left = 0;
-        width = (Math.Min(MyScheduleItem.EstimatedDuration, 7.5f) * 100) / 8f;
+        width = (Math.Min(MyScheduleItem.EstimatedDuration, userMaxHours) * 100) / (maxHours);
+
         int margin = 0;
 
         // If is placed in an employee's schedule
         if (IsInGrid)
         {
             float? startHour;
-            if (MyScheduleItem.StartDate?.Date != correctedSelectedDate &&
+            if (MyScheduleItem.IsAnnualLeave)
+            {
+                startHour = 0;
+                width = 100;
+            }
+            else if (MyScheduleItem.StartDate?.Date != correctedSelectedDate &&
                 MyScheduleItem.ExpectedEndDate?.Date != correctedSelectedDate)
             {
                 startHour = isPreview ?
                     PreviewStartHour :
                     0;
-                width = isPreview ?
-                    width :
-                    (7.5f * 100) / 8f;
             }
             else if (MyScheduleItem.StartDate?.Date != correctedSelectedDate)
             {
@@ -200,7 +206,7 @@ else
                     0;
                 width = isPreview ?
                     width :
-                    ((MyScheduleItem.ExpectedEndHour ?? 0) * 100) / 8f;
+                    ((MyScheduleItem.ExpectedEndHour ?? 0) * 100) / maxHours;
             }
             else if (MyScheduleItem.ExpectedEndDate?.Date != correctedSelectedDate)
             {
@@ -209,7 +215,7 @@ else
                     MyScheduleItem.StartHour;
                 width = isPreview ?
                     width :
-                    (Math.Min(MyScheduleItem.EstimatedDuration, 8 - startHour ?? 0) * 100) / 8f;
+                    (Math.Min(MyScheduleItem.EstimatedDuration, userMaxHours - startHour ?? 0) * 100) / maxHours;
             }
             else
             {
@@ -218,7 +224,7 @@ else
                     MyScheduleItem.StartHour;
             }
 
-            left = (startHour * 100) / 8f ?? 0;
+            left = (startHour * 100) / maxHours ?? 0;
         }
         else if (IsSubcontractRow)
         {
@@ -228,35 +234,47 @@ else
 
     protected override bool ShouldRender()
     {
-        if (ViewModel.DragPayload != null &&
+        if (((AdditionalDays != ViewModel.PreviousPayloadDestinationAdditionalDays ||
+            EmployeeId != ViewModel.PreviousPayloadDestinationEmployeeId) ||
+            !isPreview) &&
+            (ViewModel.DragPayload != null &&
             ((MyScheduleItem != null &&
             ViewModel.DragPayload.ScheduleItemId != MyScheduleItem.ScheduleItemId) ||
-            ViewModel.PayloadDestinationEmployeeId != EmployeeId ||
-            ViewModel.PayloadDestinationAdditionalDays != AdditionalDays))
+            ViewModel.PayloadDestinationEmployeeId != EmployeeId)))
+        {
+            //ViewModel.NoRenderCount++;
             return false;
+        }
 
+        //ViewModel.RenderCount++;
         return true;
     }
 
     public string GetPositioning()
     {
+        maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays);
+        float userMaxHours = ViewModel.GetDayWorkPattern(EmployeeId, AdditionalDays)?.WorkHours ?? maxHours;
+
         float left = 0;
-        float width = (Math.Min(MyScheduleItem.EstimatedDuration, 7.5f) * 100) / 8f;
+        width = (Math.Min(MyScheduleItem.EstimatedDuration, userMaxHours) * 100) / (maxHours);
+
         int margin = 0;
 
         // If is placed in an employee's schedule
         if (IsInGrid)
         {
             float? startHour;
-            if (MyScheduleItem.StartDate?.Date != correctedSelectedDate &&
+            if (MyScheduleItem.IsAnnualLeave)
+            {
+                startHour = 0;
+                width = 100;
+            }
+            else if (MyScheduleItem.StartDate?.Date != correctedSelectedDate &&
                 MyScheduleItem.ExpectedEndDate?.Date != correctedSelectedDate)
             {
                 startHour = isPreview ?
                     PreviewStartHour :
                     0;
-                width = isPreview ?
-                    width :
-                    (7.5f * 100) / 8f;
             }
             else if (MyScheduleItem.StartDate?.Date != correctedSelectedDate)
             {
@@ -265,7 +283,7 @@ else
                     0;
                 width = isPreview ?
                     width :
-                    ((MyScheduleItem.ExpectedEndHour ?? 0) * 100) / 8f;
+                    ((MyScheduleItem.ExpectedEndHour ?? 0) * 100) / maxHours;
             }
             else if (MyScheduleItem.ExpectedEndDate?.Date != correctedSelectedDate)
             {
@@ -274,7 +292,7 @@ else
                     MyScheduleItem.StartHour;
                 width = isPreview ?
                     width :
-                    (Math.Min(MyScheduleItem.EstimatedDuration, 8 - startHour ?? 0) * 100) / 8f;
+                    (Math.Min(MyScheduleItem.EstimatedDuration, userMaxHours - startHour ?? 0) * 100) / maxHours;
             }
             else
             {
@@ -283,7 +301,8 @@ else
                     MyScheduleItem.StartHour;
             }
 
-            left = (startHour * 100) / 8f ?? 0;
+            left = (startHour * 100) / maxHours ?? 0;
+
             return $"left: calc({left}% + {margin}px); width: calc({width}% - {margin}px);";
         }
         else if (IsSubcontractRow)
@@ -322,7 +341,7 @@ else
 
         if (WorkIsSmall())
         {
-            if (!ViewModel.IsDayMode && MyScheduleItem.EstimatedDuration < 1)
+            if (!ViewModel.IsDayMode && WorkIsVerySmall())
             {
                 return $"{baseClass} {smallerIconCenter}";
             }
@@ -340,7 +359,7 @@ else
 
         if (WorkIsSmall())
         {
-            if (!ViewModel.IsDayMode && MyScheduleItem.EstimatedDuration < 1)
+            if (!ViewModel.IsDayMode && WorkIsVerySmall())
             {
                 return "hide";
             }
@@ -359,7 +378,7 @@ else
 
         if (WorkIsSmall())
         {
-            if (!ViewModel.IsDayMode && MyScheduleItem.EstimatedDuration < 1 && !IsSubcontractRow && IsInGrid)
+            if (!ViewModel.IsDayMode && WorkIsVerySmall() && !IsSubcontractRow && IsInGrid && string.IsNullOrWhiteSpace(MyScheduleItem.CustomName))
             {
                 return "hide";
             }
@@ -372,8 +391,15 @@ else
     public bool WorkIsSmall()
     {
         return ViewModel.IsDayMode || IsInGrid ?
-            displayedCellHours < 1.5 :
-            displayedCellHours < 1;
+            width * maxHours < 150 :
+            width * maxHours < 100;
+    }
+
+    public bool WorkIsVerySmall()
+    {
+        return ViewModel.IsDayMode || IsInGrid ?
+            width * maxHours < 100 :
+            width * maxHours < 70;
     }
 
     private async Task OnRunClick()
@@ -438,14 +464,14 @@ else
         }
     }
 
-    public async Task HandleDragLeave(int destinationEmployeeId, float destinationStartHour)
-    {
-        if (ViewModel.DragPayload != null && IsInGrid)
-        {
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
-        }
-    }
+    // public async Task HandleDragLeave(int destinationEmployeeId, float destinationStartHour)
+    // {
+    //     if (ViewModel.DragPayload != null && IsInGrid)
+    //     {
+    //         if (ViewModel.InvokeStateHasChanged != null)
+    //             await InvokeAsync(ViewModel.InvokeStateHasChanged);
+    //     }
+    // }
 
     public async Task HandleDrop(int destinationEmployeeId, float destinationStartHour)
     {
@@ -465,28 +491,53 @@ else
                 }
                 else
                 {
+                    var scheduleItem = ViewModel.DragPayload;
                     int scheduleItemId = ViewModel.DragPayload.ScheduleItemId;
                     float? duration = ViewModel.DragPayload.EstimatedDuration;
-                    var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays);
+                    var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays, scheduleItem);
                     bool performDrop = false;
-                    switch (conflictState)
+                    switch (conflictState.Result)
                     {
                         case SchedulerConflictEnum.NoIssue:
                             performDrop = true;
                             break;
-                        case SchedulerConflictEnum.ExceedsAndShowConflict:
-                            var conflict = ViewModel.RecentConflict;
-                            string name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
-                            string date = conflict.StartDate?.ToString("dd/MM/yy");
-                            await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with\n{name} on {date} at {conflict.StartHour}h");
+                        case SchedulerConflictEnum.HasConflict:
+                            performDrop = await ShowConfirmation($"This will shuffle {conflictState.Conflicts.Count} tasks.\nDo you want to continue?");
                             break;
                         case SchedulerConflictEnum.ExceedsAndShowConfirmation:
-                            performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                            //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                            performDrop = true;
+                            break;
+                        case SchedulerConflictEnum.HasConflictWithLocked:
+                            var conflict = conflictState.Conflicts.First();
+
+                            if (conflict.IsAnnualLeave)
+                            {
+                                var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                                await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with annual leave:\n{name}");
+                            }
+                            else
+                            {
+                                var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                                var date = conflict.StartDate?.ToString("dd/MM/yy");
+                                await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                            }
                             break;
                     }
 
                     if (performDrop)
-                        await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, payload);
+                    {
+                        if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
+                            await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
+                        else if (ViewModel.IsNewScheduleItem)
+                        {
+                            await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
+                        }
+                        else
+                        {
+                            await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+                        }
+                    }
                 }
             }
             else if (IsSubcontractRow)
@@ -513,7 +564,8 @@ else
     {
         if (e.Button == 2)
         {
-            var wait = contextMenuService.ShowMenu("scheduleContextMenu", (int)e.ClientX, (int)e.ClientY, attributes);
+            if (!MyScheduleItem.IsAnnualLeave)
+                await contextMenuService.ShowMenu("scheduleContextMenu", (int)e.ClientX, (int)e.ClientY, attributes);
         }
     }
 
@@ -600,5 +652,58 @@ else
         else result = "item-cell item-grabbable";
 
         return result;
+    }
+
+    public string GetCellTitle()
+    {
+        string title;
+        bool isCustomName = !string.IsNullOrWhiteSpace(MyScheduleItem.CustomName);
+        if (isCustomName)
+        {
+            title = MyScheduleItem.CustomName;
+        }
+        else
+        {
+            switch (ViewModel.SelectedCellDisplayMode)
+            {
+                case SchedulerCellDisplayModeStatic.TENumber:
+                    title = TENumberService.GetTENumberString(MyScheduleItem.TENumber, MyScheduleItem.CustomName);
+                    break;
+                case SchedulerCellDisplayModeStatic.Model:
+                    title = MyScheduleItem.TestEquipment?.Model ?? "Model Not Found";
+                    break;
+                case SchedulerCellDisplayModeStatic.Category:
+                    title = MyScheduleItem.TestEquipment?.EquipmentType ?? "Category Not Found";
+                    break;
+                default:
+                    title = MyScheduleItem.TestEquipment?.EquipmentType ?? "Category Not Found";
+                    break;
+            }
+
+        }
+
+        int titleLength = GetTitleLength(isCustomName);
+        if (title.Length > titleLength)
+        {
+            title = title.Substring(0, titleLength - 1) + ".";
+        }
+
+        return title;
+    }
+
+    private int GetTitleLength(bool isCustomName)
+    {
+        if (WorkIsSmall())
+        {
+            return isCustomName ?
+            (int)((width * maxHours) / 5) :
+            (int)((width * maxHours) / 7);
+        }
+        else
+        {
+            return isCustomName ?
+            (int)((width * maxHours) / 4) :
+            (int)((width * maxHours) / 5);
+        }
     }
 }

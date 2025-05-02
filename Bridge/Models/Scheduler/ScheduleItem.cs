@@ -22,5 +22,6 @@ namespace Bridge.Models.Scheduler
         public TestEquipment TestEquipment { get; set; }
         public decimal SubcontractQuote { get; set; }
         public bool IsLocked { get; set; }
+        public bool IsAnnualLeave { get; set; }
     }
 }

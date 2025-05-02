@@ -52,6 +52,7 @@ builder.Services.AddSingleton<BusinessDayHelperService>();
 builder.Services.AddScoped<PropertyRetrieverService>();
 builder.Services.AddScoped<EmailControllerService>();
 builder.Services.AddScoped<EmailHandlerService>();
+builder.Services.AddScoped<SchedulerCalculationService>();
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();

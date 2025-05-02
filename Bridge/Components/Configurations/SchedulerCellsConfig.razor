@@ -4,6 +4,7 @@
 @using Bridge.Services
 @using Bridge.ViewModels.Configurations
 @using MudBlazor.Utilities
+@using Bridge.Models.Static
 @rendermode InteractiveServer
 @inject SchedulerCellsViewModel ViewModel
 @inject IDialogService DialogService
@@ -12,7 +13,37 @@
 
 <div class="mt-n2 ml-4 mr-4">
     <MudGrid>
-        <MudItem xs="8">
+        <MudItem xs="2">
+            <MudPaper Style="padding: 12px"
+                        Class="mb-n2">
+                <MudStack>
+                    <MudText Typo="Typo.h5" Style="font-weight:bold;">Default Cell Display</MudText>
+                    <MudSelect T="string"
+                               Label="Test Equipment Cell Display Mode"
+                               ValueChanged="SchedulerCellDisplayModeValueChanged"
+                               Value="newSchedulerCellDisplayMode"
+                               Variant="Variant.Filled"
+                               Margin="Margin.None"
+                               Immediate="true"
+                               ListClass="default-text-size"
+                               Class="view-selector"
+                               InputClass="default-text-size">
+                        @foreach (var mode in SchedulerCellDisplayModeStatic.DisplayModeList)
+                        {
+                            <MudSelectItem Value="@(mode)">@mode</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               OnClick="SaveCellDisplayClicked"
+                               Disabled="!enableCellDisplaySave">
+                        <MudText>Save</MudText>
+                    </MudButton>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="1"/>
+        <MudItem xs="4">
             <MudStack>
                 <MudDataGrid T="CustomScheduleCell"
                              Items="ScheduleCells"
@@ -98,8 +129,8 @@
                                     <MudColorPicker @bind-Value="cellColour"
                                                     Placeholder="Select Colour"
                                                     ColorPickerView="ColorPickerView.Spectrum"
-                                                    DisableAlpha="true"
-                                                    DisableModeSwitch="true"
+                                                    ShowAlpha="false"
+                                                    ShowModeSwitch="false"
                                                     PickerVariant="PickerVariant.Inline"
                                                     Variant="Variant.Filled"
                                                     Margin="Margin.Dense"
@@ -150,6 +181,8 @@
     [Parameter]
     public List<CustomScheduleCell> ScheduleCells { get; set; }
 
+    private string newSchedulerCellDisplayMode = SchedulerCellDisplayModeStatic.DisplayModeList.First();
+    private bool enableCellDisplaySave = false;
     private float maxDuration = 7.5f;
     private CustomScheduleCell selectedScheduleCell;
     private string customScheduleCellName;
@@ -166,6 +199,13 @@
     protected override async Task OnInitializedAsync()
     {
         ScheduleCells = await ViewModel.GetCustomScheduleCells();
+
+        var selectedMode = await ViewModel.GetSchedulerUserCellMode((await GetUser()).UserId);
+        if (selectedMode != null)
+        {
+            ViewModel.SelectedSchedulerCellDisplayMode = selectedMode.CellDisplayMode;
+            newSchedulerCellDisplayMode = selectedMode.CellDisplayMode;
+        }
     }
 
     private void RowClicked(DataGridRowClickEventArgs<CustomScheduleCell> e)
@@ -257,5 +297,30 @@
         value = (float)(Math.Round(value * 2, 0) / 2);
 
         return value;
+    }
+
+    private async Task SchedulerCellDisplayModeValueChanged(string value)
+    {
+        newSchedulerCellDisplayMode = value;
+        if (value != ViewModel.SelectedSchedulerCellDisplayMode)
+        {
+            enableCellDisplaySave = true;
+        }
+        else 
+        {
+            enableCellDisplaySave = false;
+        }
+    }
+
+    private async Task SaveCellDisplayClicked()
+    {
+        var request = new SchedulerUserCellMode()
+        {
+            UserId = (await GetUser()).UserId,
+            CellDisplayMode = newSchedulerCellDisplayMode
+        };
+
+        await ViewModel.UpsertSchedulerUserCellMode(request);
+        ShowSnackbarSuccess();
     }
 }

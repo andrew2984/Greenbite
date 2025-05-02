@@ -1,4 +1,5 @@
 ﻿@using BlazorContextMenu
+@using Bridge.Models
 @using Bridge.Models.Scheduler
 @using Bridge.Repositories
 @using Bridge.Repositories.Contracts
@@ -11,63 +12,125 @@
 <ContextMenu @ref="contextMenu"
              Id="blankItemContextMenu"
              AutoHideEvent="AutoHideEvent.MouseUp"
-             OnAppearing="OnMenuOpen"
-             OnHiding="OnMenuHide">
-    <div style="display:flex">
-        <b style="margin:auto">Add New Cell</b>
-    </div>
-    <MudAutocomplete T="string"
-                     Immediate="true"
-                     SearchFunc="SearchFunc"
-                     Label="Name"
-                     ValueChanged="CustomNameChanged"
-                     CoerceText="false"
-                     CoerceValue="true"
-                     OpenChanged="SetIsInFocus"
-                     Variant="Variant.Filled"
-                     Margin="Margin.Dense" />
-    <MudNumericField T="float"
-                     Min="0.5f"
-                     Max="9"
-                     HideSpinButtons="true"
-                     Label="Duration (Hours)"
-                     OnKeyDown="OnDurationFieldKeyPressed"
-                     @bind-Value="endDuration"
-                     Immediate="true"
-                     Variant="Variant.Filled"
-                     Margin="Margin.Dense"
-                     Error="isErroneous"
-                     ErrorText="@($"Max duration is {maxDuration.ToString("#.#")}")"/>
-    <div>
-        <MudColorPicker @bind-Value="cellColour"
-                        Class="new-colour-picker"
-                        Style="@($"--colour:{GetRGBString()}")"
-                        Label="Colour"
-                        PickerOpened="@(() => SetIsInFocus(true))"
-                        PickerClosed="@(() => SetIsInFocus(false))"
-                        Placeholder="Select Colour"
-                        ColorPickerView="ColorPickerView.Spectrum"
-                        ShowAlpha="false"
-                        ShowModeSwitch="false"
-                        PickerVariant="PickerVariant.Inline"
-                        Variant="Variant.Filled"
-                        Margin="Margin.Dense"
-                        ColorPickerMode="ColorPickerMode.RGB"
-                        AnchorOrigin="Origin.BottomRight" />
-    </div>
-    <div style="display:flex">
-        <MudButton Class="mt-1 mb-1"
-                   Style="margin:auto"
-                   Variant="Variant.Filled"
-                   Color="Color.Success"
-                   OnClick="SubmitCell">
-            <MudText>Submit</MudText>
-        </MudButton>
-    </div>
+             OnAppearing="OnContextMenuOpen"
+             OnHiding="OnContextMenuHide">
+    <MudMenu OpenChanged="SubMenuOpenChanged"
+             AnchorOrigin="Origin.TopLeft"
+             TransformOrigin="Origin.TopRight">
+        <ActivatorContent>
+            <div style="display:flex; align-content: center">
+                <MudIcon Icon="@Icons.Material.Filled.PostAdd"
+                         Size="Size.Small"
+                         Class="mr-2"/>
+                <p style="margin:auto" class="small-text-size">Add New Cell</p>
+            </div>
+        </ActivatorContent>
+        <ChildContent>
+            <div>
+                <div style="display:flex">
+                    <b style="margin:auto" class="small-text-size">Add New Cell</b>
+                </div>
+                <MudAutocomplete T="string"
+                                 Immediate="true"
+                                 SearchFunc="SearchFunc"
+                                 Label="Name"
+                                 ValueChanged="CustomNameChanged"
+                                 CoerceText="false"
+                                 CoerceValue="true"
+                                 OpenChanged="SetIsInFocus"
+                                 Variant="Variant.Filled"
+                                 Class="shrink-field disable-field-buttons"
+                                 Margin="Margin.Dense" />
+                <MudNumericField T="float"
+                                 Min="0.5f"
+                                 Max="9"
+                                 HideSpinButtons="true"
+                                 Label="Duration (Hours)"
+                                 OnKeyDown="OnDurationFieldKeyPressed"
+                                 @bind-Value="endDuration"
+                                 Immediate="true"
+                                 Variant="Variant.Filled"
+                                 Margin="Margin.Dense"
+                                 Error="isErroneous"
+                                 Class="shrink-field disable-field-buttons"
+                                 ErrorText="@($"Max duration is {maxDuration.ToString("#.#")}")" />
+                <div>
+                    <MudColorPicker @bind-Value="cellColour"
+                                    Class="new-colour-picker shrink-field disable-field-buttons"
+                                    Style="@($"--colour:{GetRGBString()}")"
+                                    Label="Colour"
+                                    PickerOpened="@(() => SetIsInFocus(true))"
+                                    PickerClosed="@(() => SetIsInFocus(false))"
+                                    Placeholder="Select Colour"
+                                    ColorPickerView="ColorPickerView.Spectrum"
+                                    ShowAlpha="false"
+                                    ShowModeSwitch="false"
+                                    PickerVariant="PickerVariant.Inline"
+                                    Variant="Variant.Filled"
+                                    Margin="Margin.Dense"
+                                    ColorPickerMode="ColorPickerMode.RGB"
+                                    AnchorOrigin="Origin.BottomRight" />
+                </div>
+                <div style="display:flex">
+                    <MudButton Class="mt-1 mb-1"
+                               Style="margin:auto"
+                               Variant="Variant.Filled"
+                               Color="Color.Success"
+                               Size="Size.Small"
+                               OnClick="SubmitAddNewCell">
+                        <MudText Class="default-text-size">Submit</MudText>
+                    </MudButton>
+                </div>
+            </div>
+        </ChildContent>
+    </MudMenu>
+
+    <Seperator CssClass="shrink-separator" />
+
+    <MudMenu OpenChanged="SubMenuOpenChanged"
+             AnchorOrigin="Origin.TopLeft"
+             TransformOrigin="Origin.TopRight">
+        <ActivatorContent>
+            <div style="display:flex; align-content: center">
+                <MudIcon Icon="@Icons.Material.Filled.MoreTime"
+                         Size="Size.Small"
+                         Class="mr-2" />
+                <p style="margin:auto" class="small-text-size">Add Overtime</p>
+            </div>
+        </ActivatorContent>
+        <ChildContent>
+            <div>
+                <div style="display:flex">
+                    <b style="margin:auto" class="small-text-size">Add Overtime</b>
+                </div>
+                <MudNumericField T="float"
+                                 Min="0.5f"
+                                 HideSpinButtons="true"
+                                 Label="Duration (Hours)"
+                                 OnKeyDown="OnOvertimeDurationFieldKeyPressed"
+                                 @bind-Value="overtimeDuration"
+                                 Immediate="true"
+                                 Variant="Variant.Filled"
+                                 Class="shrink-field disable-field-buttons"
+                                 Margin="Margin.Dense"/>
+                <div style="display:flex">
+                    <MudButton Class="mt-1 mb-1"
+                               Style="margin:auto"
+                               Variant="Variant.Filled"
+                               Color="Color.Success"
+                               Size="Size.Small"
+                               OnClick="SubmitOvertime">
+                        <MudText Class="default-text-size">Submit</MudText>
+                    </MudButton>
+                </div>
+            </div>
+        </ChildContent>
+    </MudMenu>
 </ContextMenu>
 
 @code {
     private ContextMenu contextMenu;
+    private bool isSubMenuOpen = false;
     int employeeId;
     private string newName = string.Empty;
     private float startHour = 0;
@@ -79,8 +142,9 @@
     private bool isErroneous = false;
     private MudColor cellColour = new(0, 50, 100, 1);
     private IEnumerable<string> autocompleteCustomNames => ViewModel.CustomScheduleCells.Select(x => x.CustomScheduleCellName);
+    private float overtimeDuration = 0;
 
-    public async Task OnMenuOpen(MenuAppearingEventArgs e)
+    public async Task OnContextMenuOpen(MenuAppearingEventArgs e)
     {
         isErroneous = false;
 
@@ -105,10 +169,18 @@
         maxDuration = GetMaxDuration();
     }
 
-    public async Task OnMenuHide(MenuHidingEventArgs e)
+    public async Task OnContextMenuHide(MenuHidingEventArgs e)
     {
-        if (isInFocus)
+        if (isInFocus || isSubMenuOpen)
             e.PreventHide = true;
+    }
+
+    public async Task SubMenuOpenChanged(bool isOpen)
+    {
+        isSubMenuOpen = isOpen;
+
+        if (!isSubMenuOpen)
+            await contextMenuService.HideMenu(contextMenu.Id);
     }
 
     public async Task SetIsInFocus(bool isInFocus)
@@ -137,7 +209,6 @@
     public async Task CustomNameChanged(string value)
     {
         newName = value;
-
         if (autocompleteCustomNames.Contains(value))
         {
             var selectedCustomCell = ViewModel.CustomScheduleCells.First(x => x.CustomScheduleCellName == value);
@@ -151,7 +222,15 @@
     {
         if (e.Code == "Enter")
         {
-            await SubmitCell();
+            await SubmitAddNewCell();
+        }
+    }
+
+    public async Task OnOvertimeDurationFieldKeyPressed(KeyboardEventArgs e)
+    {
+        if (e.Code == "Enter")
+        {
+            await SubmitOvertime();
         }
     }
 
@@ -169,12 +248,26 @@
         return value;
     }
 
-    private async Task SubmitCell()
+    private async Task SubmitAddNewCell()
     {
         bool success = await ConfirmNewCell();
 
         if (success)
+        {
+            isSubMenuOpen = false;
             await contextMenuService.HideMenu(contextMenu.Id);
+        }
+    }
+
+    private async Task SubmitOvertime()
+    {
+        bool success = await ConfirmOvertime();
+
+        if (success)
+        {
+            isSubMenuOpen = false;
+            await contextMenuService.HideMenu(contextMenu.Id);
+        }
     }
 
     private async Task<bool> ConfirmNewCell()
@@ -199,7 +292,41 @@
         await ViewModel.AddNewCell(newScheduleItem);
 
         initialDuration = endDuration;
-        await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        return true;
+    }
+
+    private async Task<bool> ConfirmOvertime()
+    {
+        int addDays = (startDate.Date - (ViewModel.SelectedDate?.Date ?? DateTime.Now.Date)).Days;
+        float newTime = ViewModel.GetDayWorkPattern(employeeId, addDays).WorkHours + overtimeDuration;
+
+        var overtimeWorkPattern = new WorkPattern()
+        {
+            MondayHours = newTime,
+            TuesdayHours = newTime,
+            WednesdayHours = newTime,
+            ThursdayHours = newTime,
+            FridayHours = newTime,
+            SaturdayHours = newTime,
+            SundayHours = newTime,
+            UserId = employeeId,
+            StartDate = startDate,
+            EndDate = startDate
+        };
+
+        await ViewModel.CreateWorkPattern(overtimeWorkPattern);
+
+        var overrunningItem = ViewModel.GetOverrunningItemOnDate(employeeId, startDate);
+
+        if (overrunningItem != null)
+        {
+            await ViewModel.ScheduleItemDropped(overrunningItem.ScheduleItemId, (int)overrunningItem.UserId, (float)overrunningItem.StartHour, ViewModel.SelectedDate, overrunningItem.EstimatedDuration, addDays);
+        }
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
         return true;
     }
 
