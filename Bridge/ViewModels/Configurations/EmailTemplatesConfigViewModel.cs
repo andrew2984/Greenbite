@@ -1,4 +1,5 @@
 ﻿using Bridge.Models;
+using Bridge.Models.Static;
 using Bridge.Repositories.Contracts;
 using Bridge.Services;
 using Microsoft.AspNetCore.Components.Forms;
@@ -35,21 +36,37 @@ namespace Bridge.ViewModels.Configurations
             var emailInfo = new EmailInfo()
             {
                 EmailTemplateModel = template,
-                FieldSubstitutionContext = new WorkloadItem()
+                FieldSubstitutionContext = new List<object>() { new WorkloadItem() }
             };
             return await _emailHandlerService.GenerateEmail(emailInfo, Js);
         }
 
-        public List<string> GetKeywords(string type = "FOR")
+        public List<string> GetKeywords(string type = EmailTypesStringStatic.SubcontractRequest)
         {
             var result = new List<string>();
 
-            switch (type)
+            if (string.IsNullOrWhiteSpace(type))
+                return result;
+
+            List<Type> typeList = (List<Type>)_propService.GetFieldValue(typeof(EmailTypesStatic), type);
+
+            foreach (var item in typeList)
             {
-                case "FOR":
-                    result = _propService.GetObjectPropNames(new WorkloadItem());
-                    break;
+                List<string> names = _propService.GetTypePropNames(item);
+
+                result = result
+                    .Concat(names)
+                    .ToList();
             }
+
+            return result;
+        }
+
+        public List<string> GetEmailTypes()
+        {
+            List<string> result = new();
+
+            result = _propService.GetStringFields(typeof(EmailTypesStringStatic));
 
             return result;
         }

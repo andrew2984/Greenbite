@@ -98,6 +98,11 @@ namespace Bridge.Services
 
                 if (userDayWork.Date < startDate.Date)
                     continue;
+                else if (userDayWork.Date == startDate.Date && startHour >= userDayWork.WorkHours)
+                {
+                    startHour = 0;
+                    continue;
+                }
 
                 if (sum < duration)
                 {
@@ -177,10 +182,12 @@ namespace Bridge.Services
 
                             var newUserDailyWorkHours = new UserDailyWorkHours()
                             {
+                                WorkPatternId = closest.WorkPatternId,
                                 User = user,
                                 Date = workingDate,
                                 DayOfWeek = dayOfWeek,
-                                WorkHours = workingHours
+                                WorkHours = workingHours,
+                                HasOvertime = closest.IsOvertime
                             };
 
                             userDailyWorkHours.Add(newUserDailyWorkHours);
@@ -189,10 +196,12 @@ namespace Bridge.Services
                         {
                             var newUserDailyWorkHours = new UserDailyWorkHours()
                             {
+                                WorkPatternId = null,
                                 User = user,
                                 Date = workingDate,
                                 DayOfWeek = dayOfWeek,
-                                WorkHours = businessDayHelperService.GetDefaultWorkPatternDayHour(dayOfWeek)
+                                WorkHours = businessDayHelperService.GetDefaultWorkPatternDayHour(dayOfWeek),
+                                HasOvertime = false
                             };
 
                             userDailyWorkHours.Add(newUserDailyWorkHours);
@@ -218,16 +227,34 @@ namespace Bridge.Services
 
             var userDailyWorkHours = GetRelevantUserDailyWorkHours(users, employeeId, startDate, allWorkPatterns);
             var prevExpectedEndDateHour = GetExpectedEndDateHour(startDate, startHour, duration, userDailyWorkHours);
-            shuffledResult.Add(new ShuffleResult()
+
+            var dayWorkHour = userDailyWorkHours.FirstOrDefault(x => x.Date.Date == startDate.Date);
+            if (dayWorkHour != null && dayWorkHour.WorkHours <= startHour)
             {
-                ScheduleItemId = scheduleItemId,
-                UserId = employeeId,
-                StartDate = startDate,
-                ExpectedEndDate = (DateTime)prevExpectedEndDateHour.ExpectedEndDate,
-                StartHour = startHour,
-                ExpectedEndHour = (float)prevExpectedEndDateHour.ExpectedEndHour,
-                Duration = duration,
-            });
+                shuffledResult.Add(new ShuffleResult()
+                {
+                    ScheduleItemId = scheduleItemId,
+                    UserId = employeeId,
+                    StartDate = GetNextWorkingDay(startDate, userDailyWorkHours),
+                    ExpectedEndDate = (DateTime)prevExpectedEndDateHour.ExpectedEndDate,
+                    StartHour = 0,
+                    ExpectedEndHour = (float)prevExpectedEndDateHour.ExpectedEndHour,
+                    Duration = duration,
+                });
+            }
+            else
+            {
+                shuffledResult.Add(new ShuffleResult()
+                {
+                    ScheduleItemId = scheduleItemId,
+                    UserId = employeeId,
+                    StartDate = startDate,
+                    ExpectedEndDate = (DateTime)prevExpectedEndDateHour.ExpectedEndDate,
+                    StartHour = startHour,
+                    ExpectedEndHour = (float)prevExpectedEndDateHour.ExpectedEndHour,
+                    Duration = duration,
+                });
+            }
 
             foreach (var futureItem in futureScheduleItems)
             {

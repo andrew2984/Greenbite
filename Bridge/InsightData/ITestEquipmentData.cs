@@ -7,8 +7,7 @@ namespace Bridge.InsightData
     public interface ITestEquipmentData
     {
         #region Create
-        [Sql("Department_Create")]
-        Task<int> CreateDepartment(Department request);
+        
         #endregion
 
         #region Read
@@ -17,13 +16,11 @@ namespace Bridge.InsightData
         #endregion
 
         #region Update
-        [Sql("Department_Update")]
-        Task<List<Department>> UpdateDepartment(Department department);
+        
         #endregion
 
         #region Delete
-        [Sql("Department_Delete")]
-        Task DeleteDepartment(int departmentId);
+        
         #endregion
     }
 }

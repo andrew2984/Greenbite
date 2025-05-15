@@ -1,7 +1,11 @@
-﻿window.SyncScrolls = function (nameColId, gridId, timelineId) {
+﻿window.SyncScrolls = function (nameColId, gridId, timelineId, dropZoneId) {
     let nameCol = document.getElementById(nameColId);
     let grid = document.getElementById(gridId);
     let timeline = document.getElementById(timelineId);
+    let dropZone = document.getElementById(dropZoneId);
+
+    console.log(dropZoneId);
+    console.log(dropZone);
 
     var success = nameCol != null && grid != null;
     if (success) {
@@ -23,6 +27,9 @@
             }
             if (grid != null && timeline != null) {
                 timeline.scrollLeft = grid.scrollLeft;
+            }
+            if (grid != null && dropZone != null) {
+                dropZone.scrollLeft = grid.scrollLeft;
             }
         }
 

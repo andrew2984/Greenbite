@@ -16,11 +16,15 @@ namespace Bridge.InsightData
         Task<List<User>> GetAllUsers();
         
         [Sql("UserRole_Read_All")]
-        [Recordset(typeof(UserWithRole), typeof(User), typeof(Role))]
-        Task<List<UserWithRole>> GetAllUsersWithRoles();
+        [Recordset(0, typeof(User), typeof(Role))]
+        [Recordset(1, typeof(Privilege), IsChild = true, Into = "Privileges")]
+        Task<List<User>> GetAllUsersWithRoles();
 
         [Sql("User_Read_ByUsername")]
         Task<User> GetUserByUsername(string username);
+
+        [Sql("User_Read_ByPrivilege")]
+        Task<List<User>> GetUsersByPrivilege(int priviledgeId);
         #endregion
 
         #region Update

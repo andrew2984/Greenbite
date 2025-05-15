@@ -13,6 +13,7 @@ namespace Bridge.ViewModels
     {
         public int RenderCount = 0;
         public int NoRenderCount = 0;
+        public bool IsOverdueView = false;
         public List<EmployeeSchedule> EmployeeSchedules { get; set; } = new();
         public List<ScheduleItem> DropZoneScheduleItems { get; set; } = new();
         public List<ScheduleItem> SubcontractScheduleItems { get; set; } = new();
@@ -28,6 +29,8 @@ namespace Bridge.ViewModels
         public bool IsDragging { get; set; }
         public bool IsNewScheduleItem { get; set; }
         public Action? SchedulesUpdated { get; set; }
+        public Action? RemoveFromWorkload { get; set; }
+        public int TENumberToRemove { get; set; }
         public ISchedulerRepository schedulerRepo { get; set; }
         public IUserRepository userRepo { get; set; }
         public ICustomScheduleCellRepository customCellRepo { get; set; }
@@ -41,7 +44,7 @@ namespace Bridge.ViewModels
         public string SelectedMode { get; set; } = "Day";
         public bool IsDayMode => SelectedMode == "Day";
         public Dictionary<int, List<List<ScheduleItem>>> EmployeeSchedulesByDay { get; set; } = new();
-        public string SelectedDropZoneMode { get; set; } = DropZoneMode.CompactPills;
+        public string SelectedDropZoneMode { get; set; } = DropZoneMode.VisualPills;
         public Dictionary<string, int> ViewModeDict = new()
         {
             {"Day", 1 },
@@ -53,6 +56,7 @@ namespace Bridge.ViewModels
         public Dictionary<int, List<UserDailyWorkHours>> DayWorkPatternDict { get; set; } = new();
         public List<WorkPattern> AllWorkPatterns { get; set; } = new();
         public string SelectedCellDisplayMode = SchedulerCellDisplayModeStatic.DisplayModeList.First();
+        public event EventHandler InvokeUpdateListDropZone;
 
 
         public SchedulerViewModel(ISchedulerRepository schedulerRepo,
@@ -74,7 +78,7 @@ namespace Bridge.ViewModels
             this.schedulerCalculationService = schedulerCalculationService;
         }
 
-        public float GetLargestDayWorkingHours(int additionalDays = 0)
+        public float GetLargestDayWorkingHours(int additionalDays = 0, float? minimum = null)
         {
             float result = 7.5f;
             var date = SelectedDate?.Date.AddDays(additionalDays);
@@ -87,7 +91,9 @@ namespace Bridge.ViewModels
                     result = DayWorkPatternDict.Values.SelectMany(x => x).Where(x => x.Date.Date == date).Max(x => x.WorkHours);
             }
 
-            return result;
+            return minimum is null ?
+                result :
+                Math.Max(result, (float)minimum);
         }
 
         public UserDailyWorkHours? GetDayWorkPattern(int employeeId, int index)
@@ -119,7 +125,7 @@ namespace Bridge.ViewModels
                 /*if (scheduleItems.IsNullOrEmpty())
                     return;*/
 
-                Dictionary<int, List<ScheduleItem>> dict = Users.ToDictionary(x => x.UserId, x => new List<ScheduleItem>());
+                Dictionary<int, List<ScheduleItem>> dict = Users.DistinctBy(x => x.UserId).ToDictionary(x => x.UserId, x => new List<ScheduleItem>());
                 foreach (var item in scheduleItems)
                 {
                     if (item.UserId != null &&
@@ -171,7 +177,7 @@ namespace Bridge.ViewModels
 
         public async Task SetSchedulerCellDisplayMode(int userId)
         {
-            var selectedCellDisplayMode = (await schedulerRepo.GetSchedulerUserCellModeByUserId(userId)).CellDisplayMode;
+            var selectedCellDisplayMode = (await schedulerRepo.GetSchedulerUserCellModeByUserId(userId))?.CellDisplayMode;
             if (selectedCellDisplayMode != null)
                 SelectedCellDisplayMode = selectedCellDisplayMode;
 
@@ -291,18 +297,16 @@ namespace Bridge.ViewModels
             return result;
         }
 
-        public float GetCustomDayWidthFloat(int additionalDays)
+        public float GetCustomDayWidthFloat(int additionalDays, float minimum = 9)
         {
             int numCells = (int)(GetLargestDayWorkingHours(additionalDays) * 2);
 
-            return numCells * 3f;
+            return Math.Max(numCells * 3f, minimum);
         }
 
         public string GetCustomDayWidth(int additionalDays)
         {
-            int numCells = (int)(GetLargestDayWorkingHours(additionalDays) * 2);
-
-            float width = numCells * 3f;
+            float width = GetCustomDayWidthFloat(additionalDays);
 
             return $"--customWidth: {width}vw;";
         }
@@ -374,11 +378,53 @@ namespace Bridge.ViewModels
             }
         }
 
-        public ExpectedEndDateHour GetExpectedEndDateHour(DateTime? startDateNullable, float? startHourNullable, float? durationNullable, int employeeId)
+        public async Task<ConflictState> ScheduleConflictState(int userId, DateTime? startDateNullable, float? startHourNullable, float? durationNullable, int scheduleItemId, int additionalDays, ScheduleItem scheduleItem, List<WorkPattern> workPatterns)
+        {
+            if (startDateNullable is not DateTime startDate ||
+                startHourNullable is not float startHour ||
+                durationNullable is not float duration)
+            {
+                return new ConflictState(SchedulerConflictEnum.Cancel);
+            }
+
+            startDate = startDate.AddDays(additionalDays);
+
+            var expectedEndDateHour = GetExpectedEndDateHour(startDate, startHour, duration, userId, workPatterns);
+
+            var expectedEndDate = (DateTime)expectedEndDateHour.ExpectedEndDate;
+            var expectedEndHour = (float)expectedEndDateHour.ExpectedEndHour;
+
+            List<ScheduleItem> futureScheduleItems = await GetScheduleItemsAfterDateAndByUserId(startDate, userId);
+
+            List<ShuffleResult> shuffledItems;
+            List<ScheduleItem> conflicts = new();
+            try
+            {
+                shuffledItems = schedulerCalculationService.GetShuffledScheduleItems(scheduleItemId, futureScheduleItems, startDate, startHour, duration, userId, Users, workPatterns, scheduleItem);
+                conflicts = futureScheduleItems
+                    .Where(x => shuffledItems.Select(y => y.ScheduleItemId).Contains(x.ScheduleItemId) && x.ScheduleItemId != scheduleItemId)
+                    .ToList();
+
+                if (shuffledItems.Count > 1)
+                    return new ConflictState(SchedulerConflictEnum.HasConflict, shuffledItems, conflicts);
+                else if (shuffledItems.Any() && shuffledItems.First().ExpectedEndDate.Date > startDate.Date)
+                    return new ConflictState(SchedulerConflictEnum.ExceedsAndShowConfirmation, shuffledItems, conflicts);
+                else
+                    return new ConflictState(SchedulerConflictEnum.NoIssue);
+
+            }
+            catch (ShuffleFailedException ex)
+            {
+                conflicts = new List<ScheduleItem>() { ex.LockedItem };
+                return new ConflictState(SchedulerConflictEnum.HasConflictWithLocked, conflicts);
+            }
+        }
+
+        public ExpectedEndDateHour GetExpectedEndDateHour(DateTime? startDateNullable, float? startHourNullable, float? durationNullable, int employeeId, List<WorkPattern> workPatterns = null)
         {
             ExpectedEndDateHour result;
 
-            result = schedulerCalculationService.GetExpectedEndDateHour(startDateNullable, startHourNullable, durationNullable, employeeId, Users, AllWorkPatterns);
+            result = schedulerCalculationService.GetExpectedEndDateHour(startDateNullable, startHourNullable, durationNullable, employeeId, Users, workPatterns ?? AllWorkPatterns);
 
             return result;
         }
@@ -447,10 +493,20 @@ namespace Bridge.ViewModels
 
         public async Task ScheduleItemDroppedInDropZone(int itemId)
         {
-            await schedulerRepo.UpdateScheduleItemDropped(itemId, null, null, null, null, null);
+            if (IsNewScheduleItem || !IsDayMode)
+            {
+                await schedulerRepo.DeleteScheduleItem(itemId);
+                IsNewScheduleItem = false;
+            }
+            else
+            {
+                await schedulerRepo.UpdateScheduleItemDropped(itemId, null, null, null, null, null);
+            }
 
             DragPayload = null;
             IsDragging = false;
+
+            InvokeUpdateListDropZone.Invoke(null, null);
 
             await PopulateSchedules();
         }
@@ -600,5 +656,13 @@ namespace Bridge.ViewModels
 
             return overrunningItem;
         }
+
+        public async Task RemoveOvertimeOnUserDate(int userId, DateTime date)
+        {
+            await workPatternRepo.DeleteOvertimeOnUserDate(userId, date);
+
+            await PopulateSchedules();
+        }
+
     }
 }

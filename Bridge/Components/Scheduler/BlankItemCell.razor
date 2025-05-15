@@ -75,7 +75,7 @@ else
 
     public string GetPositioning()
     {
-        var maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays);
+        var maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays, 1.5f);
 
         float width = 100 / (maxHours * 2);
         float left = (StartHour * 100) / maxHours;
@@ -109,6 +109,8 @@ else
     {
         if (ViewModel.DragPayload != null)
         {
+            var scheduleItem = ViewModel.DragPayload;
+
             var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays);
             var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId, AdditionalDays);
             if (correctedStartHour < 0)
@@ -119,7 +121,6 @@ else
             }
             else
             {
-                var scheduleItem = ViewModel.DragPayload;
                 int scheduleItemId = ViewModel.DragPayload.ScheduleItemId;
                 float? duration = ViewModel.DragPayload.EstimatedDuration;
                 var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays, scheduleItem);
@@ -170,6 +171,12 @@ else
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            if (ViewModel.IsNewScheduleItem && ViewModel.RemoveFromWorkload != null)
+            {
+                ViewModel.TENumberToRemove = scheduleItem.TENumber ?? 0;
+                await InvokeAsync(ViewModel.RemoveFromWorkload);
+            }
         }
     }
 

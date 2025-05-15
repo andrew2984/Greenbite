@@ -57,7 +57,7 @@ namespace Bridge.Services
             {
                 if (end is DateTime notNullEnd)
                 {
-                    return subject <= notNullEnd;
+                    return subject.Date <= notNullEnd.Date;
                 }
                 else return true;
             }

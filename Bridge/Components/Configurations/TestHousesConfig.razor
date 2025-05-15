@@ -1,5 +1,6 @@
 ﻿@using Bridge.Components.Layout.Shared
 @using Bridge.Models
+@using Bridge.Repositories.Contracts
 @using Bridge.Services
 @using Bridge.ViewModels.Configurations
 @using MudBlazor.Utilities
@@ -7,6 +8,7 @@
 @inject TestHousesViewModel ViewModel
 @inject IDialogService DialogService
 @inject RgbHelperService RgbHelper
+@inject IEmailTemplateRepository emailRepo
 @inherits ViewBase
 
 <div class="mt-n2 ml-4 mr-4">

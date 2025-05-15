@@ -10,5 +10,6 @@ namespace Bridge.Models.Orders
         public decimal QuotePrice { get; set; }
         public byte[] QuoteEmail { get; set; }
         public int ScheduleItemId { get; set; }
+        public int TestHouseId { get; set; }
     }
 }

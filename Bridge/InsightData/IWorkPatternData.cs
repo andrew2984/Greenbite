@@ -17,11 +17,15 @@ namespace Bridge.InsightData
         #endregion
 
         #region Update
-        
+
         #endregion
 
         #region Delete
-        
+        [Sql("WorkPattern_Delete_OvertimeOnUserDate")]
+        Task<List<WorkPattern>> DeleteOvertimeOnUserDate(int userId, DateTime date);
+
+        [Sql("WorkPattern_Delete_OvertimeOnUserAfterDate")]
+        Task<List<WorkPattern>> DeleteOvertimeOnUserAfterDate(int userId, DateTime date);
         #endregion
     }
 }

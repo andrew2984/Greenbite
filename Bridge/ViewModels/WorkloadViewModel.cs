@@ -9,20 +9,31 @@ namespace Bridge.ViewModels
     {
         public IWorkloadRepository workloadRepo { get; set; }
         public ISchedulerRepository scheduleRepo { get; set; }
+        public IDepartmentRepository depRepo { get; set; }
         public List<WorkloadItem> WorkloadItems { get; set; }
         public List<WorkloadItem> ShownWorkloadItems { get; set; }
         public List<ScheduleItem> ScheduleItems { get; set; }
         public DateTime? SelectedDate { get; set; } = DateTime.Now;
+        public List<Department> Departments { get; set; }
 
-        public WorkloadViewModel(IWorkloadRepository workloadRepo, ISchedulerRepository scheduleRepo)
+        public WorkloadViewModel(IWorkloadRepository workloadRepo, ISchedulerRepository scheduleRepo, IDepartmentRepository depRepo)
         {
             this.workloadRepo = workloadRepo;
             this.scheduleRepo = scheduleRepo;
+            this.depRepo = depRepo;
         }
 
         public async Task<List<WorkloadItem>> PopulateWorkloadItems()
         {
-            return await workloadRepo.GetWorkloadItems();
+            var now = DateTime.Now;
+            var scheduleItems = await PopulateScheduleItems(now.AddYears(-1));
+            var usedTEs = scheduleItems.Select(x => x.TENumber);
+            var workloadItems = await workloadRepo.GetWorkloadItems();
+            workloadItems = workloadItems
+                .Where(x => !usedTEs.Contains(x.TENumber))
+                .ToList();
+
+            return workloadItems;
         }
 
         public async Task<List<ScheduleItem>> PopulateScheduleItems(DateTime date)
@@ -40,6 +51,8 @@ namespace Bridge.ViewModels
                 .ToList();
 
             ShownWorkloadItems = WorkloadItems;
+
+            Departments = await depRepo.GetAllDepartments();
         }
     }
 }

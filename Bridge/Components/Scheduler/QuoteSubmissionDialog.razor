@@ -13,14 +13,14 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h5">Select Approver</MudText>
+        <MudText Typo="Typo.h5">Submit Quote</MudText>
     </TitleContent>
     <DialogContent>
-        <MudTextField T="string"
+        @* <MudTextField T="string"
             Label="Your Email Address"
-            @bind-Text="senderEmail"/>
+            @bind-Text="senderEmail"/> *@
 
-        <MudSelect T="string"
+        @* <MudSelect T="string"
                    Label="Test House (Email)"
                    @bind-Value="selectedTestHouse"
                    Immediate="true">
@@ -28,7 +28,18 @@
             {
                 <MudSelectItem T="string" Value="@testHouse.TestHouseName">@($"{testHouse.TestHouseName} ({testHouse.Email})")</MudSelectItem>
             }
-        </MudSelect>
+        </MudSelect> *@
+
+        <MudAutocomplete T="TestHouse"
+                         ValueChanged="TestHouseChanged"
+                         Value="selectedTestHouse"
+                         SearchFunc="TestHouseSearchFunc"
+                         Margin="Margin.None"
+                         Variant="Variant.Filled"
+                         Immediate="true"
+                         ToStringFunc="@(x => x?.TestHouseName ?? string.Empty)"
+                         Dense="true"
+                         Label="Test House" />
 
         <MudNumericField T="decimal"
                          Class="mt-2"
@@ -40,15 +51,15 @@
                          ErrorText="@($"Must be positive")" 
                          @bind-Value="quote"/>
 
-        <MudSelect T="string" 
+        @* <MudSelect T="string" 
                     Label="Approver"
                     @bind-Value="approver"
                     Immediate="true">
             @foreach (var user in Users)
             {
-                <MudSelectItem T="string" Value="@($"{user.User.FirstName}.{user.User.LastName}@tuvsud.com")">@($"{user.User.FirstName} {user.User.LastName} ({user.User.FirstName}.{user.User.LastName}@tuvsud.com)")</MudSelectItem>
+                <MudSelectItem T="string" Value="@($"{user.FirstName}.{user.LastName}@tuvsud.com")">@($"{user.FirstName} {user.LastName} ({user.FirstName}.{user.LastName}@tuvsud.com)")</MudSelectItem>
             }
-        </MudSelect>
+        </MudSelect> *@
     </DialogContent>
     <DialogActions>
         <MudButton Color="Color.Success"
@@ -65,8 +76,8 @@
 
     [Parameter] public ScheduleItem MyScheduleItem { get; set; }
     public List<TestHouse> TestHouses { get; set; } = new();
-    public List<UserWithRole> Users { get; set; } = new();
-    private string selectedTestHouse;
+    public List<User> Users { get; set; } = new();
+    private TestHouse selectedTestHouse;
     private string senderEmail;
     private decimal quote = 0;
     private string approver;
@@ -81,9 +92,25 @@
         senderEmail = $"{user.FirstName}.{user.LastName}@tuvsud.com";
 
         TestHouses = await testHouseRepo.GetAllTestHouses();
-        TestHouses = TestHouses
-            .Where(x => !string.IsNullOrWhiteSpace(x.Email))
-            .ToList();
+    }
+
+    private async Task TestHouseChanged(TestHouse testHouse)
+    {
+        selectedTestHouse = testHouse;
+    }
+
+    private async Task<IEnumerable<TestHouse>> TestHouseSearchFunc(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return TestHouses;
+
+        var startWith = TestHouses
+            .Where(x => x.TestHouseName.StartsWith(value, StringComparison.InvariantCultureIgnoreCase));
+
+        var contains = TestHouses
+            .Where(x => x.TestHouseName.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+
+        return startWith.Concat(contains).DistinctBy(x => x.TestHouseId);
     }
 
     public async Task Send()
@@ -101,7 +128,7 @@
             DateSent = DateTime.Now,
             DepartmentId = 1,
             Price = quote,
-            TestHouseId = TestHouses.First(x => x.TestHouseName == selectedTestHouse).TestHouseId,
+            TestHouseId = selectedTestHouse.TestHouseId,
             ScheduleItemId = MyScheduleItem.ScheduleItemId
         };
 

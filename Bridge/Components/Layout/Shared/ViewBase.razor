@@ -36,6 +36,13 @@
         return currentUser;
     }
 
+    public async Task<int> GetUserId()
+    {
+        var user = await GetUser();
+
+        return user is null ? 0 : user.UserId;
+    }
+
     public async Task ShowDialog(string title, string text)
     {
         var parameters = new DialogParameters<MultilineDialog> { { x => x.Content, text } };

@@ -149,6 +149,8 @@ else
     public bool IsSubcontractRow { get; set; } = false;
     [Parameter]
     public int AdditionalDays { get; set; }
+    [Parameter]
+    public bool IsShortened { get; set; } = false;
 
     private DateTime? correctedSelectedDate => ViewModel.SelectedDate?.AddDays(AdditionalDays).Date;
     private bool isPreview => PreviewStartHour != null;
@@ -169,17 +171,19 @@ else
     private CancellationTokenSource cancellationTokenTooltip;
     private bool shouldHideText => (!ViewModel.IsDayMode && WorkIsVerySmall()) && string.IsNullOrWhiteSpace(MyScheduleItem.CustomName);
     private float width = 0;
+    private float shortenedWidth = 0;
     private float maxHours = 0;
 
     protected override async Task OnInitializedAsync()
     {
         ViewModel.InvokeStateHasChanged += StateHasChanged;
 
-        maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays);
+        maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays, 1.5f);
         float userMaxHours = ViewModel.GetDayWorkPattern(EmployeeId, AdditionalDays)?.WorkHours ?? maxHours;
 
         float left = 0;
         width = (Math.Min(MyScheduleItem.EstimatedDuration, userMaxHours) * 100) / (maxHours);
+        shortenedWidth = (1 * 100) / (maxHours);
 
         int margin = 0;
 
@@ -230,6 +234,8 @@ else
         {
             width = 50 / 8f;
         }
+        else if (IsShortened)
+            width = shortenedWidth;
     }
 
     protected override bool ShouldRender()
@@ -252,11 +258,12 @@ else
 
     public string GetPositioning()
     {
-        maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays);
+        maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays, 1.5f);
         float userMaxHours = ViewModel.GetDayWorkPattern(EmployeeId, AdditionalDays)?.WorkHours ?? maxHours;
 
         float left = 0;
         width = (Math.Min(MyScheduleItem.EstimatedDuration, userMaxHours) * 100) / (maxHours);
+        shortenedWidth = (0.7f * 100) / (maxHours);
 
         int margin = 0;
 
@@ -310,8 +317,11 @@ else
             width = 50 / 8f;
             return $"min-width: calc({0.8 * width}vw - {margin}px);";
         }
+        else if (IsShortened)
+            width = shortenedWidth;
 
-        return $"min-width: calc({0.8 * width}vw - {margin}px);";
+
+        return $"min-width: calc({width}vw - {margin}px);";
     }
 
     public string GetStyles()
@@ -431,7 +441,8 @@ else
         ViewModel.DragPayload = scheduleItem;
         ViewModel.PayloadSourceEmployeeId = EmployeeId;
         ViewModel.IsDragging = true;
-        ViewModel.IsNewScheduleItem = false;
+
+        ViewModel.IsNewScheduleItem = IsShortened;
 
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
@@ -557,6 +568,11 @@ else
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
 
+            if (ViewModel.IsNewScheduleItem && ViewModel.RemoveFromWorkload != null)
+            {
+                ViewModel.TENumberToRemove = payload.TENumber ?? 0;
+                await InvokeAsync(ViewModel.RemoveFromWorkload);
+            }
         }
     }
 
@@ -685,7 +701,14 @@ else
         int titleLength = GetTitleLength(isCustomName);
         if (title.Length > titleLength)
         {
-            title = title.Substring(0, titleLength - 1) + ".";
+            if (titleLength <= 0)
+            {
+                title = "HUH!!!";
+            }
+            else
+            {
+                title = title.Substring(0, titleLength - 1) + ".";
+            }
         }
 
         return title;

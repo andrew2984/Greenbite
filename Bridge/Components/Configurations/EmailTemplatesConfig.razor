@@ -79,8 +79,8 @@
                                                       @bind-Value="subject"
                                                       Variant="Variant.Filled"
                                                       Margin="Margin.Dense"
-                                                      ShrinkLabel="true"
                                                       Immediate="true"
+                                                      ShrinkLabel="true"
                                                       Class="shrink-field" />
 
                                     </MudItem>
@@ -90,14 +90,16 @@
                                     </MudItem>
                                     <MudItem xs="7"
                                              Class="grid-item-config">
-                                        <MudTextField T="string"
-                                                      @bind-Value="type"
-                                                      Variant="Variant.Filled"
-                                                      Margin="Margin.Dense"
-                                                      ShrinkLabel="true"
-                                                      Immediate="true"
-                                                      Class="shrink-field" />
-
+                                        <MudAutocomplete T="string"
+                                                         ValueChanged="TypeChanged"
+                                                         Value="type"
+                                                         Variant="Variant.Filled"
+                                                         Dense="true"
+                                                         MaxItems="10"
+                                                         Margin="Margin.Dense"
+                                                         Class="shrink-field"
+                                                         ShrinkLabel="true"
+                                                         SearchFunc="TypeSearchFunc" />
                                     </MudItem>
                                     <MudItem xs="5" Style="align-content:center"
                                              Class="grid-item-config">
@@ -179,7 +181,7 @@
                                         <div>
                                             <MudPaper Class="keyword-list">
                                                 <MudStack>
-                                                    @foreach (var keyword in ViewModel.GetKeywords())
+                                                    @foreach (var keyword in ViewModel.GetKeywords(type))
                                                     {
                                                         <MudButton OnClick="@(() => KeywordClicked(keyword))"
                                                                    FullWidth="true">
@@ -392,5 +394,25 @@
         };
 
         return templateModel;
+    }
+
+    private async Task TypeChanged(string value)
+    {
+        if (type != value)
+        {
+            type = value;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<IEnumerable<string>> TypeSearchFunc(string value, CancellationToken cancellationToken)
+    {
+        var emailTypes = ViewModel.GetEmailTypes();
+
+        if (string.IsNullOrWhiteSpace(value))
+            return emailTypes;
+
+        return emailTypes
+            .Where(x => x.ToString().Contains(value, StringComparison.InvariantCultureIgnoreCase));
     }
 }

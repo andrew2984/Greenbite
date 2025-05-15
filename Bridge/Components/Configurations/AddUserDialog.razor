@@ -66,6 +66,27 @@
                                     Class="grid-item-config">
                             <MudText Class="label-text">Role</MudText>
                         </MudItem>
+                        <MudItem xs="7"
+                                 Class="grid-item-config">
+                            <MudSelect T="Privilege"
+                                       @bind-SelectedValues="selectedPrivileges"
+                                       @bind-Value="selectedPrivilege"
+                                       ToStringFunc="@(x => x?.PrivilegeName ?? string.Empty)"
+                                       MultiSelection="true"
+                                       Variant="Variant.Filled"
+                                       Margin="Margin.Dense"
+                                       ShrinkLabel="true"
+                                       Immediate="true">
+                                @foreach (var privilege in PrivilegesList)
+                                {
+                                    <MudSelectItem Value="privilege">@privilege.PrivilegeName</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="5" Style="align-content:center"
+                                 Class="grid-item-config">
+                            <MudText Class="label-text">Privileges</MudText>
+                        </MudItem>
                     </MudGrid>
                     <MudGrid Class="mt-2">
                         <MudItem xs="1" />
@@ -98,22 +119,31 @@
 @code {
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
 
+    public List<Privilege> PrivilegesList { get; set; }
+
     private string username;
     private string userFirstName;
     private string userLastName;
     private string userFullName;
     private int? userRole;
+    private IEnumerable<Privilege> selectedPrivileges;
+    private Privilege selectedPrivilege;
 
 
     private async Task ConfirmClicked()
     {
+        var newPrivileges = selectedPrivileges
+            .Select(x => new Privilege() { PrivilegeId = x.PrivilegeId })
+            .ToList();
+
         User user;
         user = new()
         {
             Username = username,
             FirstName = userFirstName,
             LastName = userLastName,
-            RoleId = userRole ?? 0
+            RoleId = userRole ?? 0,
+            Privileges = newPrivileges
         };
 
         MudDialog.Close(user);

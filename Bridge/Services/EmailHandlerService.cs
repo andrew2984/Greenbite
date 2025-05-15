@@ -5,6 +5,7 @@ using MimeKit.Utils;
 using Microsoft.JSInterop;
 using HtmlAgilityPack;
 using Bridge.Models;
+using System.Web;
 
 namespace Bridge.Services
 {
@@ -41,12 +42,16 @@ namespace Bridge.Services
 
         private string GenerateFields(StringBuilder email)
         {
-            var subDict = _propService.GetObjectFieldsDict(_emailInfo.FieldSubstitutionContext);
-
-            foreach (var pair in subDict)
+            foreach (var sub in _emailInfo.FieldSubstitutionContext)
             {
-                email = email.Replace(pair.Key, pair.Value);
+                var subDict = _propService.GetObjectPropsDict(sub);
+
+                foreach (var pair in subDict)
+                {
+                    email = email.Replace(HttpUtility.HtmlEncode(pair.Key), HttpUtility.HtmlEncode(pair.Value));
+                }
             }
+
 
             return email.ToString();
         }

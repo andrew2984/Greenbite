@@ -170,12 +170,20 @@
 
     public async Task HandleSubcontractDrop()
     {
-        if (ViewModel.DragPayload != null)
+        var payload = ViewModel.DragPayload;
+
+        if (payload != null)
         {
-            await ViewModel.SetIsSubcontract(ViewModel.DragPayload.ScheduleItemId, true);
+            await ViewModel.SetIsSubcontract(payload.ScheduleItemId, true);
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            if (ViewModel.IsNewScheduleItem && ViewModel.RemoveFromWorkload != null)
+            {
+                ViewModel.TENumberToRemove = payload.TENumber ?? 0;
+                await InvokeAsync(ViewModel.RemoveFromWorkload);
+            }
         }
     }
 

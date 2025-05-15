@@ -6,5 +6,7 @@ namespace Bridge.Repositories.Contracts
     {
         public Task CreateWorkPattern(WorkPattern workPattern);
         public Task<List<WorkPattern>> GetAllWorkPatterns();
+        public Task DeleteOvertimeOnUserDate(int userId, DateTime date);
+        public Task DeleteOvertimeOnUserAfterDate(int userId, DateTime date);
     }
 }

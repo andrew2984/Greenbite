@@ -12,7 +12,7 @@
     <MudGrid>
         <MudItem xs="8">
             <MudStack>
-                <MudDataGrid T="UserWithRole"
+                <MudDataGrid T="User"
                              Items="Users"
                              Dense="true"
                              RowClick="RowClicked"
@@ -25,7 +25,7 @@
                              Filterable="true"
                              SortMode="SortMode.None">
                     <Columns>
-                        <PropertyColumn Property="x => x.User.Username"
+                        <PropertyColumn Property="x => x.Username"
                                         Title="Username" />
                     </Columns>
                 </MudDataGrid>
@@ -57,7 +57,7 @@
                                                   Immediate="true">
                                         @foreach(var user in Users)
                                         {
-                                            <MudSelectItem Value="@user.User.Username">@user.User.Username</MudSelectItem>
+                                            <MudSelectItem Value="@user.Username">@user.Username</MudSelectItem>
                                         }
                                     </MudSelect>
                                 </MudItem>
@@ -98,9 +98,9 @@
 
 @code {
     [Parameter]
-    public List<UserWithRole> Users { get; set; }
+    public List<User> Users { get; set; }
 
-    private UserWithRole selectedUser;
+    private User selectedUser;
     private string username;
     private string userFirstName;
     private string userLastName;
@@ -109,31 +109,27 @@
 
     private bool HasBeenEdited()
     {
-        return selectedUser.User.Username != username ||
-            selectedUser.User.FirstName != userFirstName ||
-            selectedUser.User.LastName != userLastName ||
-            selectedUser.Role.RoleId != userRole;
+        return selectedUser.Username != username;
     }
 
     protected override async Task OnInitializedAsync()
     {
-        Users = await ViewModel.GetAllUsersWithRoles();
+        await UpdateUsers();
     }
 
-    private void RowClicked(DataGridRowClickEventArgs<UserWithRole> e)
+    private void RowClicked(DataGridRowClickEventArgs<User> e)
     {
         selectedUser = e.Item;
 
-        username = selectedUser.User.Username;
-        userFirstName = selectedUser.User.FirstName;
-        userLastName = selectedUser.User.LastName;
-        userRole = selectedUser.Role.RoleId;
+        username = selectedUser.Username;
+        userFirstName = selectedUser.FirstName;
+        userLastName = selectedUser.LastName;
     }
 
-    private string GetRowClassFunc(UserWithRole user, int index)
+    private string GetRowClassFunc(User user, int index)
     {
         if (selectedUser != null &&
-            user.User.UserId == selectedUser.User.UserId)
+            user.UserId == selectedUser.UserId)
             return "row-selected";
 
         return string.Empty;
@@ -143,7 +139,7 @@
     {
         User updatedUser = new()
             {
-                UserId = selectedUser.User.UserId,
+                UserId = selectedUser.UserId,
                 Username = username,
                 FirstName = userFirstName,
                 LastName = userLastName,
@@ -157,10 +153,10 @@
 
     private async Task DeleteClicked()
     {
-        bool shouldDelete = await ShowDeleteConfirmation(selectedUser.User.Username);
+        bool shouldDelete = await ShowDeleteConfirmation(selectedUser.Username);
         if (shouldDelete)
         {
-            await ViewModel.DeleteUser(selectedUser.User.UserId);
+            await ViewModel.DeleteUser(selectedUser.UserId);
             await UpdateUsers();
             ShowSnackbarSuccess();
         }
@@ -185,5 +181,24 @@
     {
         Users = await ViewModel.GetAllUsersWithRoles();
         StateHasChanged();
+    }
+
+    private async Task SelectedUserChanged(User user)
+    {
+        selectedUser = user;
+    }
+
+    private IEnumerable<User> UserSearchFunc(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Users;
+
+        var startWith = Users
+            .Where(x => x.FullName.StartsWith(value, StringComparison.InvariantCultureIgnoreCase));
+
+        var contains = Users
+            .Where(x => x.FullName.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+
+        return startWith.Concat(contains).DistinctBy(x => x.UserId);
     }
 }

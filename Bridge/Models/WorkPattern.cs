@@ -12,6 +12,7 @@
         public float SundayHours { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime? EndDate { get; set; }
+        public bool IsOvertime { get; set; } = false;
         public int UserId { get; set; }
         public string FirstName { get; set; }
         public string LastName { get; set; }

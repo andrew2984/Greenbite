@@ -6,3 +6,7 @@
     padding: calc(0.2vh + 1px) !important;
     line-height: calc(2px + 1.5vh) !important;
 }
+
+.no-padding {
+    padding: 0px !important;
+}

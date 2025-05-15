@@ -45,6 +45,7 @@ public static class ServiceExtensions
             .AddTransient(sp => connection.AsParallel<IEquipmentCategoryData>())
             .AddTransient(sp => connection.AsParallel<IManufacturerData>())
             .AddTransient(sp => connection.AsParallel<IWorkPatternData>())
+            .AddTransient(sp => connection.AsParallel<IPrivilegeData>())
             .AddTransient(sp => connection.AsParallel<ICustomScheduleCellData>());
     }
 }

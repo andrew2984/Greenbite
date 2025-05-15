@@ -28,9 +28,45 @@ namespace Bridge.ViewModels.Configurations
             this.schedulerCalculationService = schedulerCalculationService;
         }
 
-        public async Task<ConflictState> CheckConflictState(DateTime date, WorkPattern newWorkPattern, int userId)
+        public async Task<List<UserDailyWorkHours>> CheckOverwriteOvertime(WorkPattern newWorkPattern)
+        {
+            List<UserDailyWorkHours> overwrittenHours = new();
+
+            var daysLimit = 100;
+            var date = newWorkPattern.StartDate;
+            var userId = newWorkPattern.UserId;
+
+            var workPatterns = await GetWorkPatterns();
+            var relevantWorkPatterns = workPatterns
+                .Where(x => x.UserId == userId)
+                .ToList();
+            var newRelevantWorkPatterns = relevantWorkPatterns
+                .Append(newWorkPattern)
+                .ToList();
+
+            var relevantWorkHours = GetDayWorkPatternDict(relevantWorkPatterns, Users, date, daysLimit)[userId];
+            var newRelevantWorkHours = GetDayWorkPatternDict(newRelevantWorkPatterns, Users, date, daysLimit)[userId];
+
+            for (int i = 0; i < relevantWorkHours.Count; i++)
+            {
+                var oldHours = relevantWorkHours[i];
+                var newHours = newRelevantWorkHours[i];
+
+                if (oldHours.HasOvertime &&
+                    oldHours.WorkHours > newHours.WorkHours)
+                {
+                    overwrittenHours.Add(oldHours);
+                }
+            }
+
+            return overwrittenHours;
+        }
+
+        public async Task<ConflictState> CheckConflictState(WorkPattern newWorkPattern)
         {
             var daysLimit = 100;
+            var date = newWorkPattern.StartDate;
+            var userId = newWorkPattern.UserId;
 
             Dictionary<int, List<List<ScheduleItem>>> employeeSchedulesByDay = new();
 
@@ -115,7 +151,7 @@ namespace Bridge.ViewModels.Configurations
 
                 if (shuffledItems.Count > 1)
                     return new ConflictState(SchedulerConflictEnum.HasConflict, shuffledItems, conflicts);
-                else if (shuffledItems.Any() && shuffledItems.First().ExpectedEndDate.Date > shuffledItems.First().StartDate.Date)
+                else if (shuffledItems.Any() && shuffledItems.First().ExpectedEndDate.Date > startDate.Date)
                     return new ConflictState(SchedulerConflictEnum.ExceedsAndShowConfirmation, shuffledItems, conflicts);
                 else
                     return new ConflictState(SchedulerConflictEnum.NoIssue);
@@ -156,5 +192,11 @@ namespace Bridge.ViewModels.Configurations
         {
             await schedulerRepo.UpdateScheduleItemsShuffled(shuffleResults);
         }
+
+        public async Task RemoveOvertimeOnUserAfterDate(int userId, DateTime date)
+        {
+            await workRepo.DeleteOvertimeOnUserAfterDate(userId, date);
+        }
+
     }
 }

@@ -269,8 +269,8 @@
     private async Task SubmitSubcontractQuoteClicked()
     {
         DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
-        var parameters = new DialogParameters<ApproverSelectorDialog> { { x => x.MyScheduleItem, scheduleItem } };
-        var dialog = await DialogService.ShowAsync<ApproverSelectorDialog>(string.Empty, parameters, format);
+        var parameters = new DialogParameters<QuoteSubmissionDialog> { { x => x.MyScheduleItem, scheduleItem } };
+        var dialog = await DialogService.ShowAsync<QuoteSubmissionDialog>(string.Empty, parameters, format);
         var result = await dialog.Result;
     }
 

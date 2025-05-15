@@ -14,17 +14,16 @@
 
 <div style="margin-left: 14px">
     <MudStack Style="width: calc(20vw + 100px)">
-        <MudSelect T="User"
-                   ValueChanged="SelectedUserChanged" Margin="Margin.None"
+        <MudAutocomplete
+                   T="User"
+                   ValueChanged="SelectedUserChanged"
+                   SearchFunc="UserSearchFunc"
+                   Margin="Margin.None"
                    Variant="Variant.Filled"
                    Immediate="true"
+                   ToStringFunc="@(x => x != null ? $"{x.FirstName} {x.LastName}" : string.Empty)"
                    Dense="true"
-                   Label="Engineer">
-            @foreach (var user in ViewModel.Users)
-            {
-                <MudSelectItem T="User" Value="@user">@($"{user.FirstName} {user.LastName}")</MudSelectItem>
-            }
-        </MudSelect>
+                   Label="Engineer"/>
         
 
         <MudStack Row="true">
@@ -119,7 +118,8 @@
 
         <MudButton Variant="Variant.Filled"
                    Color="Color.Success"
-                   OnClick="SaveClicked">
+                   OnClick="SaveClicked"
+                   Disabled="@(!saveEnabled)">
             <MudText>Save</MudText>
         </MudButton>
     </MudStack>
@@ -131,6 +131,7 @@
     private DateTime currentDay = DateTime.Now;
     private DateTime startDate = DateTime.Now;
     private DateTime? endDate;
+
     private float mondayHours = 7.5f;
     private float tuesdayHours = 7.5f;
     private float wednesdayHours = 7.5f;
@@ -139,13 +140,34 @@
     private float saturdayHours = 0;
     private float sundayHours = 0;
 
+    private User prevSelectedUser;
+    private DateTime prevStartDate;
+    private DateTime? prevEndDate;
+    private float prevMondayHours = 7.5f;
+    private float prevTuesdayHours = 7.5f;
+    private float prevWednesdayHours = 7.5f;
+    private float prevThursdayHours = 7.5f;
+    private float prevFridayHours = 7.5f;
+    private float prevSaturdayHours = 0;
+    private float prevSundayHours = 0;
+
+    private bool saveEnabled =>
+        selectedUser is not null &&
+        (mondayHours != prevMondayHours ||
+        tuesdayHours != prevTuesdayHours ||
+        wednesdayHours != prevWednesdayHours ||
+        thursdayHours != prevThursdayHours ||
+        fridayHours != prevFridayHours ||
+        saturdayHours != prevSaturdayHours ||
+        sundayHours != prevSundayHours ||
+        prevStartDate != startDate ||
+        prevEndDate != endDate ||
+        selectedUser.UserId != prevSelectedUser?.UserId);
+
     protected override async Task OnInitializedAsync()
     {
         ViewModel.WorkPatterns = await ViewModel.GetWorkPatterns();
         ViewModel.Users = await ViewModel.GetUsers();
-
-        if (ViewModel.Users.Any())
-            selectedUser = ViewModel.Users.First();
     }
 
     private async Task StartDateChanged(DateTime? dateTimeNullable)
@@ -167,6 +189,20 @@
         SetNearestWorkPattern(selectedUser, startDate);
     }
 
+    private async Task<IEnumerable<User>> UserSearchFunc(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return ViewModel.Users;
+
+        var startWith = ViewModel.Users
+            .Where(x => x.FullName.StartsWith(value, StringComparison.InvariantCultureIgnoreCase));
+
+        var contains = ViewModel.Users
+            .Where(x => x.FullName.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+
+        return startWith.Concat(contains).DistinctBy(x => x.UserId);
+    }
+
     private async Task SaveClicked()
     {
         var newWorkPattern = new WorkPattern()
@@ -183,8 +219,25 @@
             EndDate = endDate
         };
 
+        // Check if this work pattern would overwrite any overtime
+        var overwrittenHours = await ViewModel.CheckOverwriteOvertime(newWorkPattern);
+        if (overwrittenHours.Any())
+        {
+            var firstThree = overwrittenHours.Take(3);
+
+            string message = $"This would overwrite {overwrittenHours.Count} {(overwrittenHours.Count > 1 ? "instances" : "instance")} of overtime.";
+            foreach (var overwrite in firstThree)
+            {
+                message += $"\n{overwrite.Date.ToString("dd/MM/yy")} - {overwrite.DayOfWeek}";
+            }
+            bool shouldContinue = await ShowConfirmation(message);
+
+            if (!shouldContinue)
+                return;
+        }
+
         // Check that this work pattern doesn't cause any serious conflicts
-        var conflictState = await ViewModel.CheckConflictState(startDate, newWorkPattern, selectedUser.UserId);
+        var conflictState = await ViewModel.CheckConflictState(newWorkPattern);
         bool shouldAdd = false;
         switch (conflictState.Result)
         {
@@ -218,10 +271,27 @@
         if (shouldAdd)
         {
             await ViewModel.CreateWorkPattern(newWorkPattern);
-            if (conflictState.ShuffledItems.Any())
+            if (conflictState.ShuffledItems != null && conflictState.ShuffledItems.Any())
             {
                 await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
             }
+            if (overwrittenHours.Any())
+            {
+                await ViewModel.RemoveOvertimeOnUserAfterDate(newWorkPattern.UserId, startDate.Date);
+            }
+
+            prevMondayHours = mondayHours;
+            prevTuesdayHours = tuesdayHours;
+            prevWednesdayHours = wednesdayHours;
+            prevThursdayHours = thursdayHours;
+            prevFridayHours = fridayHours;
+            prevSaturdayHours = saturdayHours;
+            prevSundayHours = sundayHours;
+            prevStartDate = startDate;
+            prevEndDate = endDate;
+            prevSelectedUser = selectedUser;
+
+            ShowSnackbarSuccess();
         }
     }
 

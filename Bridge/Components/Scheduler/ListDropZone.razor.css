@@ -1,4 +1,104 @@
-﻿::deep .drop-zone-title {
+﻿.day-end-line {
+    border-left: 2px dashed rgb(212,212,212);
+    height: 25vh;
+    float: right;
+}
+
+.parent-not-day-drop-zone {
+    width: var(--customWidth) !important;
+    display: flex;
+    justify-content: center;
+    margin-right: 2px;
+}
+
+.overdue-popover:after, .overdue-popover:before {
+    right: 100%;
+    top: 50%;
+    border: solid transparent;
+    content: "";
+    height: 0;
+    width: 0;
+    position: absolute;
+    pointer-events: none;
+}
+
+.overdue-popover:before {
+    border-color: rgba(0, 0, 0, 0);
+    border-right-color: rgba(40, 40, 40, 0.4);
+    border-width: calc(4vw - 12px);
+    margin-top: calc(-4vw + 13px);
+}
+
+.overdue-popover:after {
+    border-color: rgba(0, 0, 0, 0);
+    border-right-color: white;
+    border-width: calc(4vw - 14px);
+    margin-top: calc(-4vw + 14px);
+}
+
+.parent-not-day-drop-zone-overdue {
+    width: 9vw !important;
+    display: flex;
+    justify-content: center;
+    margin-right: 2px;
+}
+
+.flex-container {
+    display: flex;
+    flex-wrap: nowrap;
+}
+
+::deep .flex-container {
+    display: flex;
+    flex-wrap: nowrap;
+}
+
+::deep .overdue-badge {
+    top: 40%;
+}
+
+::deep .overdue-badge .mud-badge {
+    background-color: white;
+    color: darkred;
+    top: 40%
+}
+
+.not-day-drop-zone {
+    flex-wrap: wrap;
+    height: max-content;
+    justify-content: center;
+}
+
+.overdue-popover {
+    overflow: auto;
+    height: 30vh;
+    width: 80vw;
+    margin: 8px;
+}
+
+::deep .timeline-text {
+    font-weight: bold;
+    text-align: center;
+    margin-right: 2px;
+    line-height: 2em;
+}
+
+::deep .mud-grid-no-padding {
+    padding: 0px !important;
+}
+
+::deep .drop-zone-grid-item {
+    padding: 0px !important;
+    overflow: auto;
+    height: 30vh;
+}
+
+::deep .overdue-grid-item {
+    padding: 0px !important;
+    text-align: center;
+}
+
+::deep .drop-zone-title {
     font-weight: bold;
     margin-left: 2px;
     opacity: 0.8;

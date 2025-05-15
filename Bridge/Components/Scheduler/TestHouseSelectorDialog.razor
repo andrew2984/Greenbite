@@ -5,7 +5,11 @@
 @using Bridge.Models
 @using Bridge.Models.Scheduler
 @using Bridge.Repositories.Contracts
+@rendermode InteractiveServer
 @inject ITestHouseRepository testHouseRepo
+@inject IEmailTemplateRepository emailRepo
+@inject IJSRuntime JsRuntime
+@inject EmailHandlerService emailHandlerService
 @inherits ViewBase
 
 <MudDialog>
@@ -28,6 +32,18 @@
                 <MudSelectItem T="string" Value="@testHouse.TestHouseName">@($"{testHouse.TestHouseName} ({testHouse.Email})")</MudSelectItem>
             }
         </MudSelect>
+
+        <MudSelect T="EmailTemplateModel"
+                   Label="Email Template"
+                   ValueChanged="EmailTemplateChanged"
+                   Value="selectedEmailTemplate"
+                   ToStringFunc="x => x?.TemplateName ?? string.Empty"
+                   Immediate="true">
+            @foreach (var template in emailTemplates)
+            {
+                <MudSelectItem T="EmailTemplateModel" Value="template">@template.TemplateName</MudSelectItem>
+            }
+        </MudSelect>
     </DialogContent>
     <DialogActions>
         <MudButton Color="Color.Success"
@@ -45,6 +61,8 @@
     [Parameter] public ScheduleItem MyScheduleItem { get; set; }
 
     public List<TestHouse> TestHouses { get; set; } = new();
+    public List<EmailTemplateModel> emailTemplates = new();
+    public EmailTemplateModel selectedEmailTemplate;
     private IEnumerable<string> selectedTestHouses;
     private string selectedTestHouse;
     private string senderEmail;
@@ -57,9 +75,11 @@
             .ToList();
         var user = await GetUser();
         senderEmail = $"{user.FirstName}.{user.LastName}@tuvsud.com";
+        emailTemplates = await emailRepo.GetEmailTemplates();
+        selectedEmailTemplate = emailTemplates.FirstOrDefault(x => x.EmailTemplateModelId == 1004) ?? new EmailTemplateModel();
     }
 
-    public void Send()
+    public async Task Send()
     {
         List<string> recipients = TestHouses
         .Where(x => selectedTestHouses
@@ -68,9 +88,30 @@
 
         if (selectedTestHouses.Count() > 0)
         {
-            //emailService.SendEmail("Request for Quote", "Template", senderEmail, recipients, false);
+            var emailInfo = await GenerateEmail(selectedEmailTemplate, recipients, JsRuntime);
+            if (emailInfo.Error != null)
+            {
+                await ShowDialog("ERROR", emailInfo.Error);
+                return;
+            }
         }
         MudDialog.Close();
+    }
+
+    public async Task EmailTemplateChanged(EmailTemplateModel value)
+    {
+        selectedEmailTemplate = value;
+    }
+
+    public async Task<EmailInfo> GenerateEmail(EmailTemplateModel template, List<string> recipients, IJSRuntime Js)
+    {
+        var emailInfo = new EmailInfo()
+            {
+                EmailTemplateModel = template,
+                FieldSubstitutionContext = new List<object> () { TestHouses.First(x => x.TestHouseName == selectedTestHouse), MyScheduleItem.TestEquipment },
+                Recipients = recipients
+            };
+        return await emailHandlerService.GenerateEmail(emailInfo, Js);
     }
 
     public void Cancel()

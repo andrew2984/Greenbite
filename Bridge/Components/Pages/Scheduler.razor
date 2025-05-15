@@ -30,6 +30,10 @@
                  Scheduler
         </MudText>
         <MudButtonGroup Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">
+            @if (ViewModel.IsDayMode)
+            {
+                <MudButton Size="Size.Small" OnClick="@(() => DropZoneModeChanged(DropZoneMode.VisualPills))"><MudText Class="default-text-size">@DropZoneMode.VisualPills</MudText></MudButton>
+            }
             <MudButton Size="Size.Small" OnClick="@(() => DropZoneModeChanged(DropZoneMode.CompactPills))"><MudText Class="default-text-size">@DropZoneMode.CompactPills</MudText></MudButton>
             <MudButton Size="Size.Small" OnClick="@(() => DropZoneModeChanged(DropZoneMode.ListView))"><MudText Class="default-text-size">@DropZoneMode.ListView</MudText></MudButton>
         </MudButtonGroup>
@@ -171,7 +175,10 @@
 
     <MudPaper Style="position:relative">
         <div class="list-drop-div">
-            <ListDropZone ScheduleItems="ViewModel.DropZoneScheduleItems"/>
+            <ListDropZone ScheduleItems="ViewModel.DropZoneScheduleItems"
+                          SelectedMode="@ViewModel.SelectedMode" 
+                          SelectedDropZoneMode="@ViewModel.SelectedDropZoneMode"
+                          Days="ViewModel.CurrentViewModeDays"/>
         </div>
 
         @if (ViewModel.IsDragging)
@@ -211,21 +218,21 @@
     private int calDays = 30;
     private bool showOutOfCal = false;
     private string modeString = "Show All";
+    private bool shouldAutoCalFilter = true;
 
     protected override async Task OnInitializedAsync()
     {
         ViewModel.InvokeStateHasChanged += StateHasChanged;
         await ViewModel.PopulateSchedules();
-        await ViewModel.SetSchedulerCellDisplayMode((await GetUser()).UserId);
+        await ViewModel.SetSchedulerCellDisplayMode(await GetUserId());
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!isSyncScrollsSet && !ViewModel.IsDayMode)
         {
-            isSyncScrollsSet = await JsRuntime.InvokeAsync<bool>("SyncScrolls", "sync-scroll-namecol", "sync-scroll-grid", "sync-scroll-timeline");
+            isSyncScrollsSet = await JsRuntime.InvokeAsync<bool>("SyncScrolls", "sync-scroll-namecol", "sync-scroll-grid", "sync-scroll-timeline", "sync-scroll-drop-zone");
         }
-
     }
 
     public async ValueTask DisposeAsync()
@@ -239,10 +246,32 @@
         if (ViewModel.SelectedDate != dateTime)
         {
             ViewModel.SelectedDate = dateTime;
+
             await ViewModel.PopulateSchedules();
+
+            SetAutoCalFilter(ViewModel.SelectedMode, ViewModel.SelectedDate);
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    public void SetAutoCalFilter(string mode, DateTime? dateTime)
+    {
+        switch (mode)
+        {
+            case "Day":
+                calDays = 1;
+                SubmitOutOfCalFilter();
+                break;
+            case "Week":
+                calDays = 7;
+                SubmitOutOfCalFilter();
+                break;
+            case "Month":
+                WorkloadViewModel.SelectedDate = dateTime;
+                SubmitMonthFilter();
+                break;
         }
     }
 
@@ -315,6 +344,8 @@
             await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
             isSyncScrollsSet = false;
 
+            SetAutoCalFilter(mode, ViewModel.SelectedDate);
+
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
         }
@@ -340,7 +371,19 @@
 
     public async Task DropZoneModeChanged(string mode)
     {
+        if (!ViewModel.IsDayMode && mode == DropZoneMode.VisualPills)
+            mode = DropZoneMode.CompactPills;
+
         ViewModel.SelectedDropZoneMode = mode;
+
+        await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
+        isSyncScrollsSet = false;
+
+        if (shouldAutoCalFilter && ViewModel.SelectedDropZoneMode == DropZoneMode.ListView)
+        {
+            SetAutoCalFilter(ViewModel.SelectedMode, ViewModel.SelectedDate);
+            shouldAutoCalFilter = false;
+        }
 
         if (ViewModel.InvokeStateHasChanged != null)
             ViewModel.InvokeStateHasChanged();
@@ -375,7 +418,7 @@
     private void SubmitOutOfCalFilter()
     {
         WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
-            .Where(x => x.CalibrationDueDate >= DateTime.Now && x.CalibrationDueDate <= DateTime.Now.AddDays(calDays))
+            .Where(x => (x.CalibrationDueDate?.Date ?? DateTime.MaxValue) >= DateTime.Now && x.CalibrationDueDate <= DateTime.Now.AddDays(calDays))
             .ToList();
 
         StateHasChanged();

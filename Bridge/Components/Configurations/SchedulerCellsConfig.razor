@@ -200,7 +200,7 @@
     {
         ScheduleCells = await ViewModel.GetCustomScheduleCells();
 
-        var selectedMode = await ViewModel.GetSchedulerUserCellMode((await GetUser()).UserId);
+        var selectedMode = await ViewModel.GetSchedulerUserCellMode(await GetUserId());
         if (selectedMode != null)
         {
             ViewModel.SelectedSchedulerCellDisplayMode = selectedMode.CellDisplayMode;
@@ -316,11 +316,13 @@
     {
         var request = new SchedulerUserCellMode()
         {
-            UserId = (await GetUser()).UserId,
+            UserId = await GetUserId(),
             CellDisplayMode = newSchedulerCellDisplayMode
         };
 
         await ViewModel.UpsertSchedulerUserCellMode(request);
+        ViewModel.SelectedSchedulerCellDisplayMode = newSchedulerCellDisplayMode;
+        enableCellDisplaySave = false;
         ShowSnackbarSuccess();
     }
 }

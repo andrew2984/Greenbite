@@ -420,7 +420,7 @@
                     CMSNumber = cmsNo,
                     LineItems = lineItems,
                     CorrectionFileLines = correctionFileLines,
-                    UserId = (await GetUser()).UserId,
+                    UserId = await GetUserId(),
                     TENumber = (int)teNumber,
                     Description = description,
                     Model = model,

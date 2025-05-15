@@ -11,7 +11,7 @@
 
 .drop-overlay {
     top: 0;
-    z-index: 10;
+    z-index: 2000;
     position: absolute;
     height: 100%;
     width: 100%
@@ -31,6 +31,7 @@
     background: linear-gradient(170deg, transparent, transparent, red);
     display: inline-block;
     overflow: hidden;
+    z-index: 2000;
 }
 
 ::deep .cal-filter-menu {
@@ -53,7 +54,7 @@
     height: 150%;
     width: 150%;
     transform: rotate(-10deg);
-    z-index: 10;
+    z-index: 2000;
 }
 
 ::deep .today-button {

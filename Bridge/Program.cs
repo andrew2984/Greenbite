@@ -53,6 +53,7 @@ builder.Services.AddScoped<PropertyRetrieverService>();
 builder.Services.AddScoped<EmailControllerService>();
 builder.Services.AddScoped<EmailHandlerService>();
 builder.Services.AddScoped<SchedulerCalculationService>();
+builder.Services.AddScoped<PrivilegeHelperService>();
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();
@@ -87,6 +88,7 @@ builder.Services.AddTransient<IEquipmentCategoryRepository, EquipmentCategoryRep
 builder.Services.AddTransient<IManufacturerRepository, ManufacturerRepository>();
 builder.Services.AddTransient<IEmailTemplateRepository, EmailTemplateRepository>();
 builder.Services.AddTransient<IWorkPatternRepository, WorkPatternRepository>();
+builder.Services.AddTransient<IPrivilegeRepository, PrivilegeRepository>();
 
 // Auth
 builder.Services.AddScoped<IAuthorisationService, AuthorisationService>();
