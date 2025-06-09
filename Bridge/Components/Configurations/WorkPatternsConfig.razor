@@ -7,6 +7,7 @@
 @using Bridge.ViewModels.Configurations
 @using MudBlazor.Utilities
 @inject WorkPatternsViewModel ViewModel
+@inject SchedulerViewModel SchedulerViewModel
 @inject BusinessDayHelperService dayHelperService
 @inject TENumberToStringService TENumberService
 @inject IDialogService DialogService
@@ -25,96 +26,99 @@
                    Dense="true"
                    Label="Engineer"/>
         
+        @if (selectedUser != null)
+        {
+            <MudStack Row="true">
+                <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                               DateChanged="StartDateChanged"
+                               Date="startDate"
+                               Margin="Margin.Dense"
+                               Class="view-selector"
+                               IconSize="Size.Small"
+                               Label="Starting From"
+                               MinDate="currentDay"
+                               Variant="Variant.Filled" />
+                <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                               @bind-Date="endDate"
+                               Margin="Margin.Dense"
+                               Class="view-selector"
+                               IconSize="Size.Small"
+                               Label="Ending On"
+                               MinDate="currentDay"
+                               Variant="Variant.Filled" />
+            </MudStack>
 
-        <MudStack Row="true">
-            <MudDatePicker PickerVariant="PickerVariant.Dialog"
-                           DateChanged="StartDateChanged"
-                           Date="startDate"
-                           Margin="Margin.Dense"
-                           Class="view-selector"
-                           IconSize="Size.Small"
-                           Label="Starting From"
-                           MinDate="currentDay"
-                           Variant="Variant.Filled" />
-            <MudDatePicker PickerVariant="PickerVariant.Dialog"
-                           @bind-Date="endDate"
-                           Margin="Margin.Dense"
-                           Class="view-selector"
-                           IconSize="Size.Small"
-                           Label="Ending On"
-                           MinDate="currentDay"
-                           Variant="Variant.Filled" />
-        </MudStack>
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Monday"
+                             @bind-Value="mondayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
 
-        <MudNumericField T="float"
-                         Min="0"
-                         Max="24"
-                         HideSpinButtons="true"
-                         Label="Monday"
-                         @bind-Value="mondayHours"
-                         Immediate="true"
-                         Variant="Variant.Filled"
-                         Margin="Margin.Dense" />
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Tuesday"
+                             @bind-Value="tuesdayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
 
-        <MudNumericField T="float"
-                         Min="0"
-                         Max="24"
-                         HideSpinButtons="true"
-                         Label="Tuesday"
-                         @bind-Value="tuesdayHours"
-                         Immediate="true"
-                         Variant="Variant.Filled"
-                         Margin="Margin.Dense" />
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Wednesday"
+                             @bind-Value="wednesdayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
 
-        <MudNumericField T="float"
-                         Min="0"
-                         Max="24"
-                         HideSpinButtons="true"
-                         Label="Wednesday"
-                         @bind-Value="wednesdayHours"
-                         Immediate="true"
-                         Variant="Variant.Filled"
-                         Margin="Margin.Dense" />
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Thursday"
+                             @bind-Value="thursdayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
 
-        <MudNumericField T="float"
-                         Min="0"
-                         Max="24"
-                         HideSpinButtons="true"
-                         Label="Thursday"
-                         @bind-Value="thursdayHours"
-                         Immediate="true"
-                         Variant="Variant.Filled"
-                         Margin="Margin.Dense" />
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Friday"
+                             @bind-Value="fridayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
 
-        <MudNumericField T="float"
-                         Min="0"
-                         Max="24"
-                         HideSpinButtons="true"
-                         Label="Friday"
-                         @bind-Value="fridayHours"
-                         Immediate="true"
-                         Variant="Variant.Filled"
-                         Margin="Margin.Dense" />
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Saturday"
+                             @bind-Value="saturdayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
 
-        <MudNumericField T="float"
-                         Min="0"
-                         Max="24"
-                         HideSpinButtons="true"
-                         Label="Saturday"
-                         @bind-Value="saturdayHours"
-                         Immediate="true"
-                         Variant="Variant.Filled"
-                         Margin="Margin.Dense" />
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Sunday"
+                             @bind-Value="sundayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
+        }
 
-        <MudNumericField T="float"
-                         Min="0"
-                         Max="24"
-                         HideSpinButtons="true"
-                         Label="Sunday"
-                         @bind-Value="sundayHours"
-                         Immediate="true"
-                         Variant="Variant.Filled"
-                         Margin="Margin.Dense" />
 
         <MudButton Variant="Variant.Filled"
                    Color="Color.Success"
@@ -290,6 +294,8 @@
             prevStartDate = startDate;
             prevEndDate = endDate;
             prevSelectedUser = selectedUser;
+
+            SchedulerViewModel.ShouldInvokeStateHasChangedOnLoad = true;
 
             ShowSnackbarSuccess();
         }

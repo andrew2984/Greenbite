@@ -3,6 +3,7 @@
 @using Bridge.ViewModels
 @implements IAsyncDisposable
 @inject SchedulerViewModel ViewModel
+@inherits ViewBase
 
 <div>
     <MudGrid Class="pr-4 mt-1 mb-1 less-padding-grid">
@@ -66,11 +67,14 @@
                                         {
                                             int index = i;
 
-                                            <div style="flex-grow:1">
-                                                <EmployeeScheduleDropZone ScheduleItems="pair.Value[index]" EmployeeId="pair.Key" AdditionalDays="index" />
-                                            </div>
+                                            if (index < pair.Value.Count)
+                                            {
+                                                <div style="flex-grow:1">
+                                                    <EmployeeScheduleDropZone ScheduleItems="pair.Value[index]" EmployeeId="pair.Key" AdditionalDays="index" />
+                                                </div>
 
-                                            <div class="day-end-line"/>
+                                                <div class="day-end-line"/>
+                                            }
                                         }
                                     </div>
                                 </MudItem>
@@ -164,7 +168,10 @@
             ViewModel.IsDragging = false;
 
             if (ViewModel.InvokeStateHasChanged != null)
+            {
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+                //ShowSnackbarError("Canceled");
+            }
         }
     }
 
@@ -184,6 +191,8 @@
                 ViewModel.TENumberToRemove = payload.TENumber ?? 0;
                 await InvokeAsync(ViewModel.RemoveFromWorkload);
             }
+
+            ShowSnackbarSuccess();
         }
     }
 

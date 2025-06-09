@@ -14,6 +14,7 @@ namespace Bridge.ViewModels
         public int RenderCount = 0;
         public int NoRenderCount = 0;
         public bool IsOverdueView = false;
+        public bool ShouldInvokeStateHasChangedOnLoad = false;
         public List<EmployeeSchedule> EmployeeSchedules { get; set; } = new();
         public List<ScheduleItem> DropZoneScheduleItems { get; set; } = new();
         public List<ScheduleItem> SubcontractScheduleItems { get; set; } = new();
@@ -39,6 +40,7 @@ namespace Bridge.ViewModels
         public BusinessDayHelperService businessDayHelperService { get; set; }
         public TENumberToStringService teNumberService { get; set; }
         public SchedulerCalculationService schedulerCalculationService { get; set; }
+        public AuthorisationService authService { get; set; }
         public DateTime? SelectedDate { get; set; } = DateTime.Today;
         public List<ScheduleItem> RecentConflicts;
         public string SelectedMode { get; set; } = "Day";
@@ -66,7 +68,8 @@ namespace Bridge.ViewModels
             IWorkPatternRepository workPatternRepo,
             BusinessDayHelperService businessDayHelperService,
             TENumberToStringService teNumberService,
-            SchedulerCalculationService schedulerCalculationService)
+            SchedulerCalculationService schedulerCalculationService,
+            AuthorisationService authService)
         {
             this.schedulerRepo = schedulerRepo;
             this.userRepo = userRepo;
@@ -76,6 +79,7 @@ namespace Bridge.ViewModels
             this.loggerRepo = loggerRepo;
             this.workPatternRepo = workPatternRepo;
             this.schedulerCalculationService = schedulerCalculationService;
+            this.authService = authService;
         }
 
         public float GetLargestDayWorkingHours(int additionalDays = 0, float? minimum = null)
@@ -111,6 +115,9 @@ namespace Bridge.ViewModels
             EmployeeSchedulesByDay.Clear();
 
             Users = await userRepo.GetAllUsers();
+            Users = Users
+                .Where(x => x.Privileges.Any(y => y != null && y.PrivilegeId == PrivilegesStatic.Technician))
+                .ToList();
 
             List<ScheduleItem> selectedScheduleItems = new();
 
@@ -121,6 +128,10 @@ namespace Bridge.ViewModels
             {
                 int daysToAdd = i;
                 List<ScheduleItem> scheduleItems = await schedulerRepo.GetDropZoneScheduleItemsByDate(SelectedDate?.AddDays(daysToAdd));
+                scheduleItems = scheduleItems
+                    .Where(x => (x.TENumber != null && x.TestEquipment.Location != null && !x.TestEquipment.Location.Contains("Scrapped")) || x.TENumber is null)
+                    .Where(x => (x.TENumber != null && x.TestEquipment.CalibrationType != null && x.TestEquipment.CalibrationType.Contains("Class 1")) || x.TENumber is null)
+                    .ToList();
 
                 /*if (scheduleItems.IsNullOrEmpty())
                     return;*/
@@ -557,7 +568,7 @@ namespace Bridge.ViewModels
                 EstimatedDuration = 7.5f,
                 StartDate = dateRange.Start,
                 CompletionDate = dateRange.End,
-                CustomName = $"Annual Leave: {dateRange.Start?.ToString("dd/MM/yy")} - {dateRange.End?.ToString("dd/MM/yy")}",
+                CustomName = $"Unavailable: {dateRange.Start?.ToString("dd/MM/yy")} - {dateRange.End?.ToString("dd/MM/yy")}",
                 CellRGB = "rgb(0,50,100)",
                 ExpectedEndDate = dateRange.End,
                 ExpectedEndHour = 7.5f,

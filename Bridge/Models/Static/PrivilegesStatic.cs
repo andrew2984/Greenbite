@@ -6,6 +6,8 @@ namespace Bridge.Models.Static
     {
         // This is to add intellisense on top of the [dbo].[Privilege] table primary key
         public const int SubcontractAuthorised = 1;
+        public const int Manager = 1002;
+        public const int Technician = 1003;
 
         private static Dictionary<int, string> privilegesDictCache = new();
         public static string GetPrivilegeName(int roleId) => privilegesDictCache[roleId];

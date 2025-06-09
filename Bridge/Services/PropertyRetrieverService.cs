@@ -3,7 +3,7 @@ using System.Reflection;
 
 namespace Bridge.Services
 {
-    public class PropertyRetrieverService
+    public class PropertyRetrieverService(TENumberToStringService teService)
     {
         public object GetPropValue(object context, string nameOfProperty)
         {
@@ -51,6 +51,13 @@ namespace Bridge.Services
             foreach (var propertyInfo in propertiesInfo) 
             { 
                 var value = GetValueToString(context, propertyInfo.Name);
+
+                switch (propertyInfo.Name)
+                {
+                    case "TENumber":
+                        value = teService.GetTENumberString(value, "<<TENumber>>");
+                        break;
+                }
 
                 result.Add($"<<{propertyInfo.Name}>>", value);
             }

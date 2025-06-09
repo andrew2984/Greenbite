@@ -6,6 +6,7 @@
 @using MudBlazor.Utilities
 @rendermode InteractiveServer
 @inject IManufacturerRepository manuRepo
+@inject IWorkloadRepository workloadRepo
 @inject WorkPatternsViewModel ViewModel
 @inherits ViewBase
 
@@ -28,13 +29,15 @@
                     <Columns>
                         <PropertyColumn Property="x => x.Name"
                                         Title="Manufacturer" />
+                        <PropertyColumn Property="x => GetCount(x.Name)"
+                                        Title="Item Count" />
                     </Columns>
                 </MudDataGrid>
                 <div style="height:5vh; align-self:center">
                     <MudButton Variant="Variant.Filled"
                                Color="Color.Info"
                                OnClick="AddInvoiceStasusClicked">
-                        Add Status
+                        Add Manufacturer
                     </MudButton>
                 </div>
             </MudStack>
@@ -45,7 +48,12 @@
                 <MudPaper Style="padding: 12px"
                           Class="mb-n2">
                     <MudStack>
-                        <MudText Typo="Typo.h5" Style="font-weight:bold;">@manufacturerName</MudText>
+                        <MudStack Row="true">
+                            <MudText Typo="Typo.h5" Style="font-weight:bold;">@manufacturerName</MudText>
+                            <MudSpacer />
+                            <MudText Typo="Typo.h5" Style="font-weight:bold; color:red" title="@($"Linked to {GetCount(manufacturerName)} items")">@GetCount(manufacturerName)</MudText>
+                            <MudSpacer />
+                        </MudStack>
                         <MudText Typo="Typo.body1" Style="font-weight:bold"
                                  Class="mb-n2">Information</MudText>
                         <MudStack>
@@ -80,7 +88,8 @@
                                     <MudButton Variant="Variant.Filled"
                                                Color="Color.Error"
                                                OnClick="DeleteClicked"
-                                               FullWidth="true">
+                                               FullWidth="true"
+                                               Disabled="GetCount(manufacturerName) != 0">
                                         <MudText>Delete</MudText>
                                     </MudButton>
                                 </MudItem>
@@ -98,6 +107,7 @@
     [Parameter]
     public List<Manufacturer> Manufacturers { get; set; }
 
+    private List<WorkloadItem> workloadItems;
     private Manufacturer selectedManufacturer;
     private string manufacturerName;
     private MudColor statusColour = new(0, 0, 0, 1);
@@ -110,6 +120,7 @@
     protected override async Task OnInitializedAsync()
     {
         Manufacturers = await manuRepo.GetAllManufacturers();
+        workloadItems = await workloadRepo.GetWorkloadItems();
     }
 
     private void RowClicked(DataGridRowClickEventArgs<Manufacturer> e)
@@ -125,6 +136,12 @@
             return "row-selected";
 
         return string.Empty;
+    }
+
+    public int GetCount(string match)
+    {
+        var result = workloadItems.Count(x => x.ManufacturerName == match);
+        return result;
     }
 
     private async Task UpdateClicked()

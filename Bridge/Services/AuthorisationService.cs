@@ -62,7 +62,7 @@ namespace Bridge.Services
         {
             await _initializing;
             if (_user is null) return false;
-            return _user.RoleId == roleId;
+            return _user.Privileges.Any(x => x.PrivilegeId == roleId);
         }
 
         public async Task<bool> QueryUserHasOneOfRoles(List<int> roleIds)

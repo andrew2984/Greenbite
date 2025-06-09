@@ -19,7 +19,6 @@ namespace Bridge.ViewModels
             { ConfigurationsStatic.EmailTemplates.Parameter, typeof(EmailTemplatesConfig) },
             { ConfigurationsStatic.EquipmentCategories.Parameter, typeof(EquipmentCategoriesConfig) },
             { ConfigurationsStatic.Manufacturers.Parameter, typeof(ManufacturersConfig) },
-            { ConfigurationsStatic.SubcontractAuthorisation.Parameter, typeof(SubcontractAuthorisationConfig) },
             { ConfigurationsStatic.WorkPatterns.Parameter, typeof(WorkPatternsConfig) }
         };
     }

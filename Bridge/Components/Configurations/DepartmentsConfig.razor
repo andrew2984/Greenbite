@@ -54,6 +54,8 @@
                                 }
                             </CellTemplate>
                         </TemplateColumn>
+                        <PropertyColumn Property="x => ViewModel.GetCount(x.DepartmentNumber)"
+                                        Title="Item Count" />
                     </Columns>
                 </MudDataGrid>
                 <div style="height:5vh; align-self:center">
@@ -71,7 +73,12 @@
                 <MudPaper Style="padding: 12px"
                           Class="mb-n2">
                     <MudStack>
-                        <MudText Typo="Typo.h5" Style="font-weight:bold;">@departmentName</MudText>
+                        <MudStack Row="true">
+                            <MudText Typo="Typo.h5" Style="font-weight:bold;">@departmentName</MudText>
+                            <MudSpacer/>
+                            <MudText Typo="Typo.h5" Style="font-weight:bold; color:red" title="@($"Linked to {ViewModel.GetCount(departmentNumber)} items")">@ViewModel.GetCount(departmentNumber)</MudText>
+                            <MudSpacer/>
+                        </MudStack>
                         <MudStack Row="true"
                                   Class="mb-n3">
                             <MudText Typo="Typo.body1" Class="contacts-text">Contacts</MudText>
@@ -228,7 +235,8 @@
                                     <MudButton Variant="Variant.Filled"
                                                Color="Color.Error"
                                                OnClick="DeleteClicked"
-                                               FullWidth="true">
+                                               FullWidth="true"
+                                               Disabled="ViewModel.GetCount(departmentNumber) != 0">
                                         <MudText>Delete</MudText>
                                     </MudButton>
                                 </MudItem>
@@ -282,6 +290,7 @@
     protected override async Task OnInitializedAsync()
     {
         Departments = await ViewModel.GetDepartments();
+        await ViewModel.SetWorkloadItems();
     }
 
     private bool AreEmailsSame(Department department) =>

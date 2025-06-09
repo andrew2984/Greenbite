@@ -49,24 +49,6 @@
                             <MudText Class="label-text">Last Name</MudText>
                         </MudItem>
                         <MudItem xs="7"
-                                    Class="grid-item-config">
-                            <MudSelect T="int?"
-                                       @bind-Value="userRole"
-                                       Variant="Variant.Filled"
-                                       Margin="Margin.Dense"
-                                       ShrinkLabel="true"
-                                       Immediate="true">
-                                @foreach (var pair in RolesStatic.GetRolesDict())
-                                {
-                                    <MudSelectItem T="int?" Value="pair.Key">@pair.Value</MudSelectItem>
-                                }
-                            </MudSelect>
-                        </MudItem>
-                        <MudItem xs="5" Style="align-content:center"
-                                    Class="grid-item-config">
-                            <MudText Class="label-text">Role</MudText>
-                        </MudItem>
-                        <MudItem xs="7"
                                  Class="grid-item-config">
                             <MudSelect T="Privilege"
                                        @bind-SelectedValues="selectedPrivileges"
@@ -119,13 +101,13 @@
 @code {
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
 
-    public List<Privilege> PrivilegesList { get; set; }
+    [Parameter]
+    public List<Privilege> PrivilegesList { get; set; } = new();
 
     private string username;
     private string userFirstName;
     private string userLastName;
     private string userFullName;
-    private int? userRole;
     private IEnumerable<Privilege> selectedPrivileges;
     private Privilege selectedPrivilege;
 
@@ -142,7 +124,6 @@
             Username = username,
             FirstName = userFirstName,
             LastName = userLastName,
-            RoleId = userRole ?? 0,
             Privileges = newPrivileges
         };
 
@@ -158,7 +139,6 @@
     {
         return !string.IsNullOrWhiteSpace(username) &&
             !string.IsNullOrWhiteSpace(userFirstName) &&
-            !string.IsNullOrWhiteSpace(userLastName) &&
-            userRole != null;
+            !string.IsNullOrWhiteSpace(userLastName);
     }
 }

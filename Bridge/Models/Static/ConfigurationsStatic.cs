@@ -13,7 +13,6 @@ namespace Bridge.Models.Static
         public static UrlRouteParam SchedulerCells = new("Scheduler Cells", "scheduler-cells");
         public static UrlRouteParam EmailTemplates = new("Email Templates", "email-templates");
         public static UrlRouteParam EquipmentCategories = new("Equipment Categories", "equipment-categories");
-        public static UrlRouteParam SubcontractAuthorisation = new("Subcontract Authorisation", "subcontract-authorisation");
         public static UrlRouteParam Manufacturers = new("Manufacturers", "manufacturers");
         public static UrlRouteParam WorkPatterns = new("Work Patterns", "work-patterns");
 

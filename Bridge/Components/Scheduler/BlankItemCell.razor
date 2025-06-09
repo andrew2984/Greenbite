@@ -166,6 +166,12 @@ else
                     {
                         await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
                     }
+
+                    ShowSnackbarSuccess();
+                }
+                else
+                {
+                    ShowSnackbarError("Canceled");
                 }
             }
 

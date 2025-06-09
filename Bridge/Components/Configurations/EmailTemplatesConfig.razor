@@ -2,6 +2,7 @@
 @using Bridge.Components.Layout.Shared
 @using Bridge.Models
 @using Bridge.ViewModels.Configurations
+@using System.Text.RegularExpressions
 @inject IJSRuntime JSRuntime
 @inject EmailTemplatesConfigViewModel ViewModel
 @inject IDialogService DialogService
@@ -383,6 +384,8 @@
     {
         var currentContent = await editor.GetHTML();
 
+        currentContent = CorrectULTagFromQuill(currentContent);
+
         EmailTemplateModel templateModel = new()
         {
             EmailTemplateModelId = selectedTemplate.EmailTemplateModelId,
@@ -395,6 +398,33 @@
 
         return templateModel;
     }
+
+    // Changes <ol> to <ul> if bullet list was selected
+    public string CorrectULTagFromQuill(string str)
+    {
+        if (!string.IsNullOrEmpty(str))
+        {
+            string pattern = @"(<ol><li data-list=""bullet"">)(.*?)(<\/ol>)";
+            string[] strArr = Regex.Split(str, pattern);
+
+            while (Array.IndexOf(strArr, "<ol><li data-list=\"bullet\">") != -1)
+            {
+                int indx = Array.IndexOf(strArr, "<ol><li data-list=\"bullet\">");
+                if (indx != -1)
+                {
+                    strArr[indx] = "<ul><li data-list=\"bullet\">";
+                    int endTagIndex = Array.IndexOf(strArr, "</ol>");
+                    if (endTagIndex != -1)
+                    {
+                        strArr[endTagIndex] = "</ul>";
+                    }
+                }
+            }
+            return string.Join("", strArr);
+        }
+        return str;
+    }
+
 
     private async Task TypeChanged(string value)
     {

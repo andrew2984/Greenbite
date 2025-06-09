@@ -10,8 +10,6 @@ namespace Bridge.Models
         public string FirstName { get; set; }
         public string LastName { get; set; }
         public string FullName => $"{FirstName} {LastName}";
-        public Role Role { get; set; }
-        public int RoleId { get; set; }
         [ChildRecords]
         public List<Privilege> Privileges { get; set; }
     }

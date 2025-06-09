@@ -6,6 +6,8 @@ using Microsoft.JSInterop;
 using HtmlAgilityPack;
 using Bridge.Models;
 using System.Web;
+using System.Collections;
+using System.Text.RegularExpressions;
 
 namespace Bridge.Services
 {
@@ -42,18 +44,99 @@ namespace Bridge.Services
 
         private string GenerateFields(StringBuilder email)
         {
+            List<IEnumerable<object>> enumerables = new();
+
             foreach (var sub in _emailInfo.FieldSubstitutionContext)
             {
-                var subDict = _propService.GetObjectPropsDict(sub);
-
-                foreach (var pair in subDict)
+                if (sub is IEnumerable enumerable && sub is not string)
                 {
-                    email = email.Replace(HttpUtility.HtmlEncode(pair.Key), HttpUtility.HtmlEncode(pair.Value));
+                    enumerables.Add((IEnumerable<object>)enumerable);
+                }
+                else
+                {
+                    var subDict = _propService.GetObjectPropsDict(sub);
+
+                    foreach (var pair in subDict)
+                    {
+                        email = email.Replace(HttpUtility.HtmlEncode(pair.Key), HttpUtility.HtmlEncode(pair.Value));
+                    }
+                }
+
+            }
+
+            List<string> repeatSections = new();
+
+            string repeatStart = @"<p>[REPEAT]</p><p>{</p>";
+            string repeatStartPattern = @"<p>\[REPEAT\]<\/p><p>{<\/p>";
+            string repeatEnd = @"<p>}</p>";
+            string repeatEndPattern = @"<p>}<\/p>";
+            string pattern = @$"({repeatStartPattern})(.*?)({repeatEndPattern})";
+
+            string[] strArr = Regex.Split(email.ToString(), pattern);
+            bool repeatStarted = false;
+            for (int i = 0; i < strArr.Length; i++)
+            {
+                var section = strArr[i];
+
+                if (section == repeatStart)
+                {
+                    repeatStarted = true;
+                    continue;
+                }
+                else if (section == repeatEnd)
+                {
+                    repeatStarted = false;
+                }
+
+                // If within the [REPEAT] section
+                if (repeatStarted && strArr.ElementAtOrDefault(i+1) == repeatEnd)
+                {
+                    var stringToRepeat = section;
+                    
+                    foreach (var enumerable in enumerables)
+                    {
+                        bool substituted = false;
+
+                        for (int j = 0; j < enumerable.Count(); j++) 
+                        {
+                            var sub = enumerable.ElementAt(j);
+
+                            var subDict = _propService.GetObjectPropsDict(sub);
+
+                            foreach (var pair in subDict)
+                            {
+                                if (section.Contains(HttpUtility.HtmlEncode(pair.Key)))
+                                {
+                                    section = section.Replace(HttpUtility.HtmlEncode(pair.Key), HttpUtility.HtmlEncode(pair.Value));
+                                    substituted = true;
+                                }
+                            }
+
+                            if (substituted && enumerable.Count() > j + 1)
+                            {
+                                section += stringToRepeat;
+                            }
+                            else
+                            {
+                                break;
+                            }
+                        }
+
+                        if (substituted)
+                        {
+                            strArr[i] = section;
+                        }
+                    }
                 }
             }
 
+            strArr = strArr
+                .Where(x => x != repeatStart && x != repeatEnd)
+                .ToArray();
 
-            return email.ToString();
+            var result = string.Join("", strArr);
+
+            return result;
         }
 
         private async Task<EmailInfo> CreateEmailReportNew(IJSRuntime Js)

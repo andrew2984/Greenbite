@@ -1,5 +1,6 @@
 ﻿using Bridge.InsightData;
 using Bridge.Models;
+using Bridge.Models.Orders;
 using Bridge.Repositories.Contracts;
 
 namespace Bridge.Repositories
@@ -8,9 +9,13 @@ namespace Bridge.Repositories
     {
         public async Task CreateOrderItem(OrderItem orderItem) => await data.CreateOrderItem(orderItem);
 
+        public async Task CreatePendingQuote(OrderPendingQuote quote) => await data.CreatePendingQuote(quote);
+
         public async Task DeleteOrderItem(int id) => await data.DeleteOrderItem(id);
 
         public async Task<List<OrderItem>> GetAllOrderItems() => await data.GetAllOrderItems();
+
+        public async Task<List<OrderPendingQuote>> GetAllPendingQuotes() => await data.GetAllPendingQuotes();
 
         public async Task<List<OrderItem>> GetOrderItemsByDate(DateTime dateSent) => await data.GetOrderItemsByDate(dateSent);
 

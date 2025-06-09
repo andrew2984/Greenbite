@@ -7,21 +7,13 @@
             if (!string.IsNullOrEmpty(defaultString) && teNumber is null)
                 return defaultString;
 
-            int teLength = 4;
             string numberString = teNumber.ToString() ?? string.Empty;
-            int numZeroes = teLength - numberString.Length;
-
-            for (int i = 0; i < numZeroes; i++)
-            {
-                numberString = "0" + numberString;
-            }
-
-            return $"TE{numberString}";
+            return GetTENumberString(numberString, string.Empty);
         }
 
         public string GetTENumberString(string numberString, string defaultString = "")
         {
-            if (!string.IsNullOrEmpty(defaultString))
+            if (!string.IsNullOrEmpty(defaultString) && string.IsNullOrEmpty(numberString))
                 return defaultString;
 
             int teLength = 4;

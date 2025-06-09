@@ -24,3 +24,7 @@
 .disable-field-buttons .mud-button-root {
     pointer-events: none;
 }
+
+.date-picker-disable-icon button {
+    display: none;
+}

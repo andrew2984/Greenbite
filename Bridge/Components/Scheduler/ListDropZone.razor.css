@@ -4,6 +4,13 @@
     float: right;
 }
 
+.day-end-line-day {
+    border-left: 2px dashed rgb(212,212,212);
+    height: 15vh;
+    float: right;
+    margin-bottom: 14px;
+}
+
 .parent-not-day-drop-zone {
     width: var(--customWidth) !important;
     display: flex;
@@ -91,6 +98,11 @@
     padding: 0px !important;
     overflow: auto;
     height: 30vh;
+}
+
+::deep .drop-zone-grid-day-item {
+    padding: 0px !important;
+    overflow: auto;
 }
 
 ::deep .overdue-grid-item {

@@ -54,10 +54,10 @@
                         <div style="padding:4px">
                             <MudGrid Class="cal-filter-grid pt-6">
                                 <MudItem xs="7">
-                                    <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                                    <MudDatePicker PickerVariant="PickerVariant.Inline"
                                                     @bind-Date="WorkloadViewModel.SelectedDate"
                                                     Margin="Margin.Dense"
-                                                    Class="view-selector"
+                                                    Class="view-selector date-picker-disable-icon"
                                                     IconSize="Size.Small"
                                                     Label="Out of Calibration in the month"
                                                     Variant="Variant.Filled" />
@@ -116,7 +116,7 @@
                                Color="Color.Info"
                                Size="Size.Large"
                                Class="week-button"
-                               OnClick="PreviousWeekClick" />
+                               OnClick="PreviousPeriodClick" />
             }
         </div>
         <div class="select-view-div">
@@ -143,7 +143,7 @@
                                Color="Color.Info"
                                Size="Size.Large"
                                Class="week-button"
-                               OnClick="NextWeekClick" />
+                               OnClick="NextPeriodClick" />
             }
         </div>
         <div style="width:10px"/>
@@ -162,7 +162,7 @@
                    Color="Color.Success"
                    Size="Size.Small"
                    OnClick="OnAnnualLeaveClick">
-            <MudText Class="default-text-size">Schedule Annual Leave</MudText>
+            <MudText Class="default-text-size">Schedule Unavailability</MudText>
         </MudButton>
     </MudStack>
 
@@ -232,6 +232,14 @@
         if (!isSyncScrollsSet && !ViewModel.IsDayMode)
         {
             isSyncScrollsSet = await JsRuntime.InvokeAsync<bool>("SyncScrolls", "sync-scroll-namecol", "sync-scroll-grid", "sync-scroll-timeline", "sync-scroll-drop-zone");
+        }
+
+        if (firstRender && ViewModel.ShouldInvokeStateHasChangedOnLoad)
+        {
+            ViewModel.ShouldInvokeStateHasChangedOnLoad = false;
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
         }
     }
 
@@ -319,7 +327,7 @@
         DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, BackdropClick = false };
         var parameters = new DialogParameters<AnnualLeaveDialog> { { x => x.Users, ViewModel.Users.Where(x => x != null) } };
 
-        var dialog = await DialogService.ShowAsync<AnnualLeaveDialog>("Schedule Annual Leave", parameters, format);
+        var dialog = await DialogService.ShowAsync<AnnualLeaveDialog>("Schedule Unavailability", parameters, format);
         var result = await dialog.Result;
 
         if (!result.Canceled)
@@ -351,21 +359,37 @@
         }
     }
 
-    public async Task PreviousWeekClick()
+    public async Task PreviousPeriodClick()
     {
         if (ViewModel.SelectedDate is DateTime date)
         {
-            var prevWeek = date.AddDays(-7);
-            await OnDateChanged(prevWeek);
+            if (ViewModel.SelectedMode == "Week")
+            {
+                var prevWeek = date.AddDays(-7);
+                await OnDateChanged(prevWeek);
+            }
+            else if (ViewModel.SelectedMode == "Month")
+            {
+                var preMonth = date.AddMonths(-1);
+                await OnDateChanged(preMonth);
+            }
         }
     }
 
-    public async Task NextWeekClick()
+    public async Task NextPeriodClick()
     {
         if (ViewModel.SelectedDate is DateTime date)
         {
-            var nextWeek = date.AddDays(7);
-            await OnDateChanged(nextWeek);
+            if (ViewModel.SelectedMode == "Week")
+            {
+                var nextWeek = date.AddDays(7);
+                await OnDateChanged(nextWeek);
+            }
+            else if (ViewModel.SelectedMode == "Month")
+            {
+                var nextMonth = date.AddMonths(1);
+                await OnDateChanged(nextMonth);
+            }
         }
     }
 

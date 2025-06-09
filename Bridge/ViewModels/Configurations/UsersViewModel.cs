@@ -16,12 +16,11 @@ namespace Bridge.ViewModels.Configurations
             this.privilegeHelper = privilegeHelper;
         }
 
-        public async Task<List<User>> GetAllUsersWithRoles()
+        public async Task<List<User>> GetAllUsers()
         {
-            var result = await repo.GetAllUsersWithRoles();
+            var result = await repo.GetAllUsers();
             return result
-                .OrderBy(x => x.Role.RoleId)
-                .ThenBy(x => x.Username)
+                .OrderBy(x => x.Username)
                 .ToList();
         }
 

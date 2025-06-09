@@ -1,9 +1,13 @@
 ﻿@using Bridge.Models
+@using Bridge.Models.Orders
+@using Bridge.Services
 @using Bridge.ViewModels
 @inject OrdersViewModel ViewModel
+@inject TENumberToStringService teStringService
+@inject IJSRuntime JSRuntime
 
-<MudDataGrid T="OrderItem"
-             Items="ViewModel.OrderItems"
+<MudDataGrid T="OrderPendingQuote"
+             Items="ViewModel.PendingQuotes"
              Filterable="true"
              FilterMode="DataGridFilterMode.ColumnFilterRow"
              FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
@@ -18,14 +22,33 @@
                         Class="date-filter-field"
                         Format="dd/MM/yyyy"
                         CellStyle="font-weight:bold" />
-        <PropertyColumn Title="Department Name"
-                        Property="x => x.Department.DepartmentName" />
-        <PropertyColumn Title="Department Number"
-                        Property="x => x.Department.DepartmentNumber" />
-        <PropertyColumn Title="Price"
-                        Property="@(x => $"£{x.Price.ToString("0.00")}")" />
         <PropertyColumn Title="Test House"
                         Property="x => x.TestHouse.TestHouseName" />
+        <TemplateColumn Title="Test Equipment">
+            <CellTemplate>
+                @if (context.Item.ScheduleItems.Any(x => x != null))
+                {
+                    @foreach (var item in context.Item.ScheduleItems)
+                    {
+                        <p>@teStringService.GetTENumberString(item.TENumber)</p>
+                    }
+                }
+            </CellTemplate>
+        </TemplateColumn>
+        <PropertyColumn Title="Quote Price"
+                        Property="@(x => $"£{x.QuotePriceString}")" />
+        <TemplateColumn Filterable="false"
+                        Sortable="false">
+            <CellTemplate>
+                @if (context.Item.QuoteEmail != null)
+                {
+                    <MudIconButton OnClick="@(() => DownloadEmail(context.Item.QuoteFileName, context.Item.QuoteEmail))"
+                                   Icon="@Icons.Material.Filled.Download"
+                                   Style="float:right"
+                                   title="@context.Item.QuoteFileName"/>
+                }
+            </CellTemplate>
+        </TemplateColumn>
     </Columns>
 </MudDataGrid>
 
@@ -33,5 +56,10 @@
     protected override async Task OnInitializedAsync()
     {
         ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    private async Task DownloadEmail(string fileName, byte[] byteArray)
+    {
+        await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Path.GetExtension(fileName), byteArray);
     }
 }

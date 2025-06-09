@@ -29,12 +29,10 @@
                                         Title="Username"/>
                         <PropertyColumn Property="x => x.FullName"
                                         Title="Name" />
-                        <PropertyColumn Property="x => x.Role.RoleName"
-                                        Title="Role" />
-                        <TemplateColumn Title="Privileges"
+                        <TemplateColumn Title="Roles"
                                         Filterable="true">
                             <CellTemplate>
-                                @if (context.Item.Privileges.Any())
+                                @if (context.Item.Privileges.Any(x => x != null))
                                 {
                                     @foreach (var privilege in context.Item.Privileges)
                                     {
@@ -118,24 +116,6 @@
                                 </MudItem>
                                 <MudItem xs="7"
                                          Class="grid-item-config">
-                                    <MudSelect T="int"
-                                               @bind-Value="userRole"
-                                               Variant="Variant.Filled"
-                                               Margin="Margin.Dense"
-                                               ShrinkLabel="true"
-                                               Immediate="true">
-                                        @foreach (var pair in RolesStatic.GetRolesDict())
-                                        {
-                                            <MudSelectItem Value="pair.Key">@pair.Value</MudSelectItem>
-                                        }
-                                    </MudSelect>
-                                </MudItem>
-                                <MudItem xs="5" Style="align-content:center"
-                                         Class="grid-item-config">
-                                    <MudText Class="label-text">Role</MudText>
-                                </MudItem>
-                                <MudItem xs="7"
-                                         Class="grid-item-config">
                                     <MudSelect T="Privilege"
                                                @bind-SelectedValues="selectedPrivileges"
                                                @bind-Value="selectedPrivilege"
@@ -153,7 +133,7 @@
                                 </MudItem>
                                 <MudItem xs="5" Style="align-content:center"
                                          Class="grid-item-config">
-                                    <MudText Class="label-text">Privileges</MudText>
+                                    <MudText Class="label-text">Roles</MudText>
                                 </MudItem>
                             </MudGrid>
                             <MudGrid Class="mt-2">
@@ -198,7 +178,6 @@
     private string userFirstName;
     private string userLastName;
     private string userFullName => $"{userFirstName ?? string.Empty} {userLastName ?? string.Empty}";
-    private int userRole;
 
     private Privilege selectedFilterPrivilege;
 
@@ -207,13 +186,12 @@
         return selectedUser.Username != username ||
             selectedUser.FirstName != userFirstName ||
             selectedUser.LastName != userLastName ||
-            selectedUser.RoleId != userRole ||
             !selectedUser.Privileges.SequenceEqual(selectedPrivileges);
     }
 
     protected override async Task OnInitializedAsync()
     {
-        Users = await ViewModel.GetAllUsersWithRoles();
+        Users = await ViewModel.GetAllUsers();
         PrivilegesList = await ViewModel.GetAllPrivileges();
     }
 
@@ -229,8 +207,8 @@
         username = user.Username;
         userFirstName = user.FirstName;
         userLastName = user.LastName;
-        userRole = user.RoleId;
-        selectedPrivileges = user.Privileges;
+        selectedPrivileges = user.Privileges
+            .Where(x => x != null);
     }
 
     private string GetRowClassFunc(User user, int index)
@@ -250,7 +228,6 @@
             Username = username,
             FirstName = userFirstName,
             LastName = userLastName,
-            RoleId = userRole,
             Privileges = selectedPrivileges.ToList()
         };
 
@@ -276,7 +253,7 @@
 
         var parameters = new DialogParameters<AddUserDialog> { { x => x.PrivilegesList, PrivilegesList } };
 
-        var dialog = await DialogService.ShowAsync<AddUserDialog>("Add User", format);
+        var dialog = await DialogService.ShowAsync<AddUserDialog>("Add User", parameters, format);
         var result = await dialog.Result;
 
         if (!result.Canceled)
@@ -290,7 +267,7 @@
 
     public async Task UpdateUsers(User? updatedCurrUser = null)
     {
-        Users = await ViewModel.GetAllUsersWithRoles();
+        Users = await ViewModel.GetAllUsers();
         if (updatedCurrUser != null)
             SetInitialFields(updatedCurrUser);
         StateHasChanged();

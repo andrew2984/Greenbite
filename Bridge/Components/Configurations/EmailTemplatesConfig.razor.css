@@ -2,6 +2,11 @@
     width: 100%;
 }
 
+::deep .ql-editor p {
+    margin-block-end: 1rem;
+    line-height: 1rem;
+}
+
 ::deep .label-text {
     font-weight: 456;
     text-align: start;

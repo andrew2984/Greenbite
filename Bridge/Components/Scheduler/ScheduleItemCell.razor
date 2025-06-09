@@ -40,6 +40,7 @@ else
     if (isDraggable)
     {
         <div class="@GetDraggableItemCellClass()"
+                data-tooltip="help"
                 style="@GetStyles()"
                 draggable="true"
                 ondragover="event.preventDefault();"
@@ -85,6 +86,7 @@ else
     else
     {
         <div class="@(IsInGrid ? "item-cell item-absolute" : "item-cell")"
+             data-tooltip="help"
                 style="@GetStyles()"
                 draggable="false"
                 ondragover="event.preventDefault();"
@@ -136,6 +138,7 @@ else
             Placement="@tooltipPlacement">
 </MudTooltip>
 
+
 @code {
     [Parameter]
     public int EmployeeId { get; set; }
@@ -160,19 +163,21 @@ else
     private string ApprovedIcon = Icons.Material.Filled.DoneAll;
     private string LockedIcon = Icons.Material.Outlined.Lock;
     private bool isDraggable =>
-        (MyScheduleItem.TENumber != null || (MyScheduleItem.CustomName != null && MyScheduleItem.CustomName != "Annual Leave")) &&
+        (MyScheduleItem.TENumber != null || (MyScheduleItem.CustomName != null && !MyScheduleItem.IsAnnualLeave)) &&
         MyScheduleItem.CompletionDate is null &&
         MyScheduleItem.RunDate is null;
+    private bool shouldHideText => (!ViewModel.IsDayMode && WorkIsVerySmall()) && string.IsNullOrWhiteSpace(MyScheduleItem.CustomName);
+    private float width = 0;
+    private float shortenedWidth = 0;
+    private float maxHours = 0;
+
     MudTooltip tooltip;
     private string tooltipText = "";
     private bool tooltipIsVisible = false;
     private Placement tooltipPlacement = Placement.Bottom;
     private string tooltipRootStyle = "";
     private CancellationTokenSource cancellationTokenTooltip;
-    private bool shouldHideText => (!ViewModel.IsDayMode && WorkIsVerySmall()) && string.IsNullOrWhiteSpace(MyScheduleItem.CustomName);
-    private float width = 0;
-    private float shortenedWidth = 0;
-    private float maxHours = 0;
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -652,9 +657,10 @@ else
     public Tuple<MudBlazor.Placement, string> GetTooltipPlacement(MouseEventArgs e)
     {
         var placement = Placement.Bottom;
-        var style = $"position: absolute; left: {0}px; top: {0}px; visibility: visible;";
+        var style = $"position: fixed; left: {e.PageX}px; top: {e.PageY}px; visibility: visible;";
         return new Tuple<Placement, string>(placement, style);
     }
+
 
     public string GetDraggableItemCellClass()
     {
@@ -703,7 +709,7 @@ else
         {
             if (titleLength <= 0)
             {
-                title = "HUH!!!";
+                title = "ERROR";
             }
             else
             {

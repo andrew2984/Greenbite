@@ -1,11 +1,16 @@
 ﻿using Bridge.Models.Scheduler;
+using Insight.Database;
+using System.ComponentModel;
 
 namespace Bridge.Models
 {
     public class Privilege
     {
+        [RecordId]
         public int PrivilegeId { get; set; }
         public string PrivilegeName { get; set; }
+        [ParentRecordId]
+        public int UserId { get; set; }
 
         public override bool Equals(object? obj)
         {

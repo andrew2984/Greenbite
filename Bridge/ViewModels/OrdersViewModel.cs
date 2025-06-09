@@ -5,12 +5,14 @@ using Bridge.Models.UI;
 using Bridge.Components.Logger;
 using Bridge.Models.Static;
 using Bridge.Components.Orders;
+using Bridge.Models.Orders;
 
 namespace Bridge.ViewModels
 {
     public class OrdersViewModel : ViewModelBase
     {
         public List<OrderItem> OrderItems { get; set; } = new();
+        public List<OrderPendingQuote> PendingQuotes { get; set; } = new();
         public Dictionary<string, decimal> TestHouseDict { get; set; } = new();
         public Dictionary<string, ProgressBar> ExpenditureBarDict { get; set; } = new();
         public DateTime SelectedDate { get; set; }
@@ -56,6 +58,8 @@ namespace Bridge.ViewModels
                     .OrderByDescending(x => x.Value.Progress)
                     .ToDictionary();
             }
+
+            PendingQuotes = await ordersRepo.GetAllPendingQuotes();
         }
 
         private ProgressBar GetTestHouseExpenditureBar(string testHouse)

@@ -31,6 +31,8 @@ namespace Bridge.ViewModels
             var workloadItems = await workloadRepo.GetWorkloadItems();
             workloadItems = workloadItems
                 .Where(x => !usedTEs.Contains(x.TENumber))
+                .Where(x => x.Location != null && !x.Location.Contains("Scrapped"))
+                .Where(x => x.CalibrationType != null && x.CalibrationType.Contains("Class 1"))
                 .ToList();
 
             return workloadItems;

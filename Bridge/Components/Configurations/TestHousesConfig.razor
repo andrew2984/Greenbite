@@ -1,5 +1,6 @@
 ﻿@using Bridge.Components.Layout.Shared
 @using Bridge.Models
+@using Bridge.Models.Orders
 @using Bridge.Repositories.Contracts
 @using Bridge.Services
 @using Bridge.ViewModels.Configurations
@@ -9,6 +10,7 @@
 @inject IDialogService DialogService
 @inject RgbHelperService RgbHelper
 @inject IEmailTemplateRepository emailRepo
+@inject IOrdersRepository ordersRepo
 @inherits ViewBase
 
 <div class="mt-n2 ml-4 mr-4">
@@ -36,6 +38,8 @@
                                         Title="ContactNumber" />
                         <PropertyColumn Property="x => x.Email"
                                         Title="Email" />
+                        <PropertyColumn Property="x => GetCount(x.TestHouseId)"
+                                        Title="No. Pending Quotes" />
                     </Columns>
                 </MudDataGrid>
                 <MudStack Row="true">
@@ -84,7 +88,12 @@
                 <MudPaper Style="padding: 12px"
                           Class="mb-n2">
                     <MudStack>
-                        <MudText Typo="Typo.h5" Style="font-weight:bold;">@testHouseName</MudText>
+                        <MudStack Row="true">
+                            <MudText Typo="Typo.h5" Style="font-weight:bold;">@testHouseName</MudText>
+                            <MudSpacer />
+                            <MudText Typo="Typo.h5" Style="font-weight:bold; color:red" title="@($"Linked to {GetCount(selectedTestHouse.TestHouseId)} items")">@GetCount(selectedTestHouse.TestHouseId)</MudText>
+                            <MudSpacer />
+                        </MudStack>
                         <MudText Typo="Typo.body1" Style="font-weight:bold"
                                  Class="mb-n2">Information</MudText>
                         <MudStack>
@@ -166,7 +175,8 @@
                                     <MudButton Variant="Variant.Filled"
                                                Color="Color.Error"
                                                OnClick="DeleteClicked"
-                                               FullWidth="true">
+                                               FullWidth="true"
+                                               Disabled="GetCount(selectedTestHouse.TestHouseId) != 0">
                                         <MudText>Delete</MudText>
                                     </MudButton>
                                 </MudItem>
@@ -184,6 +194,7 @@
     [Parameter]
     public List<TestHouse> TestHouses { get; set; }
 
+    private List<OrderPendingQuote> pendingQuotes;
     private TestHouse selectedTestHouse;
     private string testHouseName;
     private string address;
@@ -205,6 +216,8 @@
     protected override async Task OnInitializedAsync()
     {
         TestHouses = await ViewModel.GetTestHouses();
+
+        pendingQuotes = await ordersRepo.GetAllPendingQuotes();
     }
 
     private void RowClicked(DataGridRowClickEventArgs<TestHouse> e)
@@ -275,5 +288,11 @@
     {
         TestHouses = await ViewModel.GetTestHouses();
         StateHasChanged();
+    }
+
+    public int GetCount(int id)
+    {
+        var result = pendingQuotes.Count(x => x.TestHouseId == id);
+        return result;
     }
 }

@@ -72,6 +72,8 @@
         <Seperator CssClass="shrink-separator" />
         <b class="small-text-size">Instrument Stability Report</b>
         <Item CssClass="small-text-size shrink-menu-item" OnClick="CreateISRClicked">Create an I.S.R.</Item>
+        <Seperator CssClass="shrink-separator" />
+        <Item CssClass="default-text-size shrink-menu-item" OnClick="RemoveCellClicked"><p style="color:red; font-weight:bold">Remove Cell</p></Item>
     }
 </ContextMenu>
 
@@ -172,6 +174,8 @@
         {
             isDurationFieldInFocus = false;
             await SaveChanges();
+            skipSave = true;
+            await contextMenuService.HideMenu(contextMenu.Id);
         }
     }
 
@@ -239,7 +243,10 @@
         if (performUpdate)
         {
             if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
+            {
                 await ViewModel.SaveChangedDuration(scheduleItem, endDuration);
+
+            }
             else if (ViewModel.IsNewScheduleItem)
             {
                 await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
@@ -248,6 +255,12 @@
             {
                 await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
             }
+
+            ShowSnackbarSuccess();
+        }
+        else
+        {
+            ShowSnackbarError("Canceled");
         }
 
         initialDuration = endDuration;
@@ -261,7 +274,7 @@
     private async Task RequestSubcontractQuoteClicked()
     {
         DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
-        var parameters = new DialogParameters<TestHouseSelectorDialog> { { x => x.MyScheduleItem, scheduleItem } };
+        var parameters = new DialogParameters<TestHouseSelectorDialog> { { x => x.MyScheduleItem, scheduleItem }, { x => x.SubcontractScheduleItems, ViewModel.SubcontractScheduleItems} };
         var dialog = await DialogService.ShowAsync<TestHouseSelectorDialog>(string.Empty, parameters, format);
         var result = await dialog.Result;
     }
@@ -269,7 +282,7 @@
     private async Task SubmitSubcontractQuoteClicked()
     {
         DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
-        var parameters = new DialogParameters<QuoteSubmissionDialog> { { x => x.MyScheduleItem, scheduleItem } };
+        var parameters = new DialogParameters<QuoteSubmissionDialog> { { x => x.MyScheduleItem, scheduleItem }, { x => x.SubcontractScheduleItems, ViewModel.SubcontractScheduleItems } };
         var dialog = await DialogService.ShowAsync<QuoteSubmissionDialog>(string.Empty, parameters, format);
         var result = await dialog.Result;
     }
@@ -307,6 +320,28 @@
     private async Task CreateISRClicked()
     {
 
+    }
+
+    private async Task RemoveCellClicked()
+    {
+        var cellToRemove = scheduleItem;
+
+        if (cellToRemove != null)
+        {
+            if (cellToRemove.UserId != null || cellToRemove.IsSubcontract)
+            {
+                if (cellToRemove.TENumber is null && cellToRemove.CustomName != "Annual Leave")
+                {
+                    await ViewModel.RemoveCustomCell(cellToRemove.ScheduleItemId);
+                }
+                else await ViewModel.ScheduleItemDroppedInDropZone(cellToRemove.ScheduleItemId);
+
+                ShowSnackbarError("Cell Removed");
+            }
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
     }
 
     private async Task LockClicked()

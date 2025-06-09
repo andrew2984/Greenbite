@@ -49,34 +49,81 @@
             </MudStack>
             @if (SelectedMode == "Day")
             {
-                <div style="overflow-x:auto" class="pb-2">
-                    <MudStack>
-                        @* <div style="display:flex: width:95%">
-                            @foreach (var schedule in GetFilteredScheduleItems().Take(ScheduleItems.Count / 2))
-                            {
-                                <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
-                            }
+                <MudGrid Class="mud-grid-no-padding mt-1">
+                    <MudItem xs="2"
+                             Class="overdue-grid-item">
+                        <div class="day-end-line-day" />
+
+                        <MudBadge Content="@(GetOverdueItems().Count)"
+                                  Overlap="true"
+                                  Class="overdue-badge"
+                                  Visible="GetOverdueItems().Any()">
+                            <MudButton Variant="Variant.Filled"
+                                       Size="Size.Large"
+                                       Color="Color.Error"
+                                       OnClick="OverdueClicked"
+                                       Disabled="@(!GetOverdueItems().Any())">
+                                <MudText Class="default-text-size"
+                                         Style="font-weight:500">OVERDUE</MudText>
+                            </MudButton>
+                        </MudBadge>
+
+                        <MudPopover Open="SchedulerViewModel.IsOverdueView"
+                                    Paper="true"
+                                    AnchorOrigin="Origin.CenterRight"
+                                    TransformOrigin="Origin.CenterLeft">
+                            <div class="flex-container overdue-popover"
+                                 ondragover="event.preventDefault();"
+                                 @ondrop="HandleDrop">
+                                @foreach (var pair in GetOverdueItemsDayDict(true))
+                                {
+                                    var day = pair.Key;
+                                    var value = pair.Value;
+
+                                    float width = 9;
+
+                                    <div>
+                                        <div>
+                                            <MudText Class="@($"timeline-text small-text-size")"
+                                                     Style="@($"width:{width}vw !important")">
+                                                @($"{day.DayOfWeek.ToString().Substring(0, 3)} {day.ToString("dd/MM/yyyy")}")
+                                            </MudText>
+                                        </div>
+
+                                        <div class="parent-not-day-drop-zone-overdue">
+                                            <div class="flex-container not-day-drop-zone">
+                                                @foreach (var schedule in value)
+                                                {
+                                                    <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="true" />
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </MudPopover>
+                    </MudItem>
+                    <MudItem id="sync-scroll-drop-zone" xs="10" Class="drop-zone-grid-day-item">
+                        <div class="pb-2">
+                            <MudStack>
+                                <div style="height:14px"/>
+                                <div class="flex-container" style="width:95%;">
+                                    @foreach (var schedule in GetFilteredScheduleItems(0).Take(GetFilteredScheduleItems(0).Count() / 2))
+                                    {
+                                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="SelectedDropZoneMode == DropZoneMode.CompactPills" />
+                                    }
+                                </div>
+                                <div class="flex-container" style="width:95%;">
+                                    @foreach (var schedule in GetFilteredScheduleItems(0).Skip(GetFilteredScheduleItems(0).Count() / 2))
+                                    {
+                                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="SelectedDropZoneMode == DropZoneMode.CompactPills" />
+                                    }
+                                </div>
+                            </MudStack>
                         </div>
-                        <div style="display:flex: width:95%">
-                            @foreach (var schedule in GetFilteredScheduleItems().Skip(ScheduleItems.Count / 2))
-                            {
-                                <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
-                            }
-                        </div> *@
-                        <div class="flex-container" style="width:95%;">
-                            @foreach (var schedule in GetFilteredScheduleItems().Take(ScheduleItems.Count / 2))
-                            {
-                                <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="SelectedDropZoneMode == DropZoneMode.CompactPills" />
-                            }
-                        </div>
-                        <div class="flex-container" style="width:95%;">
-                            @foreach (var schedule in GetFilteredScheduleItems().Skip(ScheduleItems.Count / 2))
-                            {
-                                <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="SelectedDropZoneMode == DropZoneMode.CompactPills" />
-                            }
-                        </div>
-                    </MudStack>
-                </div>
+
+                    </MudItem>
+                </MudGrid>
             }
             else
             {
@@ -635,7 +682,7 @@
     {
         List<ScheduleItem> overdue = new();
 
-        if (!WorkloadViewModel.WorkloadItems.Any())
+        if (WorkloadViewModel.WorkloadItems is null || !WorkloadViewModel.WorkloadItems.Any())
             return overdue;
 
             var hi = WorkloadViewModel.WorkloadItems
