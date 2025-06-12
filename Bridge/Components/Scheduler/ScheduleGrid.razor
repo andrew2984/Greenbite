@@ -19,11 +19,11 @@
         {     
             <MudGrid Class="grid-less-padding" ondragover="event.preventDefault();"
                 @ondrop="HandleDropOutOfBounds">
-                @foreach (var employeeSchedule in EmployeeSchedules)
+                @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
                 {
                     <MudItem xs="2">
                         <div class="employee-div">
-                            <MudText Class="employee-text default-text-size">@employeeSchedule.FirstName</MudText>
+                            <MudText Class="employee-text default-text-size">@employeeSchedule.DisplayName</MudText>
                         </div>
                     </MudItem>
 
@@ -42,12 +42,12 @@
                 <MudItem xs="2">
                     <MudGrid id="sync-scroll-namecol"
                              Class="shrink-names">
-                        @foreach (var employeeSchedule in EmployeeSchedules)
+                        @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
                         {
                             <MudItem xs="12"
                                      Class="grid-item-height">
                                 <div class="employee-div">
-                                    <MudText Class="employee-text default-text-size">@employeeSchedule.FirstName</MudText>
+                                    <MudText Class="employee-text default-text-size">@employeeSchedule.DisplayName</MudText>
                                 </div>
                             </MudItem>
                         }
@@ -86,12 +86,12 @@
                 <MudGrid id="sync-scroll-namecol"
                          Class="shrink-names-no-scroll"
                          Style="visibility:hidden">
-                    @foreach (var employeeSchedule in EmployeeSchedules)
+                    @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
                     {
                         <MudItem xs="12"
                                  Class="grid-item-height">
                             <div class="employee-div">
-                                <MudText Class="employee-text">@employeeSchedule.FirstName</MudText>
+                                <MudText Class="employee-text">@employeeSchedule.DisplayName</MudText>
                             </div>
                         </MudItem>
                     }

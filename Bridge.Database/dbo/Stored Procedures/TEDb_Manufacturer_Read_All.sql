@@ -14,5 +14,5 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	SELECT [Manuf ID] AS 'ManufacturerId', [ManName] AS 'Name', [LastUpdatedBy] FROM [TE-Dev-Copy].[dbo].[Manufacturers]
+	SELECT [Manuf ID] AS 'ManufacturerId', [ManName] AS 'Name', [LastUpdatedBy] FROM [TE-Dev].[dbo].[Manufacturers]
 END

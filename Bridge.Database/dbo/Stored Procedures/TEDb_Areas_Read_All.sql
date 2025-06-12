@@ -14,5 +14,5 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	SELECT [AreaID] AS 'AreaId', [Area_Description] AS 'AreaDescription', [Barcode_Text] AS 'BarcodeText', [ForUseInTEDb], [ForUseInMachTS], [SiteID] AS 'SiteId' FROM [TE-Dev-Copy].[dbo].[Areas]
+	SELECT [AreaID] AS 'AreaId', [Area_Description] AS 'AreaDescription', [Barcode_Text] AS 'BarcodeText', [ForUseInTEDb], [ForUseInMachTS], [SiteID] AS 'SiteId' FROM [TE-Dev].[dbo].[Areas]
 END

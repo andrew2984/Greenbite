@@ -15,7 +15,9 @@ CREATE PROCEDURE [dbo].[ScheduleItem_Create]
 	@CustomName nvarchar(50),
 	@CellRGB nvarchar(50),
 	@ExpectedEndDate datetime,
-	@ExpectedEndHour float
+	@ExpectedEndHour float,
+	@IsAnnualLeave bit,
+	@IsLocked bit
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -23,8 +25,8 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	INSERT INTO [dbo].[ScheduleItem] (TENumber, UserId, StartHour, EstimatedDuration, StartDate, CompletionDate, IsSubcontract, CustomName, CellRGB, ExpectedEndDate, ExpectedEndHour)
-	VALUES (@TENumber, @UserId, @StartHour, @EstimatedDuration, @StartDate, @CompletionDate, @IsSubcontract, @CustomName, @CellRGB, @ExpectedEndDate, @ExpectedEndHour);
+	INSERT INTO [dbo].[ScheduleItem] (TENumber, UserId, StartHour, EstimatedDuration, StartDate, CompletionDate, IsSubcontract, CustomName, CellRGB, ExpectedEndDate, ExpectedEndHour, IsAnnualLeave, IsLocked)
+	VALUES (@TENumber, @UserId, @StartHour, @EstimatedDuration, @StartDate, @CompletionDate, @IsSubcontract, @CustomName, @CellRGB, @ExpectedEndDate, @ExpectedEndHour, @IsAnnualLeave, @IsLocked);
 
 	SELECT TOP 1 * FROM [dbo].[ScheduleItem] ORDER BY ScheduleItemId DESC
 END

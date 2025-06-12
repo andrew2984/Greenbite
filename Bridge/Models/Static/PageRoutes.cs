@@ -29,7 +29,7 @@ namespace Bridge.Models.Static
     public static class PageRoutesMain
     {
         public const string Scheduler = "scheduler";
-        public const string Workload = "workload";
+        //public const string Workload = "workload";
         public const string Logger = "logger";
         public const string ISR = "isr";
         public const string Packing = "packing";

@@ -14,5 +14,5 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	SELECT [Equip ID] AS 'EquipmentTypeId', [EquipCat] AS 'Category', [LastUpdatedBy] FROM [TE-Dev-Copy].[dbo].[Equipment_Types]
+	SELECT [Equip ID] AS 'EquipmentTypeId', [EquipCat] AS 'Category', [LastUpdatedBy] FROM [TE-Dev].[dbo].[Equipment_Types]
 END

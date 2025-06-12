@@ -1,9 +1,10 @@
-﻿-- =============================================
+﻿
+-- =============================================
 -- Author:		<Author,,Name>
 -- Create date: <Create Date,,>
 -- Description:	<Description,,>
 -- =============================================
-CREATE PROCEDURE [dbo].[Role_Read_All]
+CREATE PROCEDURE [dbo].[Privilege_Read_All]
 	-- Add the parameters for the stored procedure here
 AS
 BEGIN
@@ -12,5 +13,5 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	SELECT * FROM [dbo].[Role]
+	SELECT * FROM [dbo].[Privilege]
 END

@@ -15,6 +15,7 @@ CREATE PROCEDURE [dbo].[WorkPattern_Create]
 	@SundayHours float,
 	@StartDate date,
 	@EndDate date,
+	@IsOvertime bit,
 	@UserId int
 AS
 BEGIN
@@ -23,8 +24,8 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	INSERT INTO [dbo].[WorkPattern] (MondayHours, TuesdayHours, WednesdayHours, ThursdayHours, FridayHours, SaturdayHours, SundayHours, StartDate, EndDate, UserId)
-	VALUES (@MondayHours, @TuesdayHours, @WednesdayHours, @ThursdayHours, @FridayHours, @SaturdayHours, @SundayHours, @StartDate, @EndDate, @UserId);
+	INSERT INTO [dbo].[WorkPattern] (MondayHours, TuesdayHours, WednesdayHours, ThursdayHours, FridayHours, SaturdayHours, SundayHours, StartDate, EndDate, IsOvertime, UserId)
+	VALUES (@MondayHours, @TuesdayHours, @WednesdayHours, @ThursdayHours, @FridayHours, @SaturdayHours, @SundayHours, @StartDate, @EndDate, @IsOvertime, @UserId);
 
 	SELECT TOP 1 * FROM [dbo].[Department] ORDER BY DepartmentId DESC
 END

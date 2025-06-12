@@ -14,8 +14,11 @@
     [ExpectedEndHour]   FLOAT (53)    NULL,
     [SubcontractQuote]  MONEY         NULL,
     [IsLocked]          BIT           CONSTRAINT [DF_ScheduleItem_IsLocked] DEFAULT ((0)) NOT NULL,
+    [IsAnnualLeave]     BIT           CONSTRAINT [DF_ScheduleItem_IsAnnualLeave] DEFAULT ((0)) NOT NULL,
     CONSTRAINT [PK_ScheduleItem] PRIMARY KEY CLUSTERED ([ScheduleItemId] ASC)
 );
+
+
 
 
 

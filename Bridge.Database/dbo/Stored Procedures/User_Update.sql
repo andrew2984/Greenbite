@@ -9,7 +9,7 @@ CREATE PROCEDURE [dbo].[User_Update]
 	@Username nvarchar(50),
 	@FirstName nvarchar(50),
 	@LastName nvarchar(50),
-	@RoleId int
+	@Privileges PrivilegeIdTable READONLY
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -18,11 +18,16 @@ BEGIN
 
     -- Insert statements for procedure here
 	UPDATE [dbo].[User]
-	SET [RoleId] = @RoleId,
-		[Username] = @Username,
+	SET [Username] = @Username,
 		[FirstName] = @FirstName,
 		[LastName] = @LastName
 	WHERE [UserId] = @UserId
+
+	DELETE FROM [dbo].[UserPrivilege]
+	WHERE [UserId] = @UserId
+
+	INSERT INTO [dbo].[UserPrivilege] (UserId, PrivilegeId)
+	SELECT @UserId, p.PrivilegeId FROM @Privileges p
 
 	SELECT * FROM [dbo].[User]
 	WHERE [UserId] = @UserId;

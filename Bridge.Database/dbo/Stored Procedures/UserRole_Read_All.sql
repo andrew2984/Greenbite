@@ -13,7 +13,16 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
+
 	SELECT * FROM [dbo].[User] u
-	JOIN [dbo].[Role] r
-	ON (u.[IsDeleted] = 0 AND u.[RoleId] = r.[RoleId]);
+	LEFT JOIN [dbo].[Role] r
+	ON (u.[IsDeleted] = 0 AND u.[RoleId] = r.[RoleId])
+	WHERE u.IsDeleted = 0
+
+	SELECT * FROM [dbo].[User] u
+	JOIN [dbo].[UserPrivilege] up
+	ON u.UserId = up.UserId
+	JOIN [dbo].[Privilege] p
+	ON up.PrivilegeId = p.PrivilegeId
+	WHERE u.IsDeleted = 0
 END

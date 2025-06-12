@@ -1,16 +1,19 @@
-﻿@using Bridge.Models
+﻿@using BlazorContextMenu
+@using Bridge.Models
 @using Bridge.Models.Orders
 @using Bridge.Services
 @using Bridge.ViewModels
 @inject OrdersViewModel ViewModel
 @inject TENumberToStringService teStringService
 @inject IJSRuntime JSRuntime
+@inject IBlazorContextMenuService contextMenuService
 
 <MudDataGrid T="OrderPendingQuote"
              Items="ViewModel.PendingQuotes"
              Filterable="true"
              FilterMode="DataGridFilterMode.ColumnFilterRow"
              FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+             RowContextMenuClick="RowContextMenuClick"
              Dense="true"
              Height="calc(90vh - 100px)"
              Hover="true"
@@ -52,6 +55,8 @@
     </Columns>
 </MudDataGrid>
 
+<OrdersPendingQuoteContextMenu/>
+
 @code {
     protected override async Task OnInitializedAsync()
     {
@@ -61,5 +66,14 @@
     private async Task DownloadEmail(string fileName, byte[] byteArray)
     {
         await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Path.GetExtension(fileName), byteArray);
+    }
+
+    private async Task RowContextMenuClick(DataGridRowClickEventArgs<OrderPendingQuote> args)
+    {
+        var item = args.Item;
+
+        Dictionary<string, object> attributes = new();
+        attributes.Add("PendingQuote", item);
+        await contextMenuService.ShowMenu("ordersPendingQuoteContextMenu", (int)args.MouseEventArgs.ClientX, (int)args.MouseEventArgs.ClientY, attributes);
     }
 }

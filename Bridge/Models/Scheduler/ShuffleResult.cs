@@ -9,6 +9,7 @@
         public float StartHour { get; set; }
         public float ExpectedEndHour { get; set; }
         public float Duration { get; set; }
+        public bool IsDueToExceedDay { get; set; }
 
         public override bool Equals(object? obj)
         {

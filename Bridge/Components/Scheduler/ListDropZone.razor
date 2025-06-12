@@ -25,7 +25,7 @@
             <MudStack Row="true">
                 <MudText Class="drop-zone-title large-text-size">Drop Zone</MudText>
                 <MudSpacer/>
-                <div style="width:200px">
+                @* <div style="width:200px">
                     <MudSelect T="string"
                                ValueChanged="SortModeChanged"
                                Margin="Margin.None"
@@ -36,7 +36,7 @@
                         <MudSelectItem T="string" Value="@SchedulerSortMode.Numerical">@SchedulerSortMode.Numerical</MudSelectItem>
                         <MudSelectItem T="string" Value="@SchedulerSortMode.OutOfCalDate">@SchedulerSortMode.OutOfCalDate</MudSelectItem>
                     </MudSelect>
-                </div>
+                </div> *@
                 <div style="width:200px">
                     <MudTextField T="string"
                                   Label="Filter"
@@ -685,29 +685,6 @@
         if (WorkloadViewModel.WorkloadItems is null || !WorkloadViewModel.WorkloadItems.Any())
             return overdue;
 
-            var hi = WorkloadViewModel.WorkloadItems
-            .Where(x => x != null && x.TENumber != null).ToList();
-
-        var hi2 = hi.Select(x => new ScheduleItem()
-            {
-                TENumber = x.TENumber,
-            }).ToList();
-
-            var hi3 = hi.Select(x => new ScheduleItem()
-            {
-                TestEquipment = x,
-            }).ToList();
-
-        var hi4 = hi.Select(x => new ScheduleItem()
-            {
-                EstimatedDuration = Math.Max(x.EstimatedHoursToCalibrate ?? 0.5f, 0.5f),
-            }).ToList();
-
-        var hi5 = hi.Select(x => new ScheduleItem()
-            {
-                CellRGB = WorkloadViewModel.Departments.FirstOrDefault(y => x.DepartmentNumber == y.DepartmentNumber)?.DepartmentRGB ?? "rgb(100,100,100)"
-            }).ToList();
-
         var scheduleItems = WorkloadViewModel.WorkloadItems
             .Where(x => x != null && x.TENumber != null)
             .Select(x => new ScheduleItem()
@@ -715,7 +692,7 @@
                     TENumber = x.TENumber,
                     TestEquipment = x,
                     EstimatedDuration = Math.Max(x.EstimatedHoursToCalibrate ?? 0.5f, 0.5f),
-                    CellRGB = WorkloadViewModel.Departments.FirstOrDefault(y => x.DepartmentNumber == y.DepartmentNumber)?.DepartmentRGB ?? "rgb(100,100,100)"
+                    CellRGB = WorkloadViewModel.Departments.FirstOrDefault(y => x.DepartmentNumber == y.DepartmentNumber)?.DepartmentRGB ?? "rgb(100,100,100)",
                 }).ToList();
 
 

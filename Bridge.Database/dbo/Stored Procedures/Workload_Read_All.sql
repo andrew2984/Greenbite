@@ -32,22 +32,22 @@ BEGIN
 				[t_equip_info].[JobNumber] AS 'JobNumber',
 				[b_dep].[DepartmentRGB],
 				COUNT([t_equip_info].[TE Number]) AS 'TimesUsed'
-	FROM [TE-Dev-Copy].[dbo].[Equipment_Info] t_equip_info
-	LEFT OUTER JOIN [TE-Dev-Copy].dbo.[Manufacturers] t_manu
+	FROM [TE-Dev].[dbo].[Equipment_Info] t_equip_info
+	LEFT OUTER JOIN [TE-Dev].dbo.[Manufacturers] t_manu
 	ON [t_equip_info].[ManufID] = [t_manu].[Manuf ID]
-	LEFT OUTER JOIN [TE-Dev-Copy].dbo.[Equipment_Types] t_equip_types
+	LEFT OUTER JOIN [TE-Dev].dbo.[Equipment_Types] t_equip_types
 	ON [t_equip_info].[EquipID] = [t_equip_types].[Equip ID]
-	LEFT OUTER JOIN [TE-Dev-Copy].dbo.[Calibration_Info] t_cal_info
+	LEFT OUTER JOIN [TE-Dev].dbo.[Calibration_Info] t_cal_info
 	ON [t_cal_info].[TE Number] = [t_equip_info].[TE Number]
-	LEFT OUTER JOIN [TE-Dev-Copy].dbo.[Calibration_Types] t_cal_types
+	LEFT OUTER JOIN [TE-Dev].dbo.[Calibration_Types] t_cal_types
 	ON [t_cal_types].[Cal ID] = [t_cal_info].[CalType]
-	LEFT OUTER JOIN [TE-Dev-Copy].dbo.[Departments] t_dep
+	LEFT OUTER JOIN [TE-Dev].dbo.[Departments] t_dep
 	ON [t_dep].Dep = [t_cal_info].Dep
 	LEFT OUTER JOIN [dbo].[Department] b_dep
-	ON ([b_dep].DepartmentNumber = [t_dep].Dep OR ([b_dep].DepartmentNumber IS NULL AND [t_dep].Dep IS NULL))
-	LEFT OUTER JOIN [TE-Dev-Copy].dbo.[Areas] t_areas
+	ON ([b_dep].DepartmentNumber = [t_dep].Dep COLLATE DATABASE_DEFAULT OR ([b_dep].DepartmentNumber IS NULL AND [t_dep].Dep IS NULL))
+	LEFT OUTER JOIN [TE-Dev].dbo.[Areas] t_areas
 	ON [t_areas].[AreaID] = [t_equip_info].[Location]
-	LEFT OUTER JOIN [TE-Dev-Copy].dbo.[TEUsed] t_used
+	LEFT OUTER JOIN [TE-Dev].dbo.[TEUsed] t_used
 	ON [t_used].[TE Number] = [t_equip_info].[TE Number]
 	GROUP BY b_dep.DepartmentRGB,
 				[t_equip_info].[TE Number], 

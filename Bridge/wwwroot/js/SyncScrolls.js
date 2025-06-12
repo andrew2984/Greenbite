@@ -4,9 +4,6 @@
     let timeline = document.getElementById(timelineId);
     let dropZone = document.getElementById(dropZoneId);
 
-    console.log(dropZoneId);
-    console.log(dropZone);
-
     var success = nameCol != null && grid != null;
     if (success) {
         function nameScrollHandler() {

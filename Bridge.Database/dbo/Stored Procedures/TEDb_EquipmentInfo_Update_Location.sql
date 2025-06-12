@@ -16,7 +16,7 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	UPDATE [TE-Dev-Copy].[dbo].[Equipment_Info] 
+	UPDATE [TE-Dev].[dbo].[Equipment_Info] 
 	SET [Location] = @AreaId,
 		[Location Date] = GETDATE()
 	WHERE [TE Number] IN ( SELECT * FROM @TENumberList)

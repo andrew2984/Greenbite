@@ -66,7 +66,6 @@
     <Build Include="dbo\Tables\TestHouse.sql" />
     <Build Include="dbo\Tables\TestEquipment.sql" />
     <Build Include="dbo\Tables\ScheduleItem.sql" />
-    <Build Include="dbo\Tables\Role.sql" />
     <Build Include="dbo\Tables\PackingNoteTestEquipment.sql" />
     <Build Include="dbo\Tables\PackingNote.sql" />
     <Build Include="dbo\Tables\InvoiceStatus.sql" />
@@ -92,7 +91,6 @@
     <Build Include="dbo\Stored Procedures\ScheduleItem_Read_StartedItems.sql" />
     <Build Include="dbo\Stored Procedures\ScheduleItem_Read_ByStartDate.sql" />
     <Build Include="dbo\Stored Procedures\ScheduleItem_Create.sql" />
-    <Build Include="dbo\Stored Procedures\Role_Read_All.sql" />
     <Build Include="dbo\Stored Procedures\PackingNote_Read_All.sql" />
     <Build Include="dbo\Stored Procedures\PackingNote_Create.sql" />
     <Build Include="dbo\Stored Procedures\InvoiceStatus_Update.sql" />
@@ -150,5 +148,24 @@
     <Build Include="dbo\Stored Procedures\EmailTemplateModel_Delete.sql" />
     <Build Include="dbo\User Defined Types\TENumberList.sql" />
     <Build Include="dbo\User Defined Types\TENumberArea.sql" />
+    <Build Include="dbo\Tables\UserPrivilege.sql" />
+    <Build Include="dbo\Tables\SchedulerUserCellMode.sql" />
+    <Build Include="dbo\Tables\ScheduleItemPendingQuote.sql" />
+    <Build Include="dbo\Tables\Privilege.sql" />
+    <Build Include="dbo\Tables\PendingQuote.sql" />
+    <Build Include="dbo\Stored Procedures\WorkPattern_Update.sql" />
+    <Build Include="dbo\Stored Procedures\WorkPattern_Delete_OvertimeOnUserDate.sql" />
+    <Build Include="dbo\Stored Procedures\WorkPattern_Delete_OvertimeOnUserAfterDate.sql" />
+    <Build Include="dbo\Stored Procedures\SchedulerUserCellMode_Upsert.sql" />
+    <Build Include="dbo\Stored Procedures\SchedulerUserCellMode_Read_ByUserId.sql" />
+    <Build Include="dbo\Stored Procedures\ScheduleItem_Update_ItemsShuffledPlusCreate.sql" />
+    <Build Include="dbo\Stored Procedures\ScheduleItem_Update_ItemsShuffled.sql" />
+    <Build Include="dbo\Stored Procedures\ScheduleItem_Read_AfterDateAndByUserId.sql" />
+    <Build Include="dbo\Stored Procedures\Privilege_Read_All.sql" />
+    <Build Include="dbo\Stored Procedures\PendingQuote_Read_All.sql" />
+    <Build Include="dbo\Stored Procedures\PendingQuote_Create.sql" />
+    <Build Include="dbo\User Defined Types\ShuffleResultsTable.sql" />
+    <Build Include="dbo\User Defined Types\ScheduleItemIdList.sql" />
+    <Build Include="dbo\User Defined Types\PrivilegeIdTable.sql" />
   </ItemGroup>
 </Project>

@@ -5,6 +5,7 @@
 
 ::deep .bridge-toolbar {
     height: calc(30px + 2vh);
+    padding: 4px;
 }
 
 ::deep .nav-buttons {
@@ -33,6 +34,12 @@
     align-self: center;
     transform: translateY(-2px);
     font-size: calc(10px + 1vh);
+}
+
+::deep .bridge-nav-link {
+    width: fit-content;
+    padding: 0px;
+    align-self: center;
 }
 
 ::deep .config-button {

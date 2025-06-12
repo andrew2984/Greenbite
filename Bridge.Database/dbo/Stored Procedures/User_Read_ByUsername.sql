@@ -13,6 +13,13 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	SELECT * FROM [dbo].[User]
+	SELECT * FROM [dbo].[User] u
+	WHERE [Username] = @Username;
+
+	SELECT * FROM [dbo].[User] u
+	INNER JOIN [dbo].[UserPrivilege] up
+	ON u.UserId = up.UserId
+	INNER JOIN [dbo].[Privilege] p
+	ON up.PrivilegeId = p.PrivilegeId
 	WHERE [Username] = @Username;
 END

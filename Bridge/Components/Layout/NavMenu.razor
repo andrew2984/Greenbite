@@ -16,10 +16,17 @@
                ToolBarClass="bridge-toolbar">
         <MudStack Row="true"
                   Class="top-bar-stack">
-            <MudText Typo="Typo.h5"
-                     Class="ml-1 mr-3 bridge-title">
-                     BRIDGE
-            </MudText>
+            <MudNavLink Href=""
+                        Match="NavLinkMatch.Prefix"
+                        Ripple="false"
+                        Class="bridge-nav-link"
+                        ActiveClass="bridge-nav-link">
+                <MudText Typo="Typo.h5"
+                         Class="ml-1 mr-3 bridge-title">
+                    BRIDGE
+                </MudText>
+            </MudNavLink>
+
             <MudStack Row="true"
                       Class="top-bar-stack">
                 @foreach (var pageRoutePair in pageRouteDict)

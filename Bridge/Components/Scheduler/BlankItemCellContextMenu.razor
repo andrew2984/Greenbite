@@ -92,50 +92,92 @@
 
     <Seperator CssClass="shrink-separator" />
 
-    <MudMenu OpenChanged="SubMenuOpenChanged"
-             AnchorOrigin="Origin.TopLeft"
-             TransformOrigin="Origin.TopRight">
-        <ActivatorContent>
-            <div style="display:flex; align-content: center">
-                <MudIcon Icon="@Icons.Material.Filled.MoreTime"
-                         Size="Size.Small"
-                         Class="mr-2" />
-                <p style="margin:auto" class="small-text-size">Add Overtime</p>
-            </div>
-        </ActivatorContent>
-        <ChildContent>
-            <div>
-                <div style="display:flex">
-                    <b style="margin:auto" class="small-text-size">Add Overtime</b>
-                </div>
-                <MudNumericField T="float"
-                                 Min="0.5f"
-                                 HideSpinButtons="true"
-                                 Label="Duration (Hours)"
-                                 OnKeyDown="OnOvertimeDurationFieldKeyPressed"
-                                 @bind-Value="overtimeDuration"
-                                 Immediate="true"
-                                 Variant="Variant.Filled"
-                                 Class="shrink-field disable-field-buttons"
-                                 Margin="Margin.Dense"/>
-                <div style="display:flex">
-                    <MudButton Class="mt-1 mb-1"
-                               Style="margin:auto"
-                               Variant="Variant.Filled"
-                               Color="Color.Success"
-                               Size="Size.Small"
-                               OnClick="SubmitOvertime">
-                        <MudText Class="default-text-size">Submit</MudText>
-                    </MudButton>
-                </div>
-            </div>
-        </ChildContent>
-    </MudMenu>
-
-    @if (HasOvertime())
+    @if (!HasOvertime())
     {
+        <MudMenu OpenChanged="SubMenuOpenChanged"
+                 AnchorOrigin="Origin.TopLeft"
+                 TransformOrigin="Origin.TopRight">
+            <ActivatorContent>
+                <div style="display:flex; align-content: center">
+                    <MudIcon Icon="@Icons.Material.Filled.MoreTime"
+                             Size="Size.Small"
+                             Class="mr-2" />
+                    <p style="margin:auto" class="small-text-size">Add Overtime</p>
+                </div>
+            </ActivatorContent>
+            <ChildContent>
+                <div>
+                    <div style="display:flex">
+                        <b style="margin:auto" class="small-text-size">Add Overtime</b>
+                    </div>
+                    <MudNumericField T="float"
+                                     Min="0.5f"
+                                     HideSpinButtons="true"
+                                     Label="Duration (Hours)"
+                                     OnKeyDown="OnOvertimeDurationFieldKeyPressed"
+                                     @bind-Value="overtimeDuration"
+                                     Immediate="true"
+                                     Variant="Variant.Filled"
+                                     Class="shrink-field disable-field-buttons"
+                                     Margin="Margin.Dense"/>
+                    <div style="display:flex">
+                        <MudButton Class="mt-1 mb-1"
+                                   Style="margin:auto"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Success"
+                                   Size="Size.Small"
+                                   OnClick="SubmitOvertime">
+                            <MudText Class="default-text-size">Submit</MudText>
+                        </MudButton>
+                    </div>
+                </div>
+            </ChildContent>
+        </MudMenu>
+    }
+    else
+    {
+        <MudMenu OpenChanged="SubMenuOpenChanged"
+                 AnchorOrigin="Origin.TopLeft"
+                 TransformOrigin="Origin.TopRight">
+            <ActivatorContent>
+                <div style="display:flex; align-content: center">
+                    <MudIcon Icon="@Icons.Material.Filled.MoreTime"
+                             Size="Size.Small"
+                             Class="mr-2" />
+                    <p style="margin:auto" class="small-text-size">Amend Overtime</p>
+                </div>
+            </ActivatorContent>
+            <ChildContent>
+                <div>
+                    <div style="display:flex">
+                        <b style="margin:auto" class="small-text-size">Amend Overtime</b>
+                    </div>
+                    <MudNumericField T="float"
+                                     Min="0.5f"
+                                     HideSpinButtons="true"
+                                     Label="Duration (Hours)"
+                                     OnKeyDown="OnOvertimeDurationFieldKeyPressed"
+                                     @bind-Value="overtimeDuration"
+                                     Immediate="true"
+                                     Variant="Variant.Filled"
+                                     Class="shrink-field disable-field-buttons"
+                                     Margin="Margin.Dense" />
+                    <div style="display:flex">
+                        <MudButton Class="mt-1 mb-1"
+                                   Style="margin:auto"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Success"
+                                   Size="Size.Small"
+                                   OnClick="SubmitOvertime">
+                            <MudText Class="default-text-size">Submit</MudText>
+                        </MudButton>
+                    </div>
+                </div>
+            </ChildContent>
+        </MudMenu>
 
         <Seperator CssClass="shrink-separator" />
+
         <Item CssClass="small-text-size shrink-menu-item no-padding" OnClick="RemoveOvertimeClicked">
             <div style="display:flex; align-content: center">
                 <MudIcon Icon="@Icons.Material.Filled.RemoveCircleOutline"
@@ -328,6 +370,110 @@
     {
         int addDays = (startDate.Date - (ViewModel.SelectedDate?.Date ?? DateTime.Now.Date)).Days;
         float newTime = ViewModel.GetDayWorkPattern(employeeId, addDays).WorkHours + overtimeDuration;
+
+        if (HasOvertime())
+        {
+            var newWorkPatterns = ViewModel.AllWorkPatterns
+                    .Where(x => x.UserId == employeeId && (!x.IsOvertime || (x.StartDate.Date != startDate.Date && x.EndDate?.Date != startDate.Date)))
+                    .ToList();
+
+            var nonOvertimeDayWorkPatternDict = ViewModel.GetDayWorkPatternDict(newWorkPatterns, ViewModel.Users.Where(x => x.UserId == employeeId).ToList(), 1);
+
+            var nonOvertimeHours = nonOvertimeDayWorkPatternDict[employeeId].Last().WorkHours;
+            var currWorkPattern = ViewModel.GetDayWorkPattern(employeeId, addDays);
+            var currHours = currWorkPattern.WorkHours;
+
+            newTime = nonOvertimeHours + overtimeDuration;
+
+            var amendedWorkPattern = new WorkPattern()
+                {
+                    WorkPatternId = currWorkPattern.WorkPatternId ?? -1,
+                    MondayHours = newTime,
+                    TuesdayHours = newTime,
+                    WednesdayHours = newTime,
+                    ThursdayHours = newTime,
+                    FridayHours = newTime,
+                    SaturdayHours = newTime,
+                    SundayHours = newTime,
+                    UserId = employeeId,
+                    StartDate = startDate,
+                    EndDate = startDate,
+                    IsOvertime = true
+                };
+
+
+            if (newTime < currHours)
+            {
+                var employeeSchedule = ViewModel.EmployeeSchedulesByDay[employeeId];
+
+                if (employeeSchedule != null && employeeSchedule.Count > addDays)
+                {
+                    ConflictState conflictState;
+                    bool shouldAmend = false;
+
+                    var daySchedule = employeeSchedule.ElementAt(addDays).OrderBy(x => x.StartHour);
+                    var work = daySchedule.FirstOrDefault();
+                    if (work != null)
+                    {
+                        newWorkPatterns.Add(amendedWorkPattern);
+                        conflictState = await ViewModel.ScheduleConflictState(employeeId, ViewModel.SelectedDate?.Date, work.StartHour, work.EstimatedDuration, work.ScheduleItemId, addDays, work, newWorkPatterns);
+                    }
+                    else
+                    {
+                        conflictState = new ConflictState(SchedulerConflictEnum.NoIssue);
+                        shouldAmend = true;
+                    }
+
+                    switch (conflictState.Result)
+                    {
+                        case SchedulerConflictEnum.NoIssue:
+                            shouldAmend = true;
+                            break;
+                        case SchedulerConflictEnum.HasConflict:
+                            shouldAmend = await ShowConfirmation($"This will auto-shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
+                            break;
+                        case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                            //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                            shouldAmend = true;
+                            break;
+                        case SchedulerConflictEnum.HasConflictWithLocked:
+                            var conflict = conflictState.Conflicts.First();
+
+                            if (conflict.IsAnnualLeave)
+                            {
+                                var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                                await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with annual leave:\n{name}");
+                            }
+                            else
+                            {
+                                var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                                var date = conflict.StartDate?.ToString("dd/MM/yy");
+                                await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                            }
+                            break;
+                    }
+
+                    if (shouldAmend)
+                    {
+                        await ViewModel.UpdateWorkPattern(amendedWorkPattern);
+
+                        if (conflictState.ShuffledItems != null && conflictState.ShuffledItems.Any())
+                        {
+                            await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+                        }
+
+                        if (ViewModel.InvokeStateHasChanged != null)
+                            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+                        return true;
+                    }
+                }
+            }
+        }
+        else
+        {
+            newTime = ViewModel.GetDayWorkPattern(employeeId, addDays).WorkHours + overtimeDuration;
+        }
 
         var overtimeWorkPattern = new WorkPattern()
         {

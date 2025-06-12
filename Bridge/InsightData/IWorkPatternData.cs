@@ -17,7 +17,8 @@ namespace Bridge.InsightData
         #endregion
 
         #region Update
-
+        [Sql("WorkPattern_Update")]
+        Task<int> UpdateWorkPattern(WorkPattern request);
         #endregion
 
         #region Delete

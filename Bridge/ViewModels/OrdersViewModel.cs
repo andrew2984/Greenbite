@@ -23,7 +23,7 @@ namespace Bridge.ViewModels
         {
             { OrdersStatic.History.Parameter, typeof(OrdersTable) },
             { OrdersStatic.PendingQuotes.Parameter, typeof(OrdersPendingQuotes) },
-            { OrdersStatic.PendingPurchaseOrders.Parameter, typeof(OrdersPendingPurchaseOrders) }
+            /*{ OrdersStatic.PendingPurchaseOrders.Parameter, typeof(OrdersPendingPurchaseOrders) }*/
         };
 
         public OrdersViewModel(IOrdersRepository ordersRepo)

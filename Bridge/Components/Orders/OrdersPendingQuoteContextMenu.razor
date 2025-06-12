@@ -1,0 +1,52 @@
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Orders
+@using Bridge.Models.Scheduler
+@using Bridge.Repositories
+@using Bridge.Repositories.Contracts
+@using Bridge.ViewModels
+@inject WorkloadViewModel ViewModel
+@inject IDialogService DialogService
+@inject ISchedulerRepository repo
+@inherits ViewBase
+
+<ContextMenu @ref="contextMenu"
+             Id="ordersPendingQuoteContextMenu"
+             AutoHideEvent="AutoHideEvent.MouseUp"
+             OnAppearing="OnMenuOpen"
+             OnHiding="OnMenuHide">
+    <Item OnClick="AcceptedClicked">Accepted</Item>
+</ContextMenu>
+
+@code {
+    public List<WorkloadItem> WorkloadItems { get; set; }
+
+    public OrderPendingQuote PendingQuote { get; set; }
+
+    private ContextMenu contextMenu;
+
+    public bool IsSingleWorkloadItem() => WorkloadItems.Count == 1;
+
+    public async Task OnMenuOpen(MenuAppearingEventArgs e)
+    {
+        if (e.ContextMenuTrigger is null)
+        {
+            var data = (Dictionary<string, object>)e.Data;
+            PendingQuote = (OrderPendingQuote)data["PendingQuote"];
+        }
+        else
+        {
+            PendingQuote = (OrderPendingQuote)e.ContextMenuTrigger.Attributes["PendingQuote"];
+        }
+    }
+
+    public async Task OnMenuHide(MenuHidingEventArgs e)
+    {
+    }
+
+    public async Task AcceptedClicked()
+    {
+
+    }
+}

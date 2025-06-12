@@ -266,7 +266,9 @@ namespace Bridge.Services
 
                 bool hasOverlap = futureItem.StartDate?.Date < prevExpectedEndDateHour.ExpectedEndDate?.Date ||
                     (futureItem.StartDate?.Date == prevExpectedEndDateHour.ExpectedEndDate?.Date && futureItem.StartHour < prevExpectedEndDateHour.ExpectedEndHour);
-                if (checkAll || hasOverlap)
+
+                bool exceedsDay = futureItem.ExpectedEndHour > userDailyWorkHours.FirstOrDefault(x => x.Date.Date == futureItem.ExpectedEndDate).WorkHours;
+                if (checkAll || hasOverlap || exceedsDay)
                 {
                     // Shuffle failed as it would affect locked item
                     if (hasOverlap && futureItem.IsLocked)
@@ -306,7 +308,8 @@ namespace Bridge.Services
                                 StartHour = newStartHour,
                                 ExpectedEndDate = (DateTime)prevExpectedEndDateHour.ExpectedEndDate,
                                 ExpectedEndHour = (float)prevExpectedEndDateHour.ExpectedEndHour,
-                                Duration = futureItem.EstimatedDuration
+                                Duration = futureItem.EstimatedDuration,
+                                IsDueToExceedDay = exceedsDay
                             });
                     }
                 }

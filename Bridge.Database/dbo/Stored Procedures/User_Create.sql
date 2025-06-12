@@ -8,7 +8,7 @@ CREATE PROCEDURE [dbo].[User_Create]
 	@Username nvarchar(50),
 	@FirstName nvarchar(50),
 	@LastName nvarchar(50),
-	@RoleId int
+	@Privileges PrivilegeIdTable READONLY
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -16,8 +16,16 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	INSERT INTO [dbo].[User] ([Username], [FirstName], [LastName], [RoleId])
-	VALUES (@Username, @FirstName, @LastName, @RoleId)
+	
+	DECLARE @inserted_id int
+
+	INSERT INTO [dbo].[User] ([Username], [FirstName], [LastName])
+	VALUES (@Username, @FirstName, @LastName)
+
+	SET @inserted_id = SCOPE_IDENTITY()
+
+	INSERT INTO [dbo].[UserPrivilege] (UserId, PrivilegeId)
+	SELECT @inserted_id, p.PrivilegeId FROM @Privileges p
 
 	SELECT TOP 1 * FROM [dbo].[ScheduleItem] ORDER BY ScheduleItemId DESC
 END

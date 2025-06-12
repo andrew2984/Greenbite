@@ -129,8 +129,8 @@ namespace Bridge.ViewModels
                 int daysToAdd = i;
                 List<ScheduleItem> scheduleItems = await schedulerRepo.GetDropZoneScheduleItemsByDate(SelectedDate?.AddDays(daysToAdd));
                 scheduleItems = scheduleItems
-                    .Where(x => (x.TENumber != null && x.TestEquipment.Location != null && !x.TestEquipment.Location.Contains("Scrapped")) || x.TENumber is null)
-                    .Where(x => (x.TENumber != null && x.TestEquipment.CalibrationType != null && x.TestEquipment.CalibrationType.Contains("Class 1")) || x.TENumber is null)
+                    .Where(x => (x.TENumber != null && x.TestEquipment.Location != null && (!x.TestEquipment.Location.Contains("Scrapped") && !x.TestEquipment.Location.Contains("Sold No longer"))) || x.TENumber is null)
+                    .Where(x => (x.TENumber != null && x.TestEquipment.CalibrationType != null && (x.TestEquipment.CalibrationType.Contains("Class 1") || x.TestEquipment.CalibrationType.Contains("Transfer Standard (Int)") || x.TestEquipment.CalibrationType.Contains("Transfer Standard (Ext)"))) || x.TENumber is null)
                     .ToList();
 
                 /*if (scheduleItems.IsNullOrEmpty())
@@ -416,9 +416,9 @@ namespace Bridge.ViewModels
                     .Where(x => shuffledItems.Select(y => y.ScheduleItemId).Contains(x.ScheduleItemId) && x.ScheduleItemId != scheduleItemId)
                     .ToList();
 
-                if (shuffledItems.Count > 1)
+                if (shuffledItems.Where(x => !x.IsDueToExceedDay).Count() > 1)
                     return new ConflictState(SchedulerConflictEnum.HasConflict, shuffledItems, conflicts);
-                else if (shuffledItems.Any() && shuffledItems.First().ExpectedEndDate.Date > startDate.Date)
+                else if (shuffledItems.Count > 1 || (shuffledItems.Any() && shuffledItems.First().ExpectedEndDate.Date > startDate.Date))
                     return new ConflictState(SchedulerConflictEnum.ExceedsAndShowConfirmation, shuffledItems, conflicts);
                 else
                     return new ConflictState(SchedulerConflictEnum.NoIssue);
@@ -466,6 +466,8 @@ namespace Bridge.ViewModels
 
                 DragPayload = null;
                 IsDragging = false;
+
+                IsNewScheduleItem = false;
 
                 await PopulateSchedules();
             }
@@ -675,5 +677,45 @@ namespace Bridge.ViewModels
             await PopulateSchedules();
         }
 
+        public async Task UpdateWorkPattern(WorkPattern workPattern)
+        {
+            await workPatternRepo.UpdateWorkPattern(workPattern);
+
+            await PopulateSchedules();
+        }
+
+        public List<EmployeeSchedule> GetDistinctNames(List<EmployeeSchedule> employeeSchedules)
+        {
+            foreach (var employee in employeeSchedules)
+            {
+                // If more than one employee with specific first name
+                var matchingEmployees = employeeSchedules.Where(x => x.FirstName == employee.FirstName);
+                if (matchingEmployees.Count() > 1)
+                {
+                    employee.DisplayName = GetDistinctName(employee, matchingEmployees, 1);
+                }
+                else
+                {
+                    employee.DisplayName = employee.FirstName;
+                }
+            }
+
+            return employeeSchedules;
+        }
+
+        private string GetDistinctName(EmployeeSchedule subject, IEnumerable<EmployeeSchedule> matchingEmployees, int surnameCharacters)
+        {
+            // End if there's only one match or surname's finished
+            if (matchingEmployees.Count(x => x.LastName.Substring(0, surnameCharacters) == subject.LastName.Substring(0, surnameCharacters)) == 1)
+            {
+                return $"{subject.FirstName} {subject.LastName.Substring(0, surnameCharacters)}.";
+            }
+            else if (surnameCharacters >= subject.LastName.Length)
+            {
+                return $"{subject.FirstName} {subject.LastName}";
+            }
+
+            return GetDistinctName(subject, matchingEmployees, surnameCharacters + 1);
+        }
     }
 }

@@ -24,22 +24,22 @@ BEGIN
 		[b_dep].[DepartmentRGB],
 		[t_areas].[Area_Description] AS 'Location',
 		COUNT([t_equip_info].[TE Number]) AS 'TimesUsed'
-	FROM [TE-Dev-Copy].dbo.[Equipment_Info] t_equip_info
-	JOIN [TE-Dev-Copy].dbo.[Manufacturers] t_manu
+	FROM [TE-Dev].dbo.[Equipment_Info] t_equip_info
+	JOIN [TE-Dev].dbo.[Manufacturers] t_manu
 	ON [t_equip_info].[ManufID] = [t_manu].[Manuf ID]
-	JOIN [TE-Dev-Copy].dbo.[Equipment_Types] t_equip_types
+	JOIN [TE-Dev].dbo.[Equipment_Types] t_equip_types
 	ON [t_equip_info].[EquipID] = [t_equip_types].[Equip ID]
-	JOIN [TE-Dev-Copy].dbo.[Calibration_Info] t_cal_info
+	JOIN [TE-Dev].dbo.[Calibration_Info] t_cal_info
 	ON [t_cal_info].[TE Number] = [t_equip_info].[TE Number]
-	JOIN [TE-Dev-Copy].dbo.[Calibration_Types] t_cal_types
+	JOIN [TE-Dev].dbo.[Calibration_Types] t_cal_types
 	ON [t_cal_types].[Cal ID] = [t_cal_info].[CalType]
-	JOIN [TE-Dev-Copy].dbo.[Departments] t_dep
+	JOIN [TE-Dev].dbo.[Departments] t_dep
 	ON [t_dep].Dep = [t_cal_info].Dep
 	JOIN [dbo].[Department] b_dep
 	ON [b_dep].DepartmentId = [t_dep].Dep
-	JOIN [TE-Dev-Copy].dbo.[Areas] t_areas
+	JOIN [TE-Dev].dbo.[Areas] t_areas
 	ON [t_areas].[AreaID] = [t_equip_info].[Location]
-	JOIN [TE-Dev-Copy].dbo.[TEUsed] t_used
+	JOIN [TE-Dev].dbo.[TEUsed] t_used
 	ON [t_used].[TE Number] = [t_equip_info].[TE Number]
 
 	WHERE [t_used].[Date Used] >= DATEADD(YYYY, -5, CAST(CURRENT_TIMESTAMP AS DATE))
