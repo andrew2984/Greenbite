@@ -1,0 +1,591 @@
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Repositories
+@using Bridge.Repositories.Contracts
+@using Bridge.Services
+@using Bridge.ViewModels
+@using MudBlazor.Utilities
+@inject SchedulerViewModel ViewModel
+@inject ISchedulerRepository repo
+@inject IBlazorContextMenuService contextMenuService
+@inject TENumberToStringService TENumberService
+@inherits ViewBase
+
+<ContextMenu @ref="contextMenu"
+             Id="blankItemContextMenu"
+             AutoHideEvent="AutoHideEvent.MouseUp"
+             OnAppearing="OnContextMenuOpen"
+             OnHiding="OnContextMenuHide">
+    <MudMenu OpenChanged="SubMenuOpenChanged"
+             AnchorOrigin="Origin.TopLeft"
+             TransformOrigin="Origin.TopRight">
+        <ActivatorContent>
+            <div style="display:flex; align-content: center">
+                <MudIcon Icon="@Icons.Material.Filled.PostAdd"
+                         Size="Size.Small"
+                         Class="mr-2"/>
+                <p style="margin:auto" class="small-text-size">Add New Cell</p>
+            </div>
+        </ActivatorContent>
+        <ChildContent>
+            <div>
+                <div style="display:flex">
+                    <b style="margin:auto" class="small-text-size">Add New Cell</b>
+                </div>
+                <MudAutocomplete T="string"
+                                 Immediate="true"
+                                 SearchFunc="SearchFunc"
+                                 Label="Name"
+                                 ValueChanged="CustomNameChanged"
+                                 CoerceText="false"
+                                 CoerceValue="true"
+                                 OpenChanged="SetIsInFocus"
+                                 Variant="Variant.Filled"
+                                 Class="shrink-field disable-field-buttons"
+                                 Margin="Margin.Dense" />
+                <MudNumericField T="float"
+                                 Min="0.5f"
+                                 Max="9"
+                                 HideSpinButtons="true"
+                                 Label="Duration (Hours)"
+                                 OnKeyDown="OnDurationFieldKeyPressed"
+                                 @bind-Value="endDuration"
+                                 Immediate="true"
+                                 Variant="Variant.Filled"
+                                 Margin="Margin.Dense"
+                                 Error="isErroneous"
+                                 Class="shrink-field disable-field-buttons"
+                                 ErrorText="@($"Max duration is {maxDuration.ToString("#.#")}")" />
+                <div>
+                    <MudColorPicker @bind-Value="cellColour"
+                                    Class="new-colour-picker shrink-field disable-field-buttons"
+                                    Style="@($"--colour:{GetRGBString()}")"
+                                    Label="Colour"
+                                    PickerOpened="@(() => SetIsInFocus(true))"
+                                    PickerClosed="@(() => SetIsInFocus(false))"
+                                    Placeholder="Select Colour"
+                                    ColorPickerView="ColorPickerView.Spectrum"
+                                    ShowAlpha="false"
+                                    ShowModeSwitch="false"
+                                    PickerVariant="PickerVariant.Inline"
+                                    Variant="Variant.Filled"
+                                    Margin="Margin.Dense"
+                                    ColorPickerMode="ColorPickerMode.RGB"
+                                    AnchorOrigin="Origin.BottomRight" />
+                </div>
+                <div style="display:flex">
+                    <MudButton Class="mt-1 mb-1"
+                               Style="margin:auto"
+                               Variant="Variant.Filled"
+                               Color="Color.Success"
+                               Size="Size.Small"
+                               OnClick="SubmitAddNewCell">
+                        <MudText Class="default-text-size">Submit</MudText>
+                    </MudButton>
+                </div>
+            </div>
+        </ChildContent>
+    </MudMenu>
+
+    <Seperator CssClass="shrink-separator" />
+
+    @if (!HasOvertime())
+    {
+        <MudMenu OpenChanged="SubMenuOpenChanged"
+                 AnchorOrigin="Origin.TopLeft"
+                 TransformOrigin="Origin.TopRight">
+            <ActivatorContent>
+                <div style="display:flex; align-content: center">
+                    <MudIcon Icon="@Icons.Material.Filled.MoreTime"
+                             Size="Size.Small"
+                             Class="mr-2" />
+                    <p style="margin:auto" class="small-text-size">Add Overtime</p>
+                </div>
+            </ActivatorContent>
+            <ChildContent>
+                <div>
+                    <div style="display:flex">
+                        <b style="margin:auto" class="small-text-size">Add Overtime</b>
+                    </div>
+                    <MudNumericField T="float"
+                                     Min="0.5f"
+                                     HideSpinButtons="true"
+                                     Label="Duration (Hours)"
+                                     OnKeyDown="OnOvertimeDurationFieldKeyPressed"
+                                     @bind-Value="overtimeDuration"
+                                     Immediate="true"
+                                     Variant="Variant.Filled"
+                                     Class="shrink-field disable-field-buttons"
+                                     Margin="Margin.Dense"/>
+                    <div style="display:flex">
+                        <MudButton Class="mt-1 mb-1"
+                                   Style="margin:auto"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Success"
+                                   Size="Size.Small"
+                                   OnClick="SubmitOvertime">
+                            <MudText Class="default-text-size">Submit</MudText>
+                        </MudButton>
+                    </div>
+                </div>
+            </ChildContent>
+        </MudMenu>
+    }
+    else
+    {
+        <MudMenu OpenChanged="SubMenuOpenChanged"
+                 AnchorOrigin="Origin.TopLeft"
+                 TransformOrigin="Origin.TopRight">
+            <ActivatorContent>
+                <div style="display:flex; align-content: center">
+                    <MudIcon Icon="@Icons.Material.Filled.MoreTime"
+                             Size="Size.Small"
+                             Class="mr-2" />
+                    <p style="margin:auto" class="small-text-size">Amend Overtime</p>
+                </div>
+            </ActivatorContent>
+            <ChildContent>
+                <div>
+                    <div style="display:flex">
+                        <b style="margin:auto" class="small-text-size">Amend Overtime</b>
+                    </div>
+                    <MudNumericField T="float"
+                                     Min="0.5f"
+                                     HideSpinButtons="true"
+                                     Label="Duration (Hours)"
+                                     OnKeyDown="OnOvertimeDurationFieldKeyPressed"
+                                     @bind-Value="overtimeDuration"
+                                     Immediate="true"
+                                     Variant="Variant.Filled"
+                                     Class="shrink-field disable-field-buttons"
+                                     Margin="Margin.Dense" />
+                    <div style="display:flex">
+                        <MudButton Class="mt-1 mb-1"
+                                   Style="margin:auto"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Success"
+                                   Size="Size.Small"
+                                   OnClick="SubmitOvertime">
+                            <MudText Class="default-text-size">Submit</MudText>
+                        </MudButton>
+                    </div>
+                </div>
+            </ChildContent>
+        </MudMenu>
+
+        <Seperator CssClass="shrink-separator" />
+
+        <Item CssClass="small-text-size shrink-menu-item no-padding" OnClick="RemoveOvertimeClicked">
+            <div style="display:flex; align-content: center">
+                <MudIcon Icon="@Icons.Material.Filled.RemoveCircleOutline"
+                         Size="Size.Small"
+                         Class="mr-2" />
+                <p style="margin:auto" class="small-text-size">Remove Overtime</p>
+            </div>
+        </Item>
+    }
+</ContextMenu>
+
+@code {
+    private ContextMenu contextMenu;
+    private bool isSubMenuOpen = false;
+    int employeeId;
+    private string newName = string.Empty;
+    private float startHour = 0;
+    private DateTime startDate;
+    private bool isInFocus = false;
+    private float initialDuration = 0;
+    private float endDuration = 0;
+    private float maxDuration = 0;
+    private bool isErroneous = false;
+    private MudColor cellColour = new(0, 50, 100, 1);
+    private IEnumerable<string> autocompleteCustomNames => ViewModel.CustomScheduleCells.Select(x => x.CustomScheduleCellName);
+    private float overtimeDuration = 0;
+
+    public async Task OnContextMenuOpen(MenuAppearingEventArgs e)
+    {
+        isErroneous = false;
+
+        if (e.ContextMenuTrigger is null)
+        {
+            var data = (Dictionary<string, object>)e.Data;
+            startHour = (float)data["StartHour"];
+            employeeId = (int)data["EmployeeId"];
+            startDate = (DateTime)data["StartDate"];
+        }
+        else
+        {
+            startHour = (float)e.ContextMenuTrigger.Attributes["StartHour"];
+            employeeId = (int)e.ContextMenuTrigger.Attributes["EmployeeId"];
+            startDate = (DateTime)e.ContextMenuTrigger.Attributes["StartDate"];
+        }
+
+        newName = string.Empty;
+        cellColour = new(0, 50, 100, 1);
+        initialDuration = 0.5f;
+        endDuration = initialDuration;
+        maxDuration = GetMaxDuration();
+    }
+
+    public async Task OnContextMenuHide(MenuHidingEventArgs e)
+    {
+        if (isInFocus || isSubMenuOpen)
+            e.PreventHide = true;
+    }
+
+    public async Task SubMenuOpenChanged(bool isOpen)
+    {
+        isSubMenuOpen = isOpen;
+
+        if (!isSubMenuOpen)
+            await contextMenuService.HideMenu(contextMenu.Id);
+    }
+
+    public async Task SetIsInFocus(bool isInFocus)
+    {
+        this.isInFocus = isInFocus;
+    }
+
+    public float GetMaxDuration()
+    {
+        if (employeeId > 0)
+        {
+            var schedule = ViewModel.EmployeeSchedules
+                .First(x => x.UserId == employeeId).ScheduleItems
+                .OrderBy(x => x.StartHour)
+                .ToList();
+
+            var nextScheduleItem = schedule.FirstOrDefault(x => x.StartHour > startHour);
+
+            if (nextScheduleItem != null)
+                return nextScheduleItem.StartHour - startHour ?? 0;
+            else return 7.5f - startHour;
+        }
+        else return 7.5f;
+    }
+
+    public async Task CustomNameChanged(string value)
+    {
+        newName = value;
+        if (autocompleteCustomNames.Contains(value))
+        {
+            var selectedCustomCell = ViewModel.CustomScheduleCells.First(x => x.CustomScheduleCellName == value);
+
+            endDuration = selectedCustomCell.DefaultDuration;
+            cellColour = selectedCustomCell.CellRGB;
+        }
+    }
+
+    public async Task OnDurationFieldKeyPressed(KeyboardEventArgs e)
+    {
+        if (e.Code == "Enter")
+        {
+            await SubmitAddNewCell();
+        }
+    }
+
+    public async Task OnOvertimeDurationFieldKeyPressed(KeyboardEventArgs e)
+    {
+        if (e.Code == "Enter")
+        {
+            await SubmitOvertime();
+        }
+    }
+
+    private float GetValidDuration(float value)
+    {
+        if (value < 0.5 || value > maxDuration)
+        {
+            isErroneous = true;
+            return -1;
+        }
+
+        isErroneous = false;
+        value = (float)(Math.Round(value * 2, 0) / 2);
+
+        return value;
+    }
+
+    private async Task SubmitAddNewCell()
+    {
+        bool success = await ConfirmNewCell();
+
+        if (success)
+        {
+            isSubMenuOpen = false;
+            await contextMenuService.HideMenu(contextMenu.Id);
+        }
+    }
+
+    private async Task SubmitOvertime()
+    {
+        bool success = await ConfirmOvertime();
+
+        if (success)
+        {
+            isSubMenuOpen = false;
+            await contextMenuService.HideMenu(contextMenu.Id);
+        }
+    }
+
+    private async Task<bool> ConfirmNewCell()
+    {
+        endDuration = GetValidDuration(endDuration);
+        if (endDuration == -1)
+        {
+            endDuration = initialDuration;
+            return false;
+        }
+
+        ScheduleItem newScheduleItem = new ScheduleItem()
+        {
+            UserId = employeeId,
+            StartHour = startHour,
+            StartDate = startDate,
+            EstimatedDuration = endDuration,
+            CustomName = newName ?? string.Empty,
+            CellRGB = GetRGBString()
+        };
+
+        await ViewModel.AddNewCell(newScheduleItem);
+
+        initialDuration = endDuration;
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        return true;
+    }
+
+    private bool HasOvertime()
+    {
+        int addDays = (startDate.Date - (ViewModel.SelectedDate?.Date ?? DateTime.Now.Date)).Days;
+        var dayWork = ViewModel.GetDayWorkPattern(employeeId, addDays);
+
+        return dayWork.HasOvertime;
+    }
+
+    private async Task<bool> ConfirmOvertime()
+    {
+        int addDays = (startDate.Date - (ViewModel.SelectedDate?.Date ?? DateTime.Now.Date)).Days;
+        float newTime = ViewModel.GetDayWorkPattern(employeeId, addDays).WorkHours + overtimeDuration;
+
+        if (HasOvertime())
+        {
+            var newWorkPatterns = ViewModel.AllWorkPatterns
+                    .Where(x => x.UserId == employeeId && (!x.IsOvertime || (x.StartDate.Date != startDate.Date && x.EndDate?.Date != startDate.Date)))
+                    .ToList();
+
+            var nonOvertimeDayWorkPatternDict = ViewModel.GetDayWorkPatternDict(newWorkPatterns, ViewModel.Users.Where(x => x.UserId == employeeId).ToList(), 1);
+
+            var nonOvertimeHours = nonOvertimeDayWorkPatternDict[employeeId].Last().WorkHours;
+            var currWorkPattern = ViewModel.GetDayWorkPattern(employeeId, addDays);
+            var currHours = currWorkPattern.WorkHours;
+
+            newTime = nonOvertimeHours + overtimeDuration;
+
+            var amendedWorkPattern = new WorkPattern()
+                {
+                    WorkPatternId = currWorkPattern.WorkPatternId ?? -1,
+                    MondayHours = newTime,
+                    TuesdayHours = newTime,
+                    WednesdayHours = newTime,
+                    ThursdayHours = newTime,
+                    FridayHours = newTime,
+                    SaturdayHours = newTime,
+                    SundayHours = newTime,
+                    UserId = employeeId,
+                    StartDate = startDate,
+                    EndDate = startDate,
+                    IsOvertime = true
+                };
+
+
+            if (newTime < currHours)
+            {
+                var employeeSchedule = ViewModel.EmployeeSchedulesByDay[employeeId];
+
+                if (employeeSchedule != null && employeeSchedule.Count > addDays)
+                {
+                    ConflictState conflictState;
+                    bool shouldAmend = false;
+
+                    var daySchedule = employeeSchedule.ElementAt(addDays).OrderBy(x => x.StartHour);
+                    var work = daySchedule.FirstOrDefault();
+                    if (work != null)
+                    {
+                        newWorkPatterns.Add(amendedWorkPattern);
+                        conflictState = await ViewModel.ScheduleConflictState(employeeId, ViewModel.SelectedDate?.Date, work.StartHour, work.EstimatedDuration, work.ScheduleItemId, addDays, work, newWorkPatterns);
+                    }
+                    else
+                    {
+                        conflictState = new ConflictState(SchedulerConflictEnum.NoIssue);
+                        shouldAmend = true;
+                    }
+
+                    switch (conflictState.Result)
+                    {
+                        case SchedulerConflictEnum.NoIssue:
+                            shouldAmend = true;
+                            break;
+                        case SchedulerConflictEnum.HasConflict:
+                            shouldAmend = await ShowConfirmation($"This will auto-shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
+                            break;
+                        case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                            //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                            shouldAmend = true;
+                            break;
+                        case SchedulerConflictEnum.HasConflictWithLocked:
+                            var conflict = conflictState.Conflicts.First();
+
+                            if (conflict.IsAnnualLeave)
+                            {
+                                var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                                await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with annual leave:\n{name}");
+                            }
+                            else
+                            {
+                                var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                                var date = conflict.StartDate?.ToString("dd/MM/yy");
+                                await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                            }
+                            break;
+                    }
+
+                    if (shouldAmend)
+                    {
+                        await ViewModel.UpdateWorkPattern(amendedWorkPattern);
+
+                        if (conflictState.ShuffledItems != null && conflictState.ShuffledItems.Any())
+                        {
+                            await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+                        }
+
+                        if (ViewModel.InvokeStateHasChanged != null)
+                            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+                        return true;
+                    }
+                }
+            }
+        }
+        else
+        {
+            newTime = ViewModel.GetDayWorkPattern(employeeId, addDays).WorkHours + overtimeDuration;
+        }
+
+        var overtimeWorkPattern = new WorkPattern()
+        {
+            MondayHours = newTime,
+            TuesdayHours = newTime,
+            WednesdayHours = newTime,
+            ThursdayHours = newTime,
+            FridayHours = newTime,
+            SaturdayHours = newTime,
+            SundayHours = newTime,
+            UserId = employeeId,
+            StartDate = startDate,
+            EndDate = startDate,
+            IsOvertime = true
+        };
+
+        await ViewModel.CreateWorkPattern(overtimeWorkPattern);
+
+        var overrunningItem = ViewModel.GetOverrunningItemOnDate(employeeId, startDate);
+
+        if (overrunningItem != null)
+        {
+            await ViewModel.ScheduleItemDropped(overrunningItem.ScheduleItemId, (int)overrunningItem.UserId, (float)overrunningItem.StartHour, ViewModel.SelectedDate, overrunningItem.EstimatedDuration, addDays);
+        }
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        return true;
+    }
+
+    private async Task RemoveOvertimeClicked()
+    {
+        var confirm = await ShowConfirmation("Are you sure overtime should be removed?");
+        if (!confirm)
+            return;
+
+        int addDays = (startDate.Date - (ViewModel.SelectedDate?.Date ?? DateTime.Now.Date)).Days;
+        var employeeSchedule = ViewModel.EmployeeSchedulesByDay[employeeId];
+
+        if (employeeSchedule != null && employeeSchedule.Count > addDays)
+        {
+            ConflictState conflictState;
+            bool shouldRemove = false;
+
+            var daySchedule = employeeSchedule.ElementAt(addDays).OrderBy(x => x.StartHour);
+            var work = daySchedule.FirstOrDefault();
+            if (work != null)
+            {
+                var newWorkPatterns = ViewModel.AllWorkPatterns
+                    .Where(x => x.UserId == employeeId && (!x.IsOvertime || (x.StartDate.Date != startDate.Date && x.EndDate?.Date != startDate.Date)))
+                    .ToList();
+                conflictState = await ViewModel.ScheduleConflictState(employeeId, ViewModel.SelectedDate?.Date, work.StartHour, work.EstimatedDuration, work.ScheduleItemId, addDays, work, newWorkPatterns);
+            }
+            else
+            {
+                conflictState = new ConflictState(SchedulerConflictEnum.NoIssue);
+                shouldRemove = true;
+            }
+
+            switch (conflictState.Result)
+            {
+                case SchedulerConflictEnum.NoIssue:
+                    shouldRemove = true;
+                    break;
+                case SchedulerConflictEnum.HasConflict:
+                    shouldRemove = await ShowConfirmation($"This will auto-shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
+                    break;
+                case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                    //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                    shouldRemove = true;
+                    break;
+                case SchedulerConflictEnum.HasConflictWithLocked:
+                    var conflict = conflictState.Conflicts.First();
+
+                    if (conflict.IsAnnualLeave)
+                    {
+                        var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                        await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with annual leave:\n{name}");
+                    }
+                    else
+                    {
+                        var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                        var date = conflict.StartDate?.ToString("dd/MM/yy");
+                        await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                    }
+                    break;
+            }
+
+            if (shouldRemove)
+            {
+                await ViewModel.RemoveOvertimeOnUserDate(employeeId, startDate);
+
+                if (conflictState.ShuffledItems != null && conflictState.ShuffledItems.Any())
+                {
+                    await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+                }
+
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            }
+        }
+    }
+
+    private async Task<IEnumerable<string>> SearchFunc(string value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return autocompleteCustomNames;
+
+        return autocompleteCustomNames.Where(x => x.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+    }
+
+    private string GetRGBString()
+    {
+        return $"rgb({cellColour.R},{cellColour.G},{cellColour.B})";
+    }
+}

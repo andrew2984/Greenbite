@@ -1,0 +1,48 @@
+﻿@using Bridge.Services
+@if (_display)
+{
+    @ChildContent
+}
+
+@code {
+    /// <summary>
+    ///     Restricts access to a single role
+    /// </summary>
+    [Parameter]
+    public int? ToRole { get; set; }
+
+    /// <summary>
+    ///     Restricts access to any of a list of roles
+    /// </summary>
+    [Parameter]
+    public IEnumerable<int>? ToRoles { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Inject]
+    public IAuthorisationService AuthService { get; set; }
+
+    private bool _display = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (ToRole is not null)
+        {
+            var hasRole = await AuthService.QueryUserHasRole(ToRole ?? 0);
+            if (hasRole)
+            {
+                _display = true;
+            }
+        }
+        if (ToRoles is not null)
+        {
+            var hasOneOfRoles = await AuthService.QueryUserHasOneOfRoles(ToRoles.ToList());
+            if (hasOneOfRoles)
+            {
+                _display = true;
+            }
+        }
+    }
+
+}

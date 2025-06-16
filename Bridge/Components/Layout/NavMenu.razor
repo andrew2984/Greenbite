@@ -1,0 +1,105 @@
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models.Static
+@using System.Reflection
+@using System.Text.RegularExpressions
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject NavigationManager NavigationManager
+@inject NavigationHelperService NavigationHelper
+@inherits ViewBase
+@implements IAsyncDisposable
+@rendermode InteractiveServer
+
+<div>
+    <MudAppBar Elevation="1"
+               Style="background-color: rgb(0,40,80);"
+               ToolBarClass="bridge-toolbar">
+        <MudStack Row="true"
+                  Class="top-bar-stack">
+            <MudNavLink Href=""
+                        Match="NavLinkMatch.Prefix"
+                        Ripple="false"
+                        Class="bridge-nav-link"
+                        ActiveClass="bridge-nav-link">
+                <MudText Typo="Typo.h5"
+                         Class="ml-1 mr-3 bridge-title">
+                    BRIDGE
+                </MudText>
+            </MudNavLink>
+
+            <MudStack Row="true"
+                      Class="top-bar-stack">
+                @foreach (var pageRoutePair in pageRouteDict)
+                {
+                    <div class="nav-buttons">
+                        <MudNavLink Href="@pageRoutePair.Value" 
+                                    Match="NavLinkMatch.Prefix"
+                                    Ripple="false"
+                                    Class="@pageRoutePair.Value">
+                            <MudText Class="@GetNavLinkClass(pageRoutePair.Value)">@pageRoutePair.Key</MudText>
+                        </MudNavLink>
+                    </div>
+                }
+            </MudStack>
+            <MudSpacer/>
+
+            <Restrict ToRole="PrivilegesStatic.Manager">
+                <div style="align-content:center">
+                    <MudNavLink OnClick="@ConfigButtonClicked"
+                                Match="NavLinkMatch.Prefix"
+                                Ripple="false"
+                                Class="config-button nav-link">
+                        <MudIcon Icon="@Icons.Material.Outlined.Settings" 
+                                 Class="@GetConfigLinkClass()" />
+                    </MudNavLink>
+                </div>
+            </Restrict>
+        </MudStack>
+    </MudAppBar>
+</div>
+
+@code {
+    private Dictionary<string, string> pageRouteDict = new();
+    private string configHref => NavigationHelper.GetConfigURL(NavigationHelper.LastSelectedSector);
+
+    protected override async Task OnInitializedAsync()
+    {
+        pageRouteDict = new();
+
+        foreach (FieldInfo field in typeof(PageRoutesMain).GetFields())
+        {
+            string name = Regex.Replace(field.Name, "(\\B[A-Z])", " $1");
+            pageRouteDict[name] = (string)field.GetValue(null);
+        }
+
+        NavigationManager.LocationChanged += (s,e) => StateHasChanged();
+    }
+
+    // Checks if current URI starts with given href
+    private bool ShouldBeHighlighted(string href)
+    {
+        return NavigationHelper.IsOnPage(href);
+    }
+
+    private string GetNavLinkClass(string href)
+    {
+        return ShouldBeHighlighted(href) ?
+            "highlighted" :
+            "not-highlighted";
+    }
+
+    private string GetConfigLinkClass()
+    {
+        return GetNavLinkClass(PageRouteConfigStatic.Configurations);
+    }
+
+    private void ConfigButtonClicked()
+    {
+        NavigationManager.NavigateTo(NavigationManager.BaseUri + NavigationHelper.GetConfigURL(NavigationHelper.LastSelectedSector));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        NavigationManager.LocationChanged -= (s, e) => StateHasChanged();
+    }
+}

@@ -1,0 +1,102 @@
+﻿@using Bridge.Models
+@using Bridge.Models.UI
+@using Bridge.Services
+@using Bridge.HaloRequests
+@using Bridge.Services.API
+@inject IDialogService DialogService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+@inject IAuthorisationService AuthService
+@inject IJSRuntime JsRuntime
+@inject HaloAuthorisation haloAuth
+@inject HaloAccessTokenService haloService
+
+@code {
+    private User currentUser;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        currentUser = await AuthService.GetCurrentUser();
+    }
+
+    public async Task AuthenticateHalo(bool firstRender)
+    {
+        bool hasToken = await haloService.HasAccessTaken(JsRuntime);
+        if (firstRender && !hasToken)
+            await haloAuth.AuthenticateUser(JsRuntime, NavigationManager);
+    }
+
+    public async Task<User> GetUser()
+    {
+        if (currentUser is null)
+        {
+            currentUser = await AuthService.GetCurrentUser();
+        }
+
+        return currentUser;
+    }
+
+    public async Task<int> GetUserId()
+    {
+        var user = await GetUser();
+
+        return user is null ? 0 : user.UserId;
+    }
+
+    public async Task ShowDialog(string title, string text)
+    {
+        var parameters = new DialogParameters<MultilineDialog> { { x => x.Content, text } };
+        var dialog = await DialogService.ShowAsync<MultilineDialog>(title, parameters);
+    }
+
+    public async Task<bool> ShowConfirmation(string text)
+    {
+        DialogOptions format = new DialogOptions() { BackdropClick = false };
+        var dialog = await DialogService.ShowAsync<YesNoDialog>(text);
+        var result = await dialog.Result;
+        return !result.Canceled;
+    }
+
+    public async Task<bool> ShowDeleteConfirmation(string text)
+    {
+        DialogOptions format = new DialogOptions() { BackdropClick = false };
+        var dialog = await DialogService.ShowAsync<YesNoDialog>($"Are you sure you want to delete <b>{text}</b>?");
+        var result = await dialog.Result;
+        return !result.Canceled;
+    }
+
+    public async Task<string?> ShowTextFieldDialog(string title, string description, string fieldName)
+    {
+        DialogOptions format = new DialogOptions() { BackdropClick = false };
+        var parameters = new DialogParameters<TextFieldDialog> { { x => x.Description, description }, { x => x.FieldName, fieldName} };
+        var dialog = await DialogService.ShowAsync<TextFieldDialog>(title, parameters, format);
+        var result = await dialog.Result;
+
+        return result.Canceled ?
+            null : 
+            (string?)result.Data;
+    }
+
+    public void ShowSnackbarSuccess(string title = "Success")
+    {
+        Snackbar.Add(title, Severity.Success, config =>
+            {
+                config.CloseAfterNavigation = true;
+                config.ShowCloseIcon = true;
+                config.VisibleStateDuration = 1000;
+                config.SnackbarVariant = Variant.Filled;
+            });
+    }
+
+    public void ShowSnackbarError(string title = "Error")
+    {
+        Snackbar.Add(title, Severity.Error, config =>
+            {
+                config.CloseAfterNavigation = true;
+                config.ShowCloseIcon = true;
+                config.VisibleStateDuration = 1000;
+                config.SnackbarVariant = Variant.Filled;
+            });
+    }
+
+}

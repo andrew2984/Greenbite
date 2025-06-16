@@ -1,0 +1,11 @@
+﻿.schedule-div {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: inline-flex;
+    align-self: center;
+}
+
+.not-day {
+    width: var(--customWidth);
+}

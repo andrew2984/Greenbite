@@ -1,0 +1,359 @@
+﻿@using Bridge.Models
+@using Bridge.Repositories.Contracts
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject IJSRuntime JsRuntime
+@inject TENumberToStringService teStringService
+@inject IWorkloadRepository workloadRepo
+@inject PackingViewModel ViewModel
+
+<MudDialog Style="overflow:hidden">
+    <TitleContent>
+        <MudGrid>
+            <MudItem xs="8">
+                <MudText Style="font-weight:bold"
+                         Class="mb-3"
+                         Typo="Typo.h6">
+                    Create Packing Note
+                </MudText>
+            </MudItem>
+            <MudItem xs="3"
+                     Style="display:flex; justify-content:end">
+                    <MudButton Color="Color.Success"
+                               Variant="Variant.Filled"
+                               Size="Size.Small"
+                               OnClick="PrintClicked"
+                               Disabled="@(!isComplete && carousel.SelectedIndex == 1)">
+                        Print
+                    </MudButton>
+            </MudItem>
+            <MudItem xs="1" Style="display:flex; justify-content:end">
+                <MudButton Color="Color.Error"
+                           Variant="Variant.Filled"
+                           Size="Size.Small"
+                           OnClick="CloseClicked">
+                    Close
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </TitleContent>
+    <DialogContent>
+        <div>
+            <MudCarousel @ref="carousel"
+                         Class="mud-full-width"
+                         ShowArrows="isComplete" 
+                         TData="object"
+                         Style="height:88vh"
+                         AutoCycle="false"
+                         ShowBullets="false"
+                         ArrowsPosition="Position.Start">
+                <MudCarouselItem Transition="Transition.Slide">
+                    <div>
+                        <MudGrid>
+                            <MudItem xs="1"/>
+                            <MudItem xs="5">
+                                <MudStack>
+                                    <MudTextField T="int"
+                                                  Disabled="true"
+                                                  Value="@ViewModel.NextNoteId"
+                                                  Label="Packing Note Number"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  Immediate="true" />
+                                    <MudTextField @ref="recipientField"
+                                                  T="string"
+                                                  ValueChanged="RecipientChanged"
+                                                  Label="Recipient"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  Immediate="true" />
+                                    <MudDatePicker DateChanged="SendDateChanged"
+                                                   MinDate="minDate"
+                                                   Variant="Variant.Filled"
+                                                   Label="Send Date"
+                                                   PickerVariant="PickerVariant.Inline"/>
+                                </MudStack>
+                            </MudItem>
+                            <MudItem xs="1"/>
+                            <MudItem xs="4">
+                                <MudStack>
+                                    <MudAutocomplete @ref="autocomplete"
+                                                     T="string"
+                                                     ValueChanged="TENumberChanged"
+                                                     Label="TE Number"
+                                                     Variant="Variant.Filled"
+                                                     Dense="true"
+                                                     Margin="Margin.Dense"
+                                                     SearchFunc="SearchFunc"/>
+                                    <div style="height: 75vh; overflow-y:auto">
+                                        <MudStack>
+                                            @if (selectedTEs.Count > 0)
+                                            {
+                                                foreach (var te in selectedTEs)
+                                                {
+                                                    <MudButton EndIcon="@Icons.Material.Filled.Delete"
+                                                               Style="align-items:start; justify-content:start;"
+                                                               OnClick="@(() => RemoveTEClicked(te))">
+                                                        @teStringService.GetTENumberString(te)
+                                                    </MudButton>
+                                                }
+                                            }
+                                        </MudStack>
+                                    </div>
+                                </MudStack>
+                            </MudItem>
+                            <MudItem xs="1" />
+                        </MudGrid>
+                    </div>
+                </MudCarouselItem>
+                <MudCarouselItem Transition="Transition.Slide">
+                    <div id="packing-note"
+                         class="ml-14 mr-14 packing-note-div">
+                        <PackingNoteTemplate PackingNoteNumber="@ViewModel.NextNoteId"
+                                             Recipient="@recipient"
+                                             SendDate="(DateTime)sendDate"
+                                             IsBearley="@isBearley"
+                                             TestEquipmentList="selectedTEs"
+                                             DescriptionDict="descriptionDict"
+                                             IsPreview="isPreview"/>
+                    </div>
+                </MudCarouselItem>
+            </MudCarousel>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter]
+    public List<TestEquipment> PrefillTestEquipment { get; set; }
+
+    private MudCarousel<object> carousel;
+    private string packingNoteNumber = "";
+    private string recipient;
+    private DateTime? sendDate;
+    private string currentTE;
+    private List<string> selectedTEs = new();
+    private MudAutocomplete<string> autocomplete;
+    private MudTextField<string> recipientField;
+    private bool packingNotePrinted = false;
+    private List<string> TENumberList = new();
+    private List<WorkloadItem> TestEquipmentList = new();
+    private bool isPreview = true;
+    private DateTime minDate = DateTime.Today;
+    private Dictionary<string, string> descriptionDict = new();
+    private Dictionary<string, string> recipientDict = new();
+
+    private bool isComplete = false;
+    private bool isBearley => recipient.Contains("bearley", StringComparison.InvariantCultureIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (ViewModel.NextNoteId == 0)
+        {
+            await ViewModel.PopulatePackingNotes();
+        }
+
+        TestEquipmentList = await workloadRepo.GetWorkloadItems();
+        TENumberList = TestEquipmentList
+            .Select(x => x.TENumber.ToString())
+            .ToList();
+
+        if (PrefillTestEquipment?.Any() ?? false)
+        {
+            foreach (var te in PrefillTestEquipment)
+            {
+                AddPrefilledTestEquipment(te.TENumber.ToString(), te.ManufacturerName, te.Description);
+            }
+
+            SetIsComplete();
+        }
+    }
+
+    private async Task AddPrefilledTestEquipment(string value, string currRecipient, string description)
+    {
+        if (string.IsNullOrWhiteSpace(value) || selectedTEs.Contains(value))
+            return;
+
+        selectedTEs.Add(value);
+        descriptionDict.Add(value, description);
+        recipientDict.Add(value, currRecipient);
+
+        if (string.IsNullOrEmpty(recipient))
+        {
+            recipient = currRecipient;
+            recipientField.Value = recipient;
+            recipientField.Text = recipient;
+        }
+        else if (!GetRecipientList().Contains(currRecipient))
+        {
+            recipient += $", {currRecipient}";
+            recipientField.Value = recipient;
+            recipientField.Text = recipient;
+        }
+    }
+
+    private async Task TENumberChanged(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || selectedTEs.Contains(value))
+            return;
+
+        selectedTEs.Add(value);
+
+        var description = TestEquipmentList
+                .First(x => x.TENumber.ToString() == value)
+                .Description;
+
+        descriptionDict.Add(value, description);
+
+        var currRecipient = TestEquipmentList
+                .First(x => x.TENumber.ToString() == value)
+                .ManufacturerName;
+
+        recipientDict.Add(value, currRecipient);
+
+        if (string.IsNullOrEmpty(recipient))
+        {
+            recipient = currRecipient;
+            recipientField.Value = recipient;
+            recipientField.Text = recipient;
+        }
+        else if (!GetRecipientList().Contains(currRecipient))
+        {
+            recipient += $", {currRecipient}";
+            recipientField.Value = recipient;
+            recipientField.Text = recipient;
+        }
+
+        await autocomplete.ClearAsync();
+
+        SetIsComplete();
+    }
+
+    private void RemoveTEClicked(string te)
+    {
+        var currRecipient = recipientDict[te];
+
+        selectedTEs.Remove(te);
+        descriptionDict.Remove(te);
+        recipientDict.Remove(te);
+
+        // If another selected TE has the same recipient
+        if (recipientDict.Values.Contains(currRecipient))
+            return;
+
+        recipient = ReplaceFirst(recipient, currRecipient, "");
+        recipientField.Value = recipient;
+        recipientField.Text = recipient;
+
+        SetIsComplete();
+    }
+
+    public string ReplaceFirst(string text, string search, string replace)
+    {
+        int pos = text.IndexOf(search);
+        int removeLength = search.Length;
+
+        if (pos < 0)
+            return text;
+        if (pos >= 2)
+        {
+            pos -= 2;
+            removeLength += 2;
+        }
+
+        return text.Substring(0, pos) + replace + text.Substring(pos + removeLength).Trim().Trim(',').Trim();
+    }
+
+    private async Task<IEnumerable<string>> SearchFunc(string value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return TENumberList
+                .Where(x => !selectedTEs.Contains(x));
+
+        return TENumberList
+            .Where(x => x.StartsWith(value, StringComparison.InvariantCultureIgnoreCase) &&
+                !selectedTEs.Contains(x));
+    }
+
+    private void PackingNoteNumberChanged(string value)
+    {
+        packingNoteNumber = value;
+        SetIsComplete();
+    }
+
+    private void RecipientChanged(string value)
+    {
+        recipient = value;
+        SetIsComplete();
+    }
+
+    private void SendDateChanged(DateTime? value)
+    {
+        sendDate = value;
+        SetIsComplete();
+    }
+
+    private void SetIsComplete()
+    {
+        isComplete = !string.IsNullOrWhiteSpace(recipient) &&
+            sendDate != null &&
+            selectedTEs.Count > 0;
+
+        MudDialog.StateHasChanged();
+    }
+
+    private async Task PrintClicked()
+    {
+        if (!isComplete) return;
+
+        isPreview = false;
+        StateHasChanged();
+
+        await Task.Delay(50);
+
+        await JsRuntime.InvokeVoidAsync("PrintDiv", "#packing-note");
+
+        PackingNote newPackingNote = new()
+        {
+            Recipient = recipient,
+            SendDate = (DateTime)sendDate,
+            PackingNoteNumber = packingNoteNumber,
+            IsBearley = isBearley,
+            TENumbers = selectedTEs
+        };
+
+        bool alreadyExists = ViewModel.PackingNotes
+            .Any(x => x.SendDate.Equals(newPackingNote.SendDate) &&
+                x.Recipient == newPackingNote.Recipient &&
+                x.IsBearley == newPackingNote.IsBearley &&
+                x.TENumbers.SequenceEqual(newPackingNote.TENumbers));
+
+        if (alreadyExists) return;
+
+        await ViewModel.CreatePackingNote(newPackingNote);
+        await ViewModel.PopulatePackingNotes();
+
+        packingNotePrinted = true;
+
+        await Task.Delay(50);
+
+        isPreview = true;
+        StateHasChanged();
+
+        await Task.Delay(50);
+    }
+
+    private async Task CloseClicked()
+    {
+        if (packingNotePrinted)
+            MudDialog.Close();
+        
+        MudDialog.Cancel();
+    }
+
+
+    private string[] GetRecipientList() => recipient.Split(", ");
+}

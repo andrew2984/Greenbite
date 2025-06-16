@@ -1,0 +1,208 @@
+﻿@using BlazorContextMenu
+@using Bridge.Components.Interfaces
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject SchedulerViewModel ViewModel
+@inject IBlazorContextMenuService contextMenuService
+@inject TENumberToStringService TENumberService
+@implements IScheduleDragDrop
+@inherits ViewBase
+@rendermode InteractiveServer
+
+@if (MyScheduleItem != null)
+{
+    <div class="item-cell"
+         style="@GetPositioning()"
+         ondragover="event.preventDefault();"
+         oncontextmenu="event.preventDefault();"
+         @ondrop="@(() => HandleDrop(EmployeeId, StartHour))"
+         @ondragenter="@(() => HandleDragEnter(EmployeeId, StartHour))"
+         >
+        
+         <ScheduleItemCell EmployeeId="EmployeeId" IsInGrid="true" PreviewStartHour="StartHour" MyScheduleItem="MyScheduleItem" AdditionalDays="AdditionalDays" />
+    </div>
+}
+else
+{
+    <div class="item-cell item-absolute"
+         style="@GetPositioning()"
+         ondragover="event.preventDefault();"
+         oncontextmenu="event.preventDefault();"
+         @ondrop="@(() => HandleDrop(EmployeeId, StartHour))"
+         @ondragenter="@(() => HandleDragEnter(EmployeeId, StartHour))"
+
+         @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))">
+    </div>
+}
+
+@code {
+    [Parameter]
+    public ScheduleItem? MyScheduleItem { get; set; } = null;
+    [Parameter]
+    public float StartHour { get; set; }
+    [Parameter]
+    public int EmployeeId { get; set; }
+    [Parameter]
+    public ScheduleItem? HiddenScheduleItem { get; set; } = null;
+    [Parameter]
+    public int AdditionalDays { get; set; }
+
+    private string StartIcon = Icons.Material.Outlined.PlayArrow;
+    private string StopIcon = Icons.Material.Outlined.Stop;
+    private string CompleteIcon = Icons.Material.Filled.Check;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    protected override bool ShouldRender()
+    {
+        if ((AdditionalDays != ViewModel.PreviousPayloadDestinationAdditionalDays ||
+            EmployeeId != ViewModel.PreviousPayloadDestinationEmployeeId) &&
+            (ViewModel.DragPayload != null))
+        {
+            //ViewModel.NoRenderCount++;
+            return false;
+        }
+
+        //ViewModel.RenderCount++;
+        return true;
+    }
+
+    public string GetPositioning()
+    {
+        var maxHours = ViewModel.GetLargestDayWorkingHours(AdditionalDays, 1.5f);
+
+        float width = 100 / (maxHours * 2);
+        float left = (StartHour * 100) / maxHours;
+        int margin = 1;
+
+        return $"left: calc({left}% + {margin}px); width: calc({width}% - {margin}px);";
+    }
+
+    public async Task HandleDragEnter(int destinationEmployeeId, float destinationStartHour)
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays);
+            var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId, AdditionalDays);
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    // public async Task HandleDragLeave(int destinationEmployeeId, float destinationStartHour)
+    // {
+    //     if (ViewModel.DragPayload != null)
+    //     {
+    //         if (ViewModel.InvokeStateHasChanged != null)
+    //             await InvokeAsync(ViewModel.InvokeStateHasChanged);
+    //     }
+    // }
+
+    public async Task HandleDrop(int destinationEmployeeId, float destinationStartHour)
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            var scheduleItem = ViewModel.DragPayload;
+
+            var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays);
+            var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId, AdditionalDays);
+            if (correctedStartHour < 0)
+            {
+                ViewModel.DragPayload = null;
+                ViewModel.IsDragging = false;
+                ShowSnackbarError("Invalid Drop");
+            }
+            else
+            {
+                int scheduleItemId = ViewModel.DragPayload.ScheduleItemId;
+                float? duration = ViewModel.DragPayload.EstimatedDuration;
+                var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays, scheduleItem);
+                bool performDrop = false;
+                switch (conflictState.Result)
+                {
+                    case SchedulerConflictEnum.NoIssue:
+                        performDrop = true;
+                        break;
+                    case SchedulerConflictEnum.HasConflict:
+                        performDrop = await ShowConfirmation($"This will shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
+                        break;
+                    case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                        //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                        performDrop = true;
+                        break;
+                    case SchedulerConflictEnum.HasConflictWithLocked:
+                        var conflict = conflictState.Conflicts.First();
+
+                        if (conflict.IsAnnualLeave)
+                        {
+                            var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                            await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with annual leave:\n{name}");
+                        }
+                        else
+                        {
+                            var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                            var date = conflict.StartDate?.ToString("dd/MM/yy");
+                            await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                        }
+                        break;
+                }
+
+                if (performDrop)
+                {
+                    if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
+                        await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
+                    else if (ViewModel.IsNewScheduleItem)
+                    {
+                        await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
+                    }
+                    else
+                    {
+                        await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+                    }
+
+                    ShowSnackbarSuccess();
+                }
+                else
+                {
+                    ShowSnackbarError("Canceled");
+                }
+            }
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            if (ViewModel.IsNewScheduleItem && ViewModel.RemoveFromWorkload != null)
+            {
+                ViewModel.TENumberToRemove = scheduleItem.TENumber ?? 0;
+                await InvokeAsync(ViewModel.RemoveFromWorkload);
+            }
+        }
+    }
+
+    public async Task OpenContextMenu(MouseEventArgs e, Dictionary<string, object> attributes)
+    {
+        if (e.Button == 2)
+            await contextMenuService.ShowMenu("blankItemContextMenu", (int)e.ClientX, (int)e.ClientY, attributes);
+    }
+
+    public Dictionary<string, object> GetContextMenuAttributes()
+    {
+        DateTime startDate = ViewModel.SelectedDate ?? DateTime.Now;
+        startDate = startDate.AddDays(AdditionalDays);
+
+        var result = new Dictionary<string, object>()
+        {
+            {nameof(EmployeeId), EmployeeId},
+            {nameof(StartHour), StartHour},
+            {"StartDate", startDate}
+        };
+        return result;
+    }
+}

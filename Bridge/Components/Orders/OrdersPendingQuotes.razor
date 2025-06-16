@@ -1,0 +1,79 @@
+﻿@using BlazorContextMenu
+@using Bridge.Models
+@using Bridge.Models.Orders
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject OrdersViewModel ViewModel
+@inject TENumberToStringService teStringService
+@inject IJSRuntime JSRuntime
+@inject IBlazorContextMenuService contextMenuService
+
+<MudDataGrid T="OrderPendingQuote"
+             Items="ViewModel.PendingQuotes"
+             Filterable="true"
+             FilterMode="DataGridFilterMode.ColumnFilterRow"
+             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+             RowContextMenuClick="RowContextMenuClick"
+             Dense="true"
+             Height="calc(90vh - 100px)"
+             Hover="true"
+             HeaderClass="header-class"
+             Class="orders-grid">
+    <Columns>
+        <PropertyColumn Title="Date Sent"
+                        Property="x => x.DateSent"
+                        Class="date-filter-field"
+                        Format="dd/MM/yyyy"
+                        CellStyle="font-weight:bold" />
+        <PropertyColumn Title="Test House"
+                        Property="x => x.TestHouse.TestHouseName" />
+        <TemplateColumn Title="Test Equipment">
+            <CellTemplate>
+                @if (context.Item.ScheduleItems.Any(x => x != null))
+                {
+                    @foreach (var item in context.Item.ScheduleItems)
+                    {
+                        <p>@teStringService.GetTENumberString(item.TENumber)</p>
+                    }
+                }
+            </CellTemplate>
+        </TemplateColumn>
+        <PropertyColumn Title="Quote Price"
+                        Property="@(x => $"£{x.QuotePriceString}")" />
+        <TemplateColumn Filterable="false"
+                        Sortable="false">
+            <CellTemplate>
+                @if (context.Item.QuoteEmail != null)
+                {
+                    <MudIconButton OnClick="@(() => DownloadEmail(context.Item.QuoteFileName, context.Item.QuoteEmail))"
+                                   Icon="@Icons.Material.Filled.Download"
+                                   Style="float:right"
+                                   title="@context.Item.QuoteFileName"/>
+                }
+            </CellTemplate>
+        </TemplateColumn>
+    </Columns>
+</MudDataGrid>
+
+<OrdersPendingQuoteContextMenu/>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    private async Task DownloadEmail(string fileName, byte[] byteArray)
+    {
+        await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Path.GetExtension(fileName), byteArray);
+    }
+
+    private async Task RowContextMenuClick(DataGridRowClickEventArgs<OrderPendingQuote> args)
+    {
+        var item = args.Item;
+
+        Dictionary<string, object> attributes = new();
+        attributes.Add("PendingQuote", item);
+        await contextMenuService.ShowMenu("ordersPendingQuoteContextMenu", (int)args.MouseEventArgs.ClientX, (int)args.MouseEventArgs.ClientY, attributes);
+    }
+}

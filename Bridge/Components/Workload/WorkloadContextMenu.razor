@@ -1,0 +1,80 @@
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Repositories
+@using Bridge.Repositories.Contracts
+@using Bridge.ViewModels
+@inject WorkloadViewModel ViewModel
+@inject IDialogService DialogService
+@inject ISchedulerRepository repo
+@inherits ViewBase
+
+<ContextMenu @ref="contextMenu"
+             Id="workloadContextMenu"
+             AutoHideEvent="AutoHideEvent.MouseUp"
+             OnAppearing="OnMenuOpen"
+             OnHiding="OnMenuHide">
+    @if (IsSingleWorkloadItem())
+    {
+        <b>Logger</b>
+        <Item OnClick="ViewLoggerEntryClicked">View Logger Entry</Item>
+        @* <Seperator />
+        <b>Scheduler</b>
+        <Item OnClick="AddToSchedulerClicked">Add to Scheduler</Item> *@
+    }
+    else
+    {
+        @* <b>Scheduler</b>
+        <Item OnClick="AddToSchedulerClicked">Add selected to Scheduler</Item> *@
+    }
+</ContextMenu>
+
+@code {
+    public List<WorkloadItem> WorkloadItems {get; set;}
+
+    private ContextMenu contextMenu;
+
+    public bool IsSingleWorkloadItem() => WorkloadItems.Count == 1;
+
+    public async Task OnMenuOpen(MenuAppearingEventArgs e)
+    {
+        if (e.ContextMenuTrigger is null)
+        {
+            var data = (Dictionary<string, object>)e.Data;
+            WorkloadItems = (List<WorkloadItem>)data["WorkloadItems"];
+        }
+        else
+        {
+            WorkloadItems = (List<WorkloadItem>)e.ContextMenuTrigger.Attributes["WorkloadItems"];
+        }
+    }
+
+    public async Task OnMenuHide(MenuHidingEventArgs e)
+    {
+    }
+
+    public async Task AddToSchedulerClicked()
+    {
+        foreach (var workloadItem in WorkloadItems)
+        {
+            ScheduleItem newScheduleItem = new()
+            {
+                TENumber = workloadItem.TENumber,
+                EstimatedDuration = Math.Max(workloadItem.EstimatedHoursToCalibrate ?? 0.5f, 0.5f)
+            };
+
+            await repo.CreateScheduleItem(newScheduleItem);
+        }
+
+        await ViewModel.PopulateProperties();
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        ShowSnackbarSuccess("Added to Scheduler");
+    }
+
+    public async Task ViewLoggerEntryClicked()
+    {
+        
+    }
+}

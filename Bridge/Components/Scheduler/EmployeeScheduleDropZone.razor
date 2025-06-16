@@ -1,0 +1,139 @@
+﻿@using Bridge.Models.Scheduler
+@using Bridge.ViewModels
+@inject SchedulerViewModel ViewModel
+@implements IAsyncDisposable
+@rendermode InteractiveServer
+
+<div class="@GetClasses()"
+     style="@ViewModel.GetCustomDayWidth(AdditionalDays)"
+     ondragover="event.preventDefault();">
+    @foreach (var work in ScheduleItems.OrderBy(x => x.StartHour))
+    {
+        if (ShouldShowByPayload(work))
+        {
+            if (ShouldShowByStartHour(work))
+            {
+                <ScheduleItemCell MyScheduleItem="work" EmployeeId="EmployeeId" AdditionalDays="AdditionalDays" />
+            }
+        }
+        else if (ViewModel.PayloadDestinationEmployeeId != EmployeeId &&
+                 (ViewModel.DragPayload.StartDate ?? DateTime.MinValue) == (ViewModel.SelectedDate?.AddDays(AdditionalDays).Date ?? DateTime.MinValue))
+        {
+            <BlankItemCell StartHour="work.StartHour ?? 0" EmployeeId="EmployeeId" MyScheduleItem="work" AdditionalDays="AdditionalDays" />
+        }
+        else
+        {
+            @* foreach (var blankCellStart in GetBlankItemCellStartHours(work.StartHour ?? 0, work.EstimatedDuration))
+            {
+                <BlankItemCell StartHour="blankCellStart" EmployeeId="EmployeeId" HiddenScheduleItem="work" AdditionalDays="AdditionalDays" />
+            } *@
+        }
+    }
+    @foreach (var blankCellStart in GetBlankItemCellStartHours())
+    {
+        <BlankItemCell StartHour="blankCellStart" EmployeeId="EmployeeId" AdditionalDays="AdditionalDays" />
+    }
+    @if (IsPreviewPresent())
+    {
+        <BlankItemCell StartHour="ViewModel.PayloadDestinationStartHour" EmployeeId="EmployeeId" MyScheduleItem="ViewModel.DragPayload" AdditionalDays="AdditionalDays"/>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int EmployeeId { get; set; }
+    [Parameter]
+    public List<ScheduleItem> ScheduleItems { get; set; }
+    [Parameter]
+    public int AdditionalDays { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    protected override bool ShouldRender()
+    {
+        if ((AdditionalDays != ViewModel.PreviousPayloadDestinationAdditionalDays ||
+            EmployeeId != ViewModel.PreviousPayloadDestinationEmployeeId) &&
+            (AdditionalDays != ViewModel.PayloadDestinationAdditionalDays ||
+            EmployeeId != ViewModel.PayloadDestinationEmployeeId) &&
+            (ViewModel.DragPayload != null))
+        {
+            //ViewModel.NoRenderCount++;
+            return false;
+        }
+
+        //ViewModel.RenderCount++;
+        return true;
+    }
+
+    private List<float> GetBlankItemCellStartHours()
+    {
+        return ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays, ViewModel.IsDragging)
+            .SelectMany(x => x)
+            .ToList();
+    }
+
+    private List<float> GetBlankItemCellStartHours(float startHour, float duration)
+    {
+        List<float> result = new();
+
+        for (float i = startHour; i <= startHour + duration - 0.5; i += 0.5f)
+        {
+            result.Add(i);
+        }
+
+        return result;
+    }
+
+    private bool ShouldShowByPayload(ScheduleItem work)
+    {
+        if (ViewModel.IsDragging &&
+            ViewModel.DragPayload != null)
+        {
+            var payload = ViewModel.DragPayload;
+            var empId = ViewModel.PayloadSourceEmployeeId;
+
+            // Hide if WorkId matches and source EmployeeId matches
+            if (payload.ScheduleItemId == work.ScheduleItemId &&
+                empId == EmployeeId)
+                return false;
+        }
+
+        return true;
+    }
+
+    private bool ShouldShowByStartHour(ScheduleItem work)
+    {
+        var maxHours = ViewModel.GetDayWorkPattern(EmployeeId, AdditionalDays).WorkHours;
+
+        //return work.StartHour < maxHours;
+        return true;
+    }
+
+    private bool IsPreviewPresent()
+    {
+        return ViewModel.IsDragging &&
+            ViewModel.DragPayload != null &&
+            ViewModel.PayloadDestinationEmployeeId == EmployeeId &&
+            ViewModel.PayloadDestinationStartHour >= 0 &&
+            ViewModel.PayloadDestinationAdditionalDays == AdditionalDays;
+
+    }
+
+    private string GetClasses()
+    {
+        string result = "schedule-div";
+
+        if (!ViewModel.IsDayMode)
+            result += " not-day";
+
+        return result;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ViewModel.InvokeStateHasChanged -= StateHasChanged;
+    }
+}

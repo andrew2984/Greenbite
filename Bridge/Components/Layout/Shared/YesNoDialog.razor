@@ -1,0 +1,42 @@
+﻿@using System.Text.RegularExpressions
+@using System.Web
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h5">Confirmation</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText>
+            <div>
+                @(GetHTMLText())
+            </div>
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Success"
+                   OnClick="Yes"
+                   Variant="Variant.Filled">Yes</MudButton>
+        <MudButton Color="Color.Error"
+                   OnClick="No"
+                   Variant="Variant.Filled">No</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+
+    public void Yes()
+    {
+        MudDialog.Close();
+    }
+
+    public void No()
+    {
+        MudDialog.Cancel();
+    }
+
+    private MarkupString GetHTMLText()
+    {
+        return (MarkupString)Regex.Replace((MudDialog.Title), "\r?\n|\r", "<br />");
+    }
+}

@@ -1,0 +1,236 @@
+﻿@if (IsPreview)
+{
+    <div style="aspect-ratio:5/7">
+            @* Our Logo and Address *@
+            <div style="display: grid; grid-template-columns: 60% 40%;">
+                <div>
+                    <img src="images/PackingNoteLogo.jpg" alt="Logo.jpg" style="width: 100%;" />
+                </div>
+                <div style="margin-left: 14px">
+                    <p class="source-address">TÜV-SÜD Ltd</p>
+                    <p class="source-address">Octagon House</p>
+                    <p class="source-address">Concorde Way, Fareham</p>
+                    <p class="source-address">Hampshire PO15 5RL</p>
+                    <p class="source-address">United Kingdom</p>
+                    <p class="source-address">Tel: +44(0)1489 558321</p>
+                    <p class="source-address">Fax: +44(0)1489 558101</p>
+                </div>
+            </div>
+
+            <div style="height:14px" />
+
+            @* Info *@
+            <div style="display: grid; grid-template-columns: 50% 50%;">
+                <div class="note-text">PN No: <b>@PackingNoteNumber</b></div>
+                <div class="note-text">Date: <b>@SendDate.ToString("dd-MMM-yy")</b></div>
+                <div class="note-text" style="margin-top:10px">Messrs: <b>@Recipient</b></div>
+            </div>
+
+            <div style="height:10px" />
+
+            @* TE Grid *@
+            <table class="my-table">
+                <thead>
+                    <tr>
+                        <th>ID (TE)</th>
+                        <th>DESCRIPTION</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var row in TestEquipmentList.Take(20))
+                    {
+                        <tr>
+                        <td>@row</td>
+                        <td>@(DescriptionDict?[row] ?? "Missing Data")</td>
+                        </tr>
+                    }
+                    @for (int i = 1; i < 20 - TestEquipmentList.Count; i++)
+                    {
+                        <tr>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    }
+
+                </tbody>
+            </table>
+
+            @* Received *@
+            @if (!IsBearley)
+            {
+                <p class="note-text"><b>UKAS Calibration please</b></p>
+            }
+
+            <div style="height:12px" />
+            <p class="note-text">Received By:</p>
+            <div style="height:12px" />
+            <p class="note-text">Date:</p>
+            <div style="height:12px" />
+            <p class="note-text">Please Sign</p>
+            <div style="height:10px" />
+    </div>
+}
+else
+{
+    <div style="aspect-ratio:5/7">
+        <div style="width:40%; float:left; height:90%;">
+            @* Our Logo and Address *@
+            <div style="display: grid; grid-template-columns: 60% 40%;">
+                <div>
+                    <img src="images/PackingNoteLogo.jpg" alt="Logo.jpg" style="width: 100%;" />
+                </div>
+                <div style="margin-left: 14px">
+                    <p class="source-address">TÜV-SÜD Ltd</p>
+                    <p class="source-address">Octagon House</p>
+                    <p class="source-address">Concorde Way, Fareham</p>
+                    <p class="source-address">Hampshire PO15 5RL</p>
+                    <p class="source-address">United Kingdom</p>
+                    <p class="source-address">Tel: +44(0)1489 558321</p>
+                    <p class="source-address">Fax: +44(0)1489 558101</p>
+                </div>
+            </div>
+
+            <div style="height:14px" />
+
+            @* Info *@
+            <div style="display: grid; grid-template-columns: 50% 50%;">
+                <div class="note-text">PN No: <b>@PackingNoteNumber</b></div>
+                <div class="note-text">Date: <b>@SendDate.ToString("dd-MMM-yy")</b></div>
+                <div class="note-text" style="margin-top:10px">Messrs: <b>@Recipient</b></div>
+            </div>
+
+            <div style="height:10px" />
+
+            @* TE Grid *@
+            <table class="my-table">
+                <thead>
+                    <tr>
+                        <th>ID (TE)</th>
+                        <th>DESCRIPTION</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var row in TestEquipmentList.Take(20))
+                    {
+                        <tr>
+                            <td>@row</td>
+                            <td>@(DescriptionDict?[row] ?? "Missing Data")</td>
+                        </tr>
+                    }
+                    @for (int i = 1; i < 20 - TestEquipmentList.Count; i++)
+                    {
+                        <tr>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    }
+
+                </tbody>
+            </table>
+
+            @* Received *@
+            @if (!IsBearley)
+            {
+                <p class="note-text"><b>UKAS Calibration please</b></p>
+            }
+
+            <div style="height:12px" />
+            <p class="note-text">Received By:</p>
+            <div style="height:12px" />
+            <p class="note-text">Date:</p>
+            <div style="height:12px" />
+            <p class="note-text">Please Sign</p>
+            <div style="height:10px" />
+        </div>
+
+        <div style="width:40%; margin-left:55%; height:90%;">
+            @* Our Logo and Address *@
+            <div style="display: grid; grid-template-columns: 60% 40%;">
+                <div>
+                    <img src="images/PackingNoteLogo.jpg" alt="Logo.jpg" style="width: 100%;" />
+                </div>
+                <div style="margin-left: 14px">
+                    <p class="source-address">TÜV-SÜD Ltd</p>
+                    <p class="source-address">Octagon House</p>
+                    <p class="source-address">Concorde Way, Fareham</p>
+                    <p class="source-address">Hampshire PO15 5RL</p>
+                    <p class="source-address">United Kingdom</p>
+                    <p class="source-address">Tel: +44(0)1489 558321</p>
+                    <p class="source-address">Fax: +44(0)1489 558101</p>
+                </div>
+            </div>
+
+            <div style="height:14px" />
+
+            @* Info *@
+            <div style="display: grid; grid-template-columns: 50% 50%;">
+                <div class="note-text">PN No: <b>@PackingNoteNumber</b></div>
+                <div class="note-text">Date: <b>@SendDate.ToString("dd-MMM-yy")</b></div>
+                <div class="note-text" style="margin-top:10px">Messrs: <b>@Recipient</b></div>
+            </div>
+
+            <div style="height:10px" />
+
+            @* TE Grid *@
+            <table class="my-table">
+                <thead>
+                    <tr>
+                        <th>ID (TE)</th>
+                        <th>DESCRIPTION</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var row in TestEquipmentList.Take(20))
+                    {
+                        <tr>
+                            <td>@row</td>
+                            <td>@(DescriptionDict?[row] ?? "Missing Data")</td>
+                        </tr>
+                    }
+                    @for (int i = 1; i < 20 - TestEquipmentList.Count; i++)
+                    {
+                        <tr>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    }
+
+                </tbody>
+            </table>
+
+            @* Received *@
+            @if (!IsBearley)
+            {
+                <p class="note-text"><b>UKAS Calibration please</b></p>
+            }
+
+            <div style="height:12px" />
+            <p class="note-text">Received By:</p>
+            <div style="height:12px" />
+            <p class="note-text">Date:</p>
+            <div style="height:12px" />
+            <p class="note-text">Please Sign</p>
+            <div style="height:10px" />
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int PackingNoteNumber { get; set; }
+    [Parameter]
+    public string Recipient { get; set; }
+    [Parameter]
+    public DateTime SendDate { get; set; }
+    [Parameter]
+    public bool IsBearley { get; set; }
+    [Parameter]
+    public List<string> TestEquipmentList { get; set; }
+    [Parameter]
+    public Dictionary<string, string> DescriptionDict { get; set; }
+    [Parameter]
+    public bool IsPreview { get; set; }
+}

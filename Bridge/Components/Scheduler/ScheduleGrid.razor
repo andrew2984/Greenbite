@@ -1,0 +1,204 @@
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models.Scheduler
+@using Bridge.ViewModels
+@implements IAsyncDisposable
+@inject SchedulerViewModel ViewModel
+@inherits ViewBase
+
+<div>
+    <MudGrid Class="pr-4 mt-1 mb-1 less-padding-grid">
+        <MudItem xs="2" />
+        <MudItem xs="10"
+                 Class="sync-scroll-timeline-grid-item"
+                 id="sync-scroll-timeline">
+            <Timeline SelectedMode="@ViewModel.SelectedMode" Days="ViewModel.CurrentViewModeDays" DayMaxHours="ViewModel.GetLargestDayWorkingHours()" />
+        </MudItem>
+    </MudGrid>
+    <div class="@(ViewModel.IsDayMode ? "day-grid" : "not-day-grid")">
+        @if (ViewModel.SelectedMode == "Day")
+        {     
+            <MudGrid Class="grid-less-padding" ondragover="event.preventDefault();"
+                @ondrop="HandleDropOutOfBounds">
+                @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
+                {
+                    <MudItem xs="2">
+                        <div class="employee-div">
+                            <MudText Class="employee-text default-text-size">@employeeSchedule.DisplayName</MudText>
+                        </div>
+                    </MudItem>
+
+                    <MudItem xs="10"
+                             Class="drop-zone-grid">
+                        <EmployeeScheduleDropZone ScheduleItems="employeeSchedule.ScheduleItems" EmployeeId="employeeSchedule.UserId" AdditionalDays="0"/>
+                    </MudItem>
+                }
+            </MudGrid>
+        }
+        else
+        {
+            <MudGrid Class="grid-less-padding week-grid-padding" Style="overflow:hidden"
+                     ondragover="event.preventDefault();"
+                     @ondrop="HandleDropOutOfBounds">
+                <MudItem xs="2">
+                    <MudGrid id="sync-scroll-namecol"
+                             Class="shrink-names">
+                        @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
+                        {
+                            <MudItem xs="12"
+                                     Class="grid-item-height">
+                                <div class="employee-div">
+                                    <MudText Class="employee-text default-text-size">@employeeSchedule.DisplayName</MudText>
+                                </div>
+                            </MudItem>
+                        }
+                    </MudGrid>
+                </MudItem>
+
+                <MudItem xs="10"
+                         Class="drop-zone-grid">
+                         <MudGrid Class="drop-zone-grid-inner"
+                                  id="sync-scroll-grid">
+                            @foreach (var pair in ViewModel.EmployeeSchedulesByDay)
+                            {
+                                <MudItem xs="12"
+                                         Class="grid-item-height">
+                                    <div class="drop-zone-grid" style="height:100%">
+                                        @for (int i = 0; i < ViewModel.CurrentViewModeDays; i++)
+                                        {
+                                            int index = i;
+
+                                            if (index < pair.Value.Count)
+                                            {
+                                                <div style="flex-grow:1">
+                                                    <EmployeeScheduleDropZone ScheduleItems="pair.Value[index]" EmployeeId="pair.Key" AdditionalDays="index" />
+                                                </div>
+
+                                                <div class="day-end-line"/>
+                                            }
+                                        }
+                                    </div>
+                                </MudItem>
+                            }
+                        </MudGrid>
+                </MudItem>
+            </MudGrid>
+            <div class="secret-scrollbar">
+                <MudGrid id="sync-scroll-namecol"
+                         Class="shrink-names-no-scroll"
+                         Style="visibility:hidden">
+                    @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
+                    {
+                        <MudItem xs="12"
+                                 Class="grid-item-height">
+                            <div class="employee-div">
+                                <MudText Class="employee-text">@employeeSchedule.DisplayName</MudText>
+                            </div>
+                        </MudItem>
+                    }
+                </MudGrid>
+            </div>
+        }
+    </div>
+    <div style="overflow-x:hidden; overflow-y:hidden; margin-top:5px; margin-bottom:5px;">
+        <MudGrid ondragover="event.preventDefault();"
+                 @ondrop="HandleSubcontractDrop">
+            <MudItem xs="2">
+                <div class="employee-div"
+                     style="background-color:rgb(188,144,25)">
+                    <MudText Class="employee-text default-text-size">
+                        @* @($"Subcontractor {SubcontractSchedule.Sum(x => x.EstimatedDuration)}hrs") *@
+                        @($"Subcontractor")
+                    </MudText>
+                </div>
+            </MudItem>
+
+            <MudItem xs="10"
+                     Class="drop-zone-grid">
+                <SubcontractingRow ScheduleItems="SubcontractSchedule"/>
+            </MudItem>
+        </MudGrid>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public List<EmployeeSchedule> EmployeeSchedules { get; set; } = new();
+    [Parameter]
+    public List<ScheduleItem> SubcontractSchedule { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    public string GetTimelinePosition()
+    {
+        float correctiveMultiplier = 0.93f;
+        int correctiveOffset = 15;
+
+        // Assumes workday starts at 9:00AM
+        var currDateTime = DateTime.Now;
+        if (currDateTime.Hour >= 9 && currDateTime.Hour <= 16.5)
+        {
+            var hours = currDateTime.TimeOfDay.TotalHours - 9;
+            double leftPercentage = hours * (100 / 7.5) * correctiveMultiplier;
+
+            return $"--timeline: calc({leftPercentage}% + {correctiveOffset}px)";
+        }
+
+        return $"--timeline: {95}%";
+    }
+
+    public string GetTimelineClass()
+    {
+        return ViewModel.IsDayMode ?
+            "day-timeline" : $"week-timeline";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ViewModel.InvokeStateHasChanged -= StateHasChanged;
+    }
+
+    public async Task HandleDropOutOfBounds()
+    {
+        if (ViewModel.DragPayload != null)
+        {
+            ViewModel.DragPayload = null;
+            ViewModel.IsDragging = false;
+
+            if (ViewModel.InvokeStateHasChanged != null)
+            {
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+                //ShowSnackbarError("Canceled");
+            }
+        }
+    }
+
+    public async Task HandleSubcontractDrop()
+    {
+        var payload = ViewModel.DragPayload;
+
+        if (payload != null)
+        {
+            await ViewModel.SetIsSubcontract(payload.ScheduleItemId, true);
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            if (ViewModel.IsNewScheduleItem && ViewModel.RemoveFromWorkload != null)
+            {
+                ViewModel.TENumberToRemove = payload.TENumber ?? 0;
+                await InvokeAsync(ViewModel.RemoveFromWorkload);
+            }
+
+            ShowSnackbarSuccess();
+        }
+    }
+
+    public int GetGridWidth()
+    {
+        int multiplier = ViewModel.CurrentViewModeDays / 7;
+        return 246 * multiplier;
+    }
+}

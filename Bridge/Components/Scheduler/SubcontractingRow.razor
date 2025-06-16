@@ -1,0 +1,15 @@
+﻿@using Bridge.Models.Scheduler
+
+<div style="overflow:auto; margin-left:5px">
+    <div class="flex-container" style="width:95%;">
+        @foreach (var schedule in ScheduleItems)
+        {
+            <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsSubcontractRow="true" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public List<ScheduleItem> ScheduleItems { get; set; }
+}

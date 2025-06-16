@@ -1,0 +1,15 @@
+﻿.smaller-text-size {
+    font-size: calc(3px + 0.7vh);
+}
+
+.small-text-size {
+    font-size: calc(4px + 0.8vh);
+}
+
+.default-text-size {
+    font-size: calc(5px + 1vh);
+}
+
+.large-text-size {
+    font-size: calc(7px + 1.5vh);
+}

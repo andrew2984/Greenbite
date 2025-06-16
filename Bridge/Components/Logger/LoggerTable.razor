@@ -1,0 +1,145 @@
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Models.UI
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject IJSRuntime JsRuntime
+@inject NavigationManager NavigationManager
+@inject LoggerViewModel ViewModel
+@inject TENumberToStringService TENumberService
+@inject StatusMonitorFunctionsService FunctionService
+@inject IBlazorContextMenuService contextMenuService
+@inject NavigationHelperService NavHelperService
+@inherits ViewBase
+
+<div>
+    <MudDataGrid T="LoggerItem"
+                 Items="ViewModel.LoggerItems"
+                 Filterable="true"
+                 FilterMode="DataGridFilterMode.ColumnFilterRow"
+                 FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+                 RowClassFunc="GetRowClassFunc"
+                 RowClick="RowClicked"
+                 RowContextMenuClick="RowContextMenuClick"
+                 Dense="true"
+                 Height="calc(90vh - 100px)"
+                 Hover="true"
+                 HeaderClass="header-class"
+                 SortMode="SortMode.None"
+                 RowStyleFunc="@LoggerStyleClass"
+                 Class="logger-table">
+        <Columns>
+            <PropertyColumn Title="TE Number"
+                            Property="x => TENumberService.GetTENumberString(x.TENumber, string.Empty)"
+                            CellStyle="font-weight:bold"
+                            Class="te-number-col" />
+            <PropertyColumn Title="Status"
+                            Property="x => GetStatus(x)" />
+            <PropertyColumn Title="Model"
+                            Property="@(x => x.TestEquipment.Model)" />
+            <PropertyColumn Title="Job Number"
+                            Property="x => x.TestEquipment.JobNumber" />
+            <PropertyColumn Title="Serial Number"
+                            Property="@(x => x.TestEquipment.SerialNumber)" />
+            <PropertyColumn Title="CMS Number"
+                            Property="@(x => x.CMSNumber)" />
+            <PropertyColumn Title="Engineer"
+                            Property="x => x.User.FullName" />
+            <PropertyColumn Title="Date Completed"
+                            Property="@(x => x.ScheduleItem.CompletionDate)"
+                            Format="dd/MM/yyyy"
+                            Class="date-filter-field" />
+            <PropertyColumn Title="Date Approved"
+                            Property="@(x => x.DateApproved)"
+                            Format="dd/MM/yyyy"
+                            Class="date-filter-field" />
+        </Columns>
+    </MudDataGrid>
+</div>
+
+<LoggerTableContextMenu/>
+
+@code {
+    private List<LoggerItem> selectedLoggerItems = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.PopulateLoggerItems();
+
+        if (ViewModel.LoggerItems.FirstOrDefault(x => x.LoggerItemId == ViewModel.SelectedLoggerItemId) is LoggerItem loggerItem)
+        {
+            ViewModel.LoggerItems.Remove(loggerItem);
+            ViewModel.LoggerItems.Insert(0, loggerItem);
+
+            selectedLoggerItems.Clear();
+            selectedLoggerItems.Add(loggerItem);
+        }
+
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    private string GetStatus(LoggerItem loggerItem)
+    {
+        return loggerItem.DateApproved is null ?
+            "Awaiting Approval" : "Completed";
+    }
+
+    private bool GetStatusCompleted(LoggerItem loggerItem)
+    {
+        return loggerItem.DateApproved is null;
+    }
+
+    private async Task RowClicked(DataGridRowClickEventArgs<LoggerItem> args)
+    {
+        var loggerItem = args.Item;
+        if (args.MouseEventArgs.CtrlKey)
+        {
+            if (IsLoggerItemSelected(loggerItem))
+            {
+                selectedLoggerItems.Remove(loggerItem);
+            }
+            else selectedLoggerItems.Add(loggerItem);
+        }
+        else
+        {
+            selectedLoggerItems.Clear();
+            selectedLoggerItems.Add(loggerItem);
+        }
+    }
+
+    private async Task RowContextMenuClick(DataGridRowClickEventArgs<LoggerItem> args)
+    {
+        var loggerItem = args.Item;
+
+        if (!IsLoggerItemSelected(loggerItem))
+        {
+            selectedLoggerItems.Clear();
+            selectedLoggerItems.Add(loggerItem);
+        }
+
+        Dictionary<string, object> attributes = new();
+        attributes.Add("LoggerItems", selectedLoggerItems);
+        await contextMenuService.ShowMenu("loggerTableContextMenu", (int)args.MouseEventArgs.ClientX, (int)args.MouseEventArgs.ClientY, attributes);
+    }
+
+    private string LoggerStyleClass(LoggerItem loggerItem, int index)
+    {
+        return loggerItem.DateApproved is null ?
+            "box-shadow: 0px 0px 2px 3px orange inset;" :
+            "box-shadow: 0px 0px 2px 3px green inset;";
+    }
+
+    private string GetRowClassFunc(LoggerItem loggerItem, int index)
+    {
+        if (selectedLoggerItems.Contains(loggerItem))
+            return "row-selected";
+
+        return string.Empty;
+    }
+
+    private bool IsLoggerItemSelected(LoggerItem loggerItem) => 
+        selectedLoggerItems.Contains(loggerItem);
+}

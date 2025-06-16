@@ -1,0 +1,235 @@
+﻿@* @attribute [Route(PageRoutesMain.Workload)] *@
+@attribute [Route("/workload")]
+@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject WorkloadViewModel ViewModel
+@inject IBlazorContextMenuService contextMenuService
+@inject TENumberToStringService TENumberService
+@inherits ViewBase
+
+<div>
+    <MudStack>
+        <MudStack Row="true">
+            <MudText Style="font-weight:bold"
+                     Class="mb-3"
+                     Typo="Typo.h5">
+                Workload
+            </MudText>
+            <MudSpacer/>
+            <div style="max-width: calc(10vw + 50px)">
+                <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                               @bind-Date="ViewModel.SelectedDate"
+                               Margin="Margin.Dense"
+                               Label="Out of Calibration in the month"
+                               Variant="Variant.Filled" />
+            </div>
+            <MudButton OnClick="SubmitMonthFilter"
+                        Size="Size.Small"
+                        Color="Color.Info"
+                        Variant="Variant.Filled"
+                        Style="max-height: 40px"
+                       Class="mt-2">
+                <MudText>Submit Filter</MudText>
+            </MudButton>
+            <div style="width:4vw"/>
+            <MudSwitch T="bool"
+                       Label="@modeString"
+                       ValueChanged="ModeValueChanged"
+                       Color="Color.Info"
+                       Size="Size.Medium"
+                       Class="mt-2"/>
+            <div style="width:4vw" />
+            <div style="max-width: calc(10vw + 50px)">
+                <MudNumericField T="int"
+                                 Min="0"
+                                 HideSpinButtons="true"
+                                 Label="Out of Calibration in X days"
+                                 @bind-Value="calDays"
+                                 Immediate="true"
+                                 Variant="Variant.Filled"
+                                 Margin="Margin.Dense"
+                                 ErrorText="@($"Cannot be negative")" />
+            </div>
+            <MudButton OnClick="SubmitOutOfCalFilter"
+                        Size="Size.Small"
+                        Color="Color.Info"
+                        Variant="Variant.Filled"
+                        Style="max-height: 40px"
+                        Class="mt-2">
+                <MudText>Submit Filter</MudText>
+            </MudButton>
+        </MudStack>
+        <div>
+            <MudDataGrid T="WorkloadItem"
+                         Items="ViewModel.ShownWorkloadItems"
+                         Filterable="true"
+                         FilterMode="DataGridFilterMode.ColumnFilterRow"
+                         FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+                         Dense="true"
+                         Height="calc(85vh - 100px)"
+                         Hover="true"
+                         HeaderClass="header-class"
+                         ShowColumnOptions="false"
+                         SortMode="SortMode.None"
+                         RowClassFunc="GetRowClassFunc"
+                         RowContextMenuClick="RowContextMenuClick"
+                         RowClick="RowClicked"
+                         RowsPerPage="100"
+                         RowStyleFunc="@WorkloadStyleFunc"
+                         Class="monitor-grid">
+                <Columns>
+                    <PropertyColumn Title="TE Number"
+                                    Property="x => TENumberService.GetTENumberString(x.TENumber, string.Empty)"
+                                    CellStyle="font-weight:bold"
+                                    Class="te-number-col" />
+                    <PropertyColumn Title="Manufacturer Name"
+                                    Property="x => x.ManufacturerName" />
+                    <PropertyColumn Title="Equipment Type"
+                                    Property="x => x.EquipmentType" />
+                    <PropertyColumn Title="Model"
+                                    Property="x => x.Model" />
+                    <PropertyColumn Title="Calibration Type"
+                                    Property="x => x.CalibrationType" />
+                    <PropertyColumn Title="Calibration Due Date"
+                                    Property="x => x.CalibrationDueDate"
+                                    Format="dd/MM/yyyy"/>
+                    <PropertyColumn Title="Department"
+                                    Property="x => x.DepartmentName" />
+                    <PropertyColumn Title="Location"
+                                    Property="x => x.Location" />
+                    <PropertyColumn Title="Times Used in Past Year"
+                                    Property="x => x.TimesUsed" />
+                    <PropertyColumn Title="Estimated Hours to Calibrate"
+                                    Property="x => x.EstimatedHoursToCalibrate" />
+                    <PropertyColumn Title="Description"
+                                    Property="x => x.Description" />
+                </Columns>
+                <PagerContent>
+                    <MudDataGridPager T="WorkloadItem" />
+                </PagerContent>
+            </MudDataGrid>
+        </div>
+    </MudStack>
+</div>
+
+<Bridge.Components.Workload.WorkloadContextMenu/>
+
+@code {
+    private int calDays = 0;
+    private bool showOutOfCal = false;
+    private string modeString = "Show All";
+    private List<WorkloadItem> selectedWorkloadItems = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+
+        await ViewModel.PopulateProperties();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //await AuthenticateHalo(firstRender);
+    }
+
+    private async Task RowClicked(DataGridRowClickEventArgs<WorkloadItem> args)
+    {
+        var workloadItem = args.Item;
+        if (args.MouseEventArgs.CtrlKey)
+        {
+            if (IsWorkloadItemSelected(workloadItem))
+            {
+                selectedWorkloadItems.Remove(workloadItem);
+            }
+            else selectedWorkloadItems.Add(workloadItem);
+        }
+        else
+        {
+            selectedWorkloadItems.Clear();
+            selectedWorkloadItems.Add(workloadItem);
+        }
+    }
+
+    private bool IsWorkloadItemSelected(WorkloadItem item) =>
+        selectedWorkloadItems.Contains(item);
+
+    private string GetRowClassFunc(WorkloadItem item, int index)
+    {
+        if (selectedWorkloadItems.Contains(item))
+            return "row-selected";
+
+        return string.Empty;
+    }
+
+    private async Task ModeValueChanged(bool value)
+    {
+        showOutOfCal = value;
+        modeString = value ?
+            "Show Out of Cal" :
+            "Show All";
+
+        if (value)
+        {
+            ViewModel.ShownWorkloadItems = ViewModel.WorkloadItems
+                .Where(x => x.CalibrationDueDate <= DateTime.Now)
+                .ToList();
+        }
+        else
+        {
+            ViewModel.ShownWorkloadItems = ViewModel.WorkloadItems;
+        }
+
+        StateHasChanged();
+    }
+
+    private void SubmitOutOfCalFilter()
+    {
+        ViewModel.ShownWorkloadItems = ViewModel.WorkloadItems
+            .Where(x => x.CalibrationDueDate >= DateTime.Now && x.CalibrationDueDate <= DateTime.Now.AddDays(calDays))
+            .ToList();
+
+        StateHasChanged();
+    }
+
+    private void SubmitMonthFilter()
+    {
+        ViewModel.ShownWorkloadItems = ViewModel.WorkloadItems
+            .Where(x => x.CalibrationDueDate?.Month == ViewModel.SelectedDate?.Month && x.CalibrationDueDate?.Year == ViewModel.SelectedDate?.Year)
+            .ToList();
+
+        StateHasChanged();
+    }
+
+    private async Task RowContextMenuClick(DataGridRowClickEventArgs<WorkloadItem> args)
+    {
+        var workloadItem = args.Item;
+        if (!IsWorkloadItemSelected(workloadItem))
+        {
+            selectedWorkloadItems.Clear();
+            selectedWorkloadItems.Add(workloadItem);
+        }
+
+        Dictionary<string, object> attributes = new();
+        attributes.Add("WorkloadItems", selectedWorkloadItems);
+        await contextMenuService.ShowMenu("workloadContextMenu", (int)args.MouseEventArgs.ClientX, (int)args.MouseEventArgs.ClientY, attributes);
+    }
+
+    private string WorkloadStyleFunc(WorkloadItem item, int index)
+    {
+        var teNumbers = ViewModel.ScheduleItems.Select(x => x.TENumber);
+        if (teNumbers.Contains(item.TENumber))
+        {
+            var mostRecentItem = ViewModel.ScheduleItems.Last(x => x.TENumber == item.TENumber);
+            if (mostRecentItem.User != null)
+                return "box-shadow: 0px 0px 2px 3px green inset;";
+            else return "box-shadow: 0px 0px 2px 3px orange inset;";
+        }
+
+        return string.Empty;
+    }
+}

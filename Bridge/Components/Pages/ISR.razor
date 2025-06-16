@@ -1,0 +1,13 @@
+﻿@attribute [Route(PageRoutesMain.ISR)]
+@using Bridge.Components.Layout.Shared
+@using Bridge.Components.Scheduler
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@inherits ViewBase
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await AuthenticateHalo(firstRender);
+    }
+}

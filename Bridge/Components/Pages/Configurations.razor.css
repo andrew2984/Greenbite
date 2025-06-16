@@ -1,0 +1,21 @@
+﻿::deep .configuration-title {
+    margin-right: 22px;
+}
+
+::deep .sector-buttons {
+    cursor: pointer;
+    opacity: 0.6;
+    font-weight: bold;
+    align-self: center;
+    margin-left: 14px;
+    margin-top: 4px;
+}
+
+::deep .selected-sector {
+    opacity : 1;
+    color: rgb(0, 40, 80);
+}
+
+.deep .title-row {
+    justify-content: center;
+}

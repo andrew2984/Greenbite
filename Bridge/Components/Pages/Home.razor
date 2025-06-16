@@ -1,0 +1,27 @@
+﻿@page "/"
+@using Bridge.Components.Layout.Shared
+@inherits ViewBase
+@inject IConfiguration Configuration
+
+<PageTitle>Home</PageTitle>
+
+<MudText Typo="Typo.h3" GutterBottom="true">@($"Bridge - {Configuration.GetValue<string>("EnvironmentString")}")</MudText>
+
+<p style="font-size:18px"><b>Version @($"0.{version}") Changelog &#x1F389:</b></p>
+
+<ol style="margin-left: 44px; font-size:14px">
+    <li>Clicking Bridge icon navigates to home page</li>
+    <li>Added changelog and version number to home page</li>
+    <li>Removed nav link to Workload page</li>
+    <li>Tables in Configurations show number of associated test equipment and disables delete if any</li>
+    <li>Implemented amendment of overtime rather than continuously adding</li>
+</ol>
+
+@code {
+    private int version = 1;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //await AuthenticateHalo(firstRender);
+    }
+}

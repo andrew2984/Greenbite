@@ -1,0 +1,203 @@
+﻿.day-end-line {
+    border-left: 2px dashed rgb(212,212,212);
+    height: 90%;
+    float: right;
+}
+
+.day-end-line-day {
+    border-left: 2px dashed rgb(212,212,212);
+    height: 15vh;
+    float: right;
+    margin-bottom: 14px;
+}
+
+.parent-not-day-drop-zone {
+    width: var(--customWidth) !important;
+    display: flex;
+    justify-content: center;
+    margin-right: 2px;
+}
+
+.overdue-popover:after, .overdue-popover:before {
+    right: 100%;
+    top: 50%;
+    border: solid transparent;
+    content: "";
+    height: 0;
+    width: 0;
+    position: absolute;
+    pointer-events: none;
+}
+
+.overdue-popover:before {
+    border-color: rgba(0, 0, 0, 0);
+    border-right-color: rgba(40, 40, 40, 0.4);
+    border-width: calc(4vw - 12px);
+    margin-top: calc(-4vw + 13px);
+}
+
+.overdue-popover:after {
+    border-color: rgba(0, 0, 0, 0);
+    border-right-color: white;
+    border-width: calc(4vw - 14px);
+    margin-top: calc(-4vw + 14px);
+}
+
+.parent-not-day-drop-zone-overdue {
+    width: 9vw !important;
+    display: flex;
+    justify-content: center;
+    margin-right: 2px;
+}
+
+.flex-container {
+    display: flex;
+    flex-wrap: nowrap;
+}
+
+::deep .flex-container {
+    display: flex;
+    flex-wrap: nowrap;
+}
+
+::deep .overdue-badge {
+    top: 40%;
+}
+
+::deep .overdue-badge .mud-badge {
+    background-color: white;
+    color: darkred;
+    top: 40%
+}
+
+.not-day-drop-zone {
+    flex-wrap: wrap;
+    height: max-content;
+    justify-content: center;
+}
+
+.overdue-popover {
+    overflow: auto;
+    height: 30vh;
+    width: 80vw;
+    margin: 8px;
+}
+
+::deep .timeline-text {
+    font-weight: bold;
+    text-align: center;
+    margin-right: 2px;
+    line-height: 2em;
+}
+
+::deep .mud-grid-no-padding {
+    padding: 0px !important;
+}
+
+::deep .drop-zone-grid-item {
+    padding: 0px !important;
+    overflow: auto;
+    height: 30vh;
+}
+
+::deep .drop-zone-grid-day-item {
+    padding: 0px !important;
+    overflow: auto;
+}
+
+::deep .overdue-grid-item {
+    padding: 0px !important;
+    text-align: center;
+}
+
+::deep .drop-zone-title {
+    font-weight: bold;
+    margin-left: 2px;
+    opacity: 0.8;
+    margin-top: 8px;
+    width: 400px;
+}
+
+::deep .cell-no-padding {
+    padding: 0px !important;
+    padding-inline-start: 0px !important;
+    padding-inline-end: 0px !important;
+}
+
+::deep .grid-cell-drag {
+    height: 100%;
+    width: 100%;
+    padding: 6px 24px 6px 16px;
+    padding-inline-start: 16px;
+    padding-inline-end: 24px;
+}
+
+::deep .header-class {
+    background-color: rgba(0, 0, 0, 0.04);
+}
+
+::deep .monitor-grid .mud-table-pagination-toolbar {
+    height: 33px;
+}
+
+::deep .monitor-grid .filter-header-cell .mud-grid-item-xs-5 {
+    display: none !important;
+}
+
+::deep .monitor-grid .filter-header-cell .mud-grid-item-xs-7 {
+    max-width: 100% !important;
+}
+
+::deep .monitor-grid .filter-header-cell .mud-grid {
+    display: block !important;
+}
+
+::deep .monitor-grid .filter-header-cell button {
+    display: none;
+}
+
+::deep .date-filter-field {
+    max-width: 190px;
+}
+
+::deep .te-number-col {
+    max-width: 160px;
+}
+
+::deep .filter-header-cell .gap-3 {
+    gap: 0.1rem !important;
+}
+
+::deep .monitor-grid .header-class tr:nth-child(2) .filter-header-cell {
+    padding-top: 0px;
+    padding-bottom: 0px;
+}
+
+::deep .mud-table-row .mud-input-text {
+    font-size: calc(0.2rem + 1vh);
+}
+
+.mud-progress-linear.mud-progress-linear-color-success:not(.mud-progress-linear-buffer)::before {
+    background-color: rgb(0, 0, 0);
+}
+
+.row-added {
+    box-shadow: 0px 0px 0px 10px orange inset;
+}
+
+.row-assigned {
+    box-shadow: 0px 0px 0px 10px green inset;
+}
+
+::deep .row-selected {
+    background-color: rgba(255, 216, 0, 0.3) !important;
+}
+
+
+::deep .header-line-height {
+    line-height: 1.4 !important;
+}
+
+::deep .cell-line-height {
+    line-height: 1.2 !important;
+}

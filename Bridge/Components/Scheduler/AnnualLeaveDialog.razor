@@ -1,0 +1,78 @@
+﻿@using Bridge.Models
+@using Bridge.ViewModels
+@inject SchedulerViewModel ViewModel
+@rendermode InteractiveServer
+
+<MudDialog>
+    <DialogContent>
+        <MudStack>
+            <MudAutocomplete T="User"
+                             ToStringFunc="@(x => x?.FullName ?? string.Empty)"
+                             Label="User"
+                             @bind-Value="selectedUser"
+                             SearchFunc="SearchFunc"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"/>
+            <MudDateRangePicker PickerVariant="PickerVariant.Static"
+                                @bind-DateRange="dateRange"
+                                Margin="Margin.Dense"
+                                MinDate="minDate"
+                                MaxDate="maxDate" />
+            <MudStack Row="true">
+                <MudSpacer />
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Success"
+                           OnClick="Confirm"
+                           Disabled="@(selectedUser is null || dateRange is null)">
+                    <MudText>Confirm</MudText>
+                </MudButton>
+                <MudSpacer/>
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Error"
+                           OnClick="Cancel">
+                    <MudText>Cancel</MudText>
+                </MudButton>
+                <MudSpacer />
+            </MudStack>
+        </MudStack>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter]
+    public IEnumerable<User> Users { get; set; }
+
+    private User selectedUser;
+    private DateRange dateRange;
+    private DateTime minDate;
+    private DateTime maxDate;
+
+    protected override async Task OnInitializedAsync()
+    {
+        minDate = DateTime.Now.AddDays(-1);
+        maxDate = DateTime.Now.AddYears(2);
+    }
+
+    private async Task<IEnumerable<User>> SearchFunc(string value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Users;
+
+        return Users.Where(x => x.FullName.StartsWith(value, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task Confirm()
+    {
+        await ViewModel.AddAnnualLeave(selectedUser.UserId, dateRange);
+        MudDialog.Close();
+    }
+
+    private async Task Cancel()
+    {
+        MudDialog.Cancel();
+    }
+
+
+}

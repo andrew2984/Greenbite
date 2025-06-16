@@ -1,0 +1,100 @@
+﻿@attribute [Route(PageRoutesMain.Orders)]
+@attribute [Route(PageRouteOrdersStatic.OrdersSections)]
+@using Bridge.Components.Layout.Shared
+@using Bridge.Components.Orders
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Models.UI
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject NavigationManager NavigationManager
+@inject NavigationHelperService NavHelperService
+@inject IJSRuntime JsRuntime
+@inject OrdersViewModel ViewModel
+@inherits ViewBase
+
+<div class="mt-n2 mr-4">
+    <MudGrid>
+        <MudItem xs="8">
+            <MudStack>
+                <MudStack Row="true"
+                          Class="mb-3 mt-n1 title-row">
+                    <MudText Style="font-weight:bold; margin-top:2px"
+                             Class="orders-title"
+                             Typo="Typo.h5">
+                        Orders
+                    </MudText>
+                    @foreach (var tab in ViewModel.ComponentMap.Keys)
+                    {
+                        <MudText Class="@(GetTabClasses(tab))"
+                                 Typo="Typo.body1"
+                                 @onclick="@(() => OnOrdersTabClicked(tab))">
+                            @ViewModel.GetRouteName(tab)
+                        </MudText>
+                    }
+                    <MudSpacer />
+                    <div style="width:16vw;align-content:end">
+                        <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                                       DateChanged="OnDateChanged"
+                                       Date="ViewModel.SelectedDate"
+                                       Margin="Margin.Dense"
+                                       IconSize="Size.Small"
+                                       Label="Date"
+                                       Class="orders-date-picker"
+                                       Variant="Variant.Filled" />
+                    </div>
+                </MudStack>
+
+                <DynamicComponent Type="ViewModel.ComponentMap[CorrectedSelectedOrdersTab]" />
+            </MudStack>
+        </MudItem>
+        <MudItem xs="4">
+            <MudPaper Style="padding: 12px; max-height: calc(94vh - 60px); overflow-y: auto"
+                      Class="mb-n2">
+                <TestHouseExpenditures />
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+</div>
+
+
+@code {
+    [Parameter]
+    public string? SelectedOrdersTab { get; set; }
+
+    public string CorrectedSelectedOrdersTab => SelectedOrdersTab ?? OrdersStatic.History.Parameter;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+        await ViewModel.PopulateOrders();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //await AuthenticateHalo(firstRender);
+    }
+
+    public async Task OnDateChanged(DateTime? dateTime)
+    {
+        if (dateTime is DateTime date)
+        {
+            ViewModel.SelectedDate = date;
+            await ViewModel.PopulateOrders();
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    private void OnOrdersTabClicked(string tab)
+    {
+        NavHelperService.LastSelectedOrderTab = tab;
+        NavigationManager.NavigateTo(NavHelperService.GetOrdersURL(tab));
+    }
+
+    private string GetTabClasses(string sector) => CorrectedSelectedOrdersTab == sector ?
+        $"mb-3 tab-buttons selected-tab" :
+        "mb-3 tab-buttons";
+}
