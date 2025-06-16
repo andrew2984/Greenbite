@@ -1,0 +1,188 @@
+﻿using System.Text;
+using MimeKit;
+using System.IO;
+using MimeKit.Utils;
+using Microsoft.JSInterop;
+using HtmlAgilityPack;
+using Bridge.Models;
+using System.Web;
+using System.Collections;
+using System.Text.RegularExpressions;
+
+namespace Bridge.Services
+{
+    //[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public class EmailHandlerService
+    {
+        private EmailInfo _emailInfo;
+        PropertyRetrieverService _propService;
+
+        public EmailHandlerService(PropertyRetrieverService propService)
+        {
+            _propService = propService;
+        }
+
+        public async Task<EmailInfo> GenerateEmail(EmailInfo emailInfo, IJSRuntime Js)
+        {
+            try
+            {
+                _emailInfo = emailInfo;
+                StringBuilder email = new StringBuilder(_emailInfo.EmailTemplateModel.Content);
+                _emailInfo.EmailTemplateModel.Content = GenerateFields(email);
+                return await CreateEmailReportNew(Js);
+            }
+            catch (Exception ex)
+            {
+                return new EmailInfo() { Error = ex.Message };
+            }
+        }
+
+        /*private List<string> FindImages(string fileName)
+        {
+            return Directory.GetFiles(_configuration["Email:EmailImages"], $"*{fileName}.png", SearchOption.TopDirectoryOnly).ToList();  // Retrieve images that belongs to selected template
+        }*/
+
+        private string GenerateFields(StringBuilder email)
+        {
+            List<IEnumerable<object>> enumerables = new();
+
+            foreach (var sub in _emailInfo.FieldSubstitutionContext)
+            {
+                if (sub is IEnumerable enumerable && sub is not string)
+                {
+                    enumerables.Add((IEnumerable<object>)enumerable);
+                }
+                else
+                {
+                    var subDict = _propService.GetObjectPropsDict(sub);
+
+                    foreach (var pair in subDict)
+                    {
+                        email = email.Replace(HttpUtility.HtmlEncode(pair.Key), HttpUtility.HtmlEncode(pair.Value));
+                    }
+                }
+
+            }
+
+            List<string> repeatSections = new();
+
+            string repeatStart = @"<p>[REPEAT]</p><p>{</p>";
+            string repeatStartPattern = @"<p>\[REPEAT\]<\/p><p>{<\/p>";
+            string repeatEnd = @"<p>}</p>";
+            string repeatEndPattern = @"<p>}<\/p>";
+            string pattern = @$"({repeatStartPattern})(.*?)({repeatEndPattern})";
+
+            string[] strArr = Regex.Split(email.ToString(), pattern);
+            bool repeatStarted = false;
+            for (int i = 0; i < strArr.Length; i++)
+            {
+                var section = strArr[i];
+
+                if (section == repeatStart)
+                {
+                    repeatStarted = true;
+                    continue;
+                }
+                else if (section == repeatEnd)
+                {
+                    repeatStarted = false;
+                }
+
+                // If within the [REPEAT] section
+                if (repeatStarted && strArr.ElementAtOrDefault(i+1) == repeatEnd)
+                {
+                    var stringToRepeat = section;
+                    
+                    foreach (var enumerable in enumerables)
+                    {
+                        bool substituted = false;
+
+                        for (int j = 0; j < enumerable.Count(); j++) 
+                        {
+                            var sub = enumerable.ElementAt(j);
+
+                            var subDict = _propService.GetObjectPropsDict(sub);
+
+                            foreach (var pair in subDict)
+                            {
+                                if (section.Contains(HttpUtility.HtmlEncode(pair.Key)))
+                                {
+                                    section = section.Replace(HttpUtility.HtmlEncode(pair.Key), HttpUtility.HtmlEncode(pair.Value));
+                                    substituted = true;
+                                }
+                            }
+
+                            if (substituted && enumerable.Count() > j + 1)
+                            {
+                                section += stringToRepeat;
+                            }
+                            else
+                            {
+                                break;
+                            }
+                        }
+
+                        if (substituted)
+                        {
+                            strArr[i] = section;
+                        }
+                    }
+                }
+            }
+
+            strArr = strArr
+                .Where(x => x != repeatStart && x != repeatEnd)
+                .ToArray();
+
+            var result = string.Join("", strArr);
+
+            return result;
+        }
+
+        private async Task<EmailInfo> CreateEmailReportNew(IJSRuntime Js)
+        {
+            var message = new MimeMessage();
+
+            if (_emailInfo.Recipients != null && _emailInfo.Recipients.Count > 0)
+            {
+                foreach (var recipient in _emailInfo.Recipients)
+                {
+                    var mailAddress = new MailboxAddress(recipient, recipient);
+                    message.To.Add(mailAddress);
+                }
+            }
+
+            message.Subject = _emailInfo.EmailTemplateModel.Subject;
+
+            var builder = new BodyBuilder();
+            builder.HtmlBody = _emailInfo.EmailTemplateModel.Content ?? "";
+
+            if (_emailInfo.EmailTemplateModel.Attachments != null && _emailInfo.EmailTemplateModel.Attachments.Count > 0)
+            {
+                foreach (var attachment in _emailInfo.EmailTemplateModel.Attachments)
+                {
+                    builder.Attachments.Add(attachment.Filename, attachment.BinaryContent);
+                }
+            }
+
+            message.Body = builder.ToMessageBody();
+
+            if (Js != null)
+            {
+                using (var stream = new MemoryStream())
+                {
+                    message.WriteTo(stream);
+                    var byteArray = stream.ToArray();
+
+                    var fileName = $"{_emailInfo.EmailTemplateModel.TemplateName}.eml";
+
+                    using (var streamRef = new DotNetStreamReference(stream: new MemoryStream()))
+                    {
+                        await Js.InvokeVoidAsync("downloadFile", fileName, ".eml", byteArray);
+                    }
+                }
+            }
+            return _emailInfo;
+        }
+    }
+}

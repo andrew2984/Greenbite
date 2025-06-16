@@ -1,61 +1,521 @@
-﻿@using Bridge.Models.Scheduler
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Repositories.Contracts
+@using Bridge.Services
 @using Bridge.ViewModels
 @implements IAsyncDisposable
-@inject SchedulerViewModel ViewModel
+@inject SchedulerViewModel SchedulerViewModel
+@inject TENumberToStringService TENumberService
+@inject WorkloadViewModel WorkloadViewModel
+@inject IBlazorContextMenuService contextMenuService
+@inject TENumberToStringService TENumberService
+@inject IDepartmentRepository depRepository
+@rendermode InteractiveServer
+@inherits ViewBase
 
 <div ondragover="event.preventDefault();"
      @ondrop="HandleDrop">
-    <MudStack Class="mt-n4 ml-2 mr-2">
-        <MudStack Row="true">
-            <MudText Class="drop-zone-title" Typo="Typo.h6">Drop Zone</MudText>
-            <div style="width:400px; margin-left:calc(100vw - 555px)">
-                <MudTextField T="string"
-                              Label="Filter"
-                              ValueChanged="FilterValueChanged"
-                              Immediate="true"
-                              Margin="Margin.Dense"
-                              Variant="Variant.Filled"
-                              Style="transform:scaleY(0.7)"/>
+    @if (SelectedDropZoneMode == DropZoneMode.CompactPills ||
+        SelectedDropZoneMode == DropZoneMode.VisualPills)
+    {
+        <MudStack Class="ml-2 mr-2">
+            <MudStack Row="true">
+                <MudText Class="drop-zone-title large-text-size">Drop Zone</MudText>
+                <MudSpacer/>
+                @* <div style="width:200px">
+                    <MudSelect T="string"
+                               ValueChanged="SortModeChanged"
+                               Margin="Margin.None"
+                               Variant="Variant.Filled"
+                               Immediate="true"
+                               Class="shrink-field"
+                               Label="Sort">
+                        <MudSelectItem T="string" Value="@SchedulerSortMode.Numerical">@SchedulerSortMode.Numerical</MudSelectItem>
+                        <MudSelectItem T="string" Value="@SchedulerSortMode.OutOfCalDate">@SchedulerSortMode.OutOfCalDate</MudSelectItem>
+                    </MudSelect>
+                </div> *@
+                <div style="width:200px">
+                    <MudTextField T="string"
+                                  Label="Filter"
+                                  ValueChanged="FilterValueChanged"
+                                  Immediate="true"
+                                  Margin="Margin.None"
+                                  Class="shrink-field"
+                                  Variant="Variant.Filled"/>
+                </div>
+            </MudStack>
+            @if (SelectedMode == "Day")
+            {
+                <MudGrid Class="mud-grid-no-padding mt-1">
+                    <MudItem xs="2"
+                             Class="overdue-grid-item">
+                        <div class="day-end-line-day" />
+
+                        <MudBadge Content="@(GetOverdueItems().Count)"
+                                  Overlap="true"
+                                  Class="overdue-badge"
+                                  Visible="GetOverdueItems().Any()">
+                            <MudButton Variant="Variant.Filled"
+                                       Size="Size.Large"
+                                       Color="Color.Error"
+                                       OnClick="OverdueClicked"
+                                       Disabled="@(!GetOverdueItems().Any())">
+                                <MudText Class="default-text-size"
+                                         Style="font-weight:500">OVERDUE</MudText>
+                            </MudButton>
+                        </MudBadge>
+
+                        <MudPopover Open="SchedulerViewModel.IsOverdueView"
+                                    Paper="true"
+                                    AnchorOrigin="Origin.CenterRight"
+                                    TransformOrigin="Origin.CenterLeft">
+                            <div class="flex-container overdue-popover"
+                                 ondragover="event.preventDefault();"
+                                 @ondrop="HandleDrop">
+                                @foreach (var pair in GetOverdueItemsDayDict(true))
+                                {
+                                    var day = pair.Key;
+                                    var value = pair.Value;
+
+                                    float width = 9;
+
+                                    <div>
+                                        <div>
+                                            <MudText Class="@($"timeline-text small-text-size")"
+                                                     Style="@($"width:{width}vw !important")">
+                                                @($"{day.DayOfWeek.ToString().Substring(0, 3)} {day.ToString("dd/MM/yyyy")}")
+                                            </MudText>
+                                        </div>
+
+                                        <div class="parent-not-day-drop-zone-overdue">
+                                            <div class="flex-container not-day-drop-zone">
+                                                @foreach (var schedule in value)
+                                                {
+                                                    <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="true" />
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </MudPopover>
+                    </MudItem>
+                    <MudItem id="sync-scroll-drop-zone" xs="10" Class="drop-zone-grid-day-item">
+                        <div class="pb-2">
+                            <MudStack>
+                                <div style="height:14px"/>
+                                <div class="flex-container" style="width:95%;">
+                                    @foreach (var schedule in GetFilteredScheduleItems(0).Take(GetFilteredScheduleItems(0).Count() / 2))
+                                    {
+                                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="SelectedDropZoneMode == DropZoneMode.CompactPills" />
+                                    }
+                                </div>
+                                <div class="flex-container" style="width:95%;">
+                                    @foreach (var schedule in GetFilteredScheduleItems(0).Skip(GetFilteredScheduleItems(0).Count() / 2))
+                                    {
+                                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="SelectedDropZoneMode == DropZoneMode.CompactPills" />
+                                    }
+                                </div>
+                            </MudStack>
+                        </div>
+
+                    </MudItem>
+                </MudGrid>
+            }
+            else
+            {
+                <MudGrid Class="mud-grid-no-padding mt-1">
+                    <MudItem xs="2"
+                             Class="overdue-grid-item">
+                        <div class="day-end-line" />
+
+                        <MudBadge Content="@(GetOverdueItems().Count)"
+                                    Overlap="true"
+                                    Class="overdue-badge"
+                                    Visible="GetOverdueItems().Any()">
+                                    <MudButton Variant="Variant.Filled"
+                                                Size="Size.Large"
+                                                Color="Color.Error"
+                                                OnClick="OverdueClicked"
+                                                Disabled="@(!GetOverdueItems().Any())">
+                                                <MudText Class="default-text-size"
+                                                        Style="font-weight:500">OVERDUE</MudText>
+                                    </MudButton>
+                        </MudBadge>
+
+                        <MudPopover Open="SchedulerViewModel.IsOverdueView"
+                                    Paper="true"
+                                    AnchorOrigin="Origin.CenterRight"
+                                    TransformOrigin="Origin.CenterLeft">
+                            <div class="flex-container overdue-popover"
+                                 ondragover="event.preventDefault();"
+                                 @ondrop="HandleDrop">
+                                 @* <Virtualize Context="pair" Items="GetOverdueItemsDayDict()">
+                                     @{
+                                        var day = pair.Key;
+                                        var value = pair.Value;
+
+                                        float width = 9;
+
+                                        <div>
+                                            <div>
+                                                <MudText Class="@($"timeline-text small-text-size")"
+                                                         Style="@($"width:{width}vw !important")">
+                                                    @($"{day.DayOfWeek.ToString().Substring(0, 3)} {day.ToString("dd/MM/yyyy")}")
+                                                </MudText>
+                                            </div>
+
+                                            <div class="parent-not-day-drop-zone-overdue">
+                                                <div class="flex-container not-day-drop-zone">
+                                                    @foreach (var schedule in value)
+                                                    {
+                                                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="true" />
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                     }
+                                 </Virtualize> *@
+                                @foreach (var pair in GetOverdueItemsDayDict(true))
+                                {
+                                    var day = pair.Key;
+                                    var value = pair.Value;
+
+                                    float width = 9;
+
+                                    <div>
+                                        <div>
+                                            <MudText Class="@($"timeline-text small-text-size")"
+                                                        Style="@($"width:{width}vw !important")">
+                                                @($"{day.DayOfWeek.ToString().Substring(0, 3)} {day.ToString("dd/MM/yyyy")}")
+                                            </MudText>
+                                        </div>
+
+                                        <div class="parent-not-day-drop-zone-overdue">
+                                            <div class="flex-container not-day-drop-zone">
+                                                @foreach (var schedule in value)
+                                                {
+                                                    <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="true" />
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </MudPopover>
+                    </MudItem>
+                    <MudItem id="sync-scroll-drop-zone" xs="10" Class="drop-zone-grid-item">
+                        <div class="pb-2" style="width:fit-content; margin-right:1vw;">
+                            <div class="flex-container">
+                                @for (int i = 0; i < Days; i++)
+                                {
+                                    int add = i;
+                                    float width = SchedulerViewModel.GetCustomDayWidthFloat(add);
+
+                                    DateTime? day = SchedulerViewModel.SelectedDate?.AddDays(add);
+                                    var maxHours = SchedulerViewModel.GetLargestDayWorkingHours(add);
+
+                                    string textSize = "small-text-size";
+                                    if (width < 5) textSize = "smaller-text-size";
+
+
+                                    <div>
+                                        <div class="day-end-line" />
+
+                                        @if (width < 10)
+                                        {
+                                            <div>
+                                                <MudText Class="@($"timeline-text {textSize}")"
+                                                            Style="@SchedulerViewModel.GetCustomDayWidth(width)">
+                                                    @($"{day?.DayOfWeek.ToString().Substring(0, 3)} {day?.ToString("dd/MM")}")
+                                                </MudText>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div>
+                                                <MudText Class="@($"timeline-text {textSize}")"
+                                                            Style="@SchedulerViewModel.GetCustomDayWidth(width)">
+                                                    @($"{day?.DayOfWeek} - {day?.ToString("dd/MM/yy")}")
+                                                </MudText>
+                                            </div>
+                                        }
+
+                                        <div class="parent-not-day-drop-zone" style="@(SchedulerViewModel.GetCustomDayWidth(width))">
+                                            <div class="flex-container not-day-drop-zone">
+                                                @foreach (var schedule in GetFilteredScheduleItems(add))
+                                                {
+                                                    <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="true"/>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </MudItem>
+                </MudGrid>
+            }
+        </MudStack>
+    }
+    else if (SelectedDropZoneMode == DropZoneMode.ListView)
+    {
+        <MudStack>
+            <div>
+                <MudDataGrid T="WorkloadItem"
+                             Items="WorkloadViewModel.ShownWorkloadItems"
+                             Filterable="true"
+                             FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+                             Dense="true"
+                             Height="calc(40vh - 40px)"
+                             Hover="true"
+                             HeaderClass="header-class"
+                             ShowColumnOptions="false"
+                             SortMode="SortMode.Single"
+                             RowClassFunc="GetRowClassFunc"
+                             RowContextMenuClick="RowContextMenuClick"
+                             RowClick="RowClicked"
+                             RowsPerPage="100"
+                             RowStyleFunc="@WorkloadStyleFunc"
+                             Class="monitor-grid">
+                    <Columns>
+                        <TemplateColumn Title="TE Number"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Sortable="true"
+                                        SortBy="@(x => x.TENumber)"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height"
+                                             Style="font-weight:bold">@TENumberService.GetTENumberString(context.Item.TENumber, string.Empty)</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Manufacturer"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Sortable="true"
+                                        SortBy="@(x => x.ManufacturerName)"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.ManufacturerName</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Equipment Type"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Sortable="true"
+                                        SortBy="@(x => x.EquipmentType)"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.EquipmentType</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Model"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Sortable="true"
+                                        SortBy="@(x => x.Model)"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.Model</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Calibration Type"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Sortable="true"
+                                        SortBy="@(x => x.CalibrationType)"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.CalibrationType</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Calibration Due Date"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Sortable="true"
+                                        SortBy="@(x => x.CalibrationDueDate)"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.CalibrationDueDate?.ToString("dd/MM/yyyy")</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Department"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Sortable="true"
+                                        SortBy="@(x => x.DepartmentName)"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.DepartmentName</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Location"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Sortable="true"
+                                        SortBy="@(x => x.Location)"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.Location</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Times Used in Past Year"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="small-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Sortable="true"
+                                        SortBy="@(x => x.TimesUsed)"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.TimesUsed</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Estimated Hours to Calibrate"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="small-text-size header-line-height"
+                                        Class="te-number-col"
+                                        SortBy="@(x => x.EstimatedHoursToCalibrate)"
+                                        Sortable="true"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.EstimatedHoursToCalibrate</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Description"
+                                        CellClass="cell-no-padding"
+                                        HeaderClass="default-text-size header-line-height"
+                                        Class="te-number-col"
+                                        Filterable="true">
+                            <CellTemplate>
+                                <div class="grid-cell-drag" draggable="true"
+                                     ondragover="event.preventDefault();"
+                                     @ondragstart="@(() => DragStart(context.Item))">
+                                    <MudText Class="small-text-size cell-line-height">@context.Item.Description</MudText>
+                                </div>
+                            </CellTemplate>
+                        </TemplateColumn>
+                    </Columns>
+                    <PagerContent>
+                        <MudDataGridPager T="WorkloadItem" />
+                    </PagerContent>
+                </MudDataGrid>
             </div>
         </MudStack>
-        <div style="overflow-x:auto" class="pb-2 mt-n2">
-            <MudStack>
-                <MudStack Row="true"
-                          Style="width:95%;">
-                    @foreach (var schedule in GetFilteredScheduleItems().Take(ScheduleItems.Count / 2))
-                    {
-                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false"/>
-                        <MudSpacer/>
-                    }
-                </MudStack>
-                <div/>
-                <MudStack Row="true"
-                            Style="width:95%;">
-                    @foreach (var schedule in GetFilteredScheduleItems().Skip(ScheduleItems.Count / 2))
-                    {
-                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" />
-                        <MudSpacer />
-                    }
-                </MudStack>
-            </MudStack>
-        </div>
-    </MudStack>
+    }
 </div>
 
+<Bridge.Components.Workload.WorkloadContextMenu/>
 
 @code {
     [Parameter]
-    public List<ScheduleItem> ScheduleItems { get; set; } = new();
+    public List<ScheduleItem> ScheduleItems { get; set; } = new(); 
+    [Parameter]
+    public string SelectedMode { get; set; }
+    [Parameter]
+    public string SelectedDropZoneMode { get; set; }
+    [Parameter]
+    public int Days { get; set; }
 
     private string filter = "";
+    private string sortMode = "Numerical";
     private bool filterHasChanged = true;
+    private bool sortModeChanged = true;
     private bool schedulesUpdated = false;
     private List<ScheduleItem> filterListCache = null;
 
     protected override async Task OnInitializedAsync()
     {
-        ViewModel.InvokeStateHasChanged += StateHasChanged;
-        ViewModel.SchedulesUpdated += () => schedulesUpdated = true;
+        await UpdateListDropZone();
+
+        SchedulerViewModel.InvokeStateHasChanged += StateHasChanged;
+        SchedulerViewModel.SchedulesUpdated += () => schedulesUpdated = true;
+        SchedulerViewModel.RemoveFromWorkload += RemoveFromWorkload;
+        SchedulerViewModel.InvokeUpdateListDropZone += async (s, e) => await UpdateListDropZone();
+    }
+
+    public async Task UpdateListDropZone()
+    {
+        await WorkloadViewModel.PopulateProperties();
+
+        StateHasChanged();
+    }
+
+    public void RemoveFromWorkload()
+    {
+        var toRemove = WorkloadViewModel.WorkloadItems
+            .FirstOrDefault(x => x.TENumber == SchedulerViewModel.TENumberToRemove);
+
+        if (toRemove != null)
+        {
+            WorkloadViewModel.WorkloadItems.Remove(toRemove);
+            StateHasChanged();
+        }
+    }
+
+    public void RemoveFromWorkload(int teNumber)
+    {
+        StateHasChanged();
+    }
+
+    protected override bool ShouldRender()
+    {
+        if (SchedulerViewModel.DragPayload != null)
+            return false;
+
+        return true;
     }
 
     private void FilterValueChanged(string value)
@@ -64,17 +524,46 @@
         filterHasChanged = true;
     }
 
+    private void SortModeChanged(string value)
+    {
+        sortMode = value;
+        sortModeChanged = true;
+    }
+
     private IEnumerable<ScheduleItem> GetFilteredScheduleItems()
     {
         if (filterHasChanged || schedulesUpdated)
         {
             if (!string.IsNullOrWhiteSpace(filter))
             {
-                var filtered = ScheduleItems
-                    .Where(x => x.TENumber.Contains(filter));
+                IEnumerable<ScheduleItem>? filtered;
+                switch(SchedulerViewModel.SelectedCellDisplayMode)
+                {
+                    case SchedulerCellDisplayModeStatic.TENumber:
+                        filtered = ScheduleItems
+                            .Where(x => TENumberService.GetTENumberString(x.TENumber).Contains(filter));
 
-                filterListCache = filtered
-                    .ToList();
+                        filterListCache = filtered
+                            .ToList();
+
+                        break;
+                    case SchedulerCellDisplayModeStatic.Category:
+                        filtered = ScheduleItems
+                            .Where(x => (x.TestEquipment.EquipmentType ?? string.Empty).Contains(filter));
+
+                        filterListCache = filtered
+                            .ToList();
+
+                        break;
+                    case SchedulerCellDisplayModeStatic.Model:
+                        filtered = ScheduleItems
+                            .Where(x => (x.TestEquipment.Model ?? string.Empty).Contains(filter));
+
+                        filterListCache = filtered
+                            .ToList();
+
+                        break;
+                }
             }
             else
             {
@@ -85,25 +574,295 @@
                 schedulesUpdated = false;
         }
 
+        if (sortModeChanged)
+        {
+            switch (sortMode)
+            {
+                case SchedulerSortMode.Numerical:
+                    filterListCache = filterListCache
+                        .OrderBy(x => x.TENumber ?? 0)
+                        .ToList();
+                    break;
+                case SchedulerSortMode.OutOfCalDate:
+                    filterListCache = filterListCache
+                        .OrderBy(x => x.TestEquipment.CalibrationDueDate)
+                        .ToList();
+                    break;
+            }
+        }
+
         filterHasChanged = false;
+        sortModeChanged = false;
 
         return filterListCache;
     }
 
+    private List<ScheduleItem> GetFilteredScheduleItems(string cellDisplaymode, IEnumerable<ScheduleItem> scheduleItems, string filter)
+    {
+        List<ScheduleItem> result = new();
+        switch (cellDisplaymode)
+        {
+            case SchedulerCellDisplayModeStatic.TENumber:
+                result = scheduleItems
+                    .Where(x => TENumberService.GetTENumberString(x.TENumber).Contains(filter))
+                    .ToList();
+                break;
+            case SchedulerCellDisplayModeStatic.Category:
+                result = scheduleItems
+                    .Where(x => (x.TestEquipment.EquipmentType ?? string.Empty).Contains(filter))
+                    .ToList();
+                break;
+            case SchedulerCellDisplayModeStatic.Model:
+                result = scheduleItems
+                    .Where(x => (x.TestEquipment.Model ?? string.Empty).Contains(filter))
+                    .ToList();
+                break;
+        }
+
+        return result;
+    }
+
+    private IEnumerable<ScheduleItem> GetFilteredScheduleItems(int add)
+    {
+        if (WorkloadViewModel.Departments is null) return new List<ScheduleItem>();
+
+        var dayToPick = SchedulerViewModel.SelectedDate?.AddDays(add).Date;
+        var scheduleItems = WorkloadViewModel.WorkloadItems
+            .Where(x => x != null && x.TENumber != null)
+            .Select(x => new ScheduleItem()
+                {
+                    TENumber = x.TENumber,
+                    TestEquipment = x,
+                    EstimatedDuration = Math.Max(x.EstimatedHoursToCalibrate ?? 0.5f, 0.5f),
+                    CellRGB = WorkloadViewModel.Departments.FirstOrDefault(y => x.DepartmentNumber == y.DepartmentNumber)?.DepartmentRGB ?? "rgb(100,100,100)"
+                }).ToList();
+
+        if (true)
+        {
+            if (!string.IsNullOrWhiteSpace(filter))
+            {
+                var filtered = GetFilteredScheduleItems(SchedulerViewModel.SelectedCellDisplayMode, ScheduleItems, filter);
+
+                filterListCache = filtered;
+            }
+
+            filterListCache = scheduleItems
+                .Where(x => (x.TestEquipment.CalibrationDueDate?.Date ?? DateTime.MinValue) == dayToPick)
+                .ToList();
+
+            if (schedulesUpdated)
+                schedulesUpdated = false;
+
+        }
+
+        if (sortModeChanged)
+        {
+            switch (sortMode)
+            {
+                case SchedulerSortMode.Numerical:
+                    filterListCache = filterListCache
+                        .OrderBy(x => x.TENumber ?? 0)
+                        .ToList();
+                    break;
+                case SchedulerSortMode.OutOfCalDate:
+                    filterListCache = filterListCache
+                        .OrderBy(x => x.TestEquipment.CalibrationDueDate)
+                        .ToList();
+                    break;
+            }
+        }
+
+        filterHasChanged = false;
+        sortModeChanged = false;
+
+        return filterListCache;
+    }
+
+    public List<ScheduleItem> GetOverdueItems()
+    {
+        List<ScheduleItem> overdue = new();
+
+        if (WorkloadViewModel.WorkloadItems is null || !WorkloadViewModel.WorkloadItems.Any())
+            return overdue;
+
+        var scheduleItems = WorkloadViewModel.WorkloadItems
+            .Where(x => x != null && x.TENumber != null)
+            .Select(x => new ScheduleItem()
+                {
+                    TENumber = x.TENumber,
+                    TestEquipment = x,
+                    EstimatedDuration = Math.Max(x.EstimatedHoursToCalibrate ?? 0.5f, 0.5f),
+                    CellRGB = WorkloadViewModel.Departments.FirstOrDefault(y => x.DepartmentNumber == y.DepartmentNumber)?.DepartmentRGB ?? "rgb(100,100,100)",
+                }).ToList();
+
+
+        scheduleItems = GetFilteredScheduleItems(SchedulerViewModel.SelectedCellDisplayMode, scheduleItems, filter);
+
+        overdue = scheduleItems
+            .Where(x => (x.TestEquipment.CalibrationDueDate?.Date ?? DateTime.MinValue) < (SchedulerViewModel.SelectedDate ?? DateTime.MinValue))
+            .ToList();
+
+        return overdue;
+    }
+
+    public Dictionary<DateTime, List<ScheduleItem>> GetOverdueItemsDayDict(bool shouldSkip = false)
+    {
+        var overdueList = GetOverdueItems();
+
+        var overdueDict = overdueList
+            .GroupBy(x => (x.TestEquipment?.CalibrationDueDate ?? DateTime.MinValue))
+            .OrderBy(x => x.Key)
+            .ToDictionary(x => x.Key, y => y.ToList());
+
+        if (shouldSkip && overdueDict.ContainsKey(DateTime.MinValue))
+            overdueDict[DateTime.MinValue] = overdueDict[DateTime.MinValue].Take(20).ToList();
+
+        return overdueDict;
+    }
+
     public async Task HandleDrop()
     {
-        if (ViewModel.DragPayload != null &&
-            (ViewModel.DragPayload.UserId != null || ViewModel.DragPayload.IsSubcontract))
-        {
-            await ViewModel.ScheduleItemDropped(ViewModel.DragPayload.ScheduleItemId, null, null, null);
+        var payload = SchedulerViewModel.DragPayload;
 
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        if (payload != null)
+        {
+            if (payload.UserId != null || payload.IsSubcontract)
+            {
+                if (payload.TENumber is null && payload.CustomName != "Annual Leave")
+                {
+                    await SchedulerViewModel.RemoveCustomCell(payload.ScheduleItemId);
+                    ShowSnackbarError("Cell Removed");
+                }
+                else
+                    await SchedulerViewModel.ScheduleItemDroppedInDropZone(payload.ScheduleItemId);
+            }
+            else
+            {
+                SchedulerViewModel.DragPayload = null;
+                SchedulerViewModel.IsDragging = false;
+            }
+
+            if (SchedulerViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(SchedulerViewModel.InvokeStateHasChanged);
         }
     }
 
     public async ValueTask DisposeAsync()
     {
-        ViewModel.InvokeStateHasChanged -= StateHasChanged;
+        SchedulerViewModel.InvokeStateHasChanged -= StateHasChanged;
+    }
+
+
+
+    private int calDays = 30;
+    private bool showOutOfCal = false;
+    private string modeString = "Show All";
+    private List<WorkloadItem> selectedWorkloadItems = new();
+
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            schedulesUpdated = true;
+
+        // if (firstRender)
+        //     SubmitOutOfCalFilter();
+
+        //await AuthenticateHalo(firstRender);
+    }
+
+    private async Task RowClicked(DataGridRowClickEventArgs<WorkloadItem> args)
+    {
+        var workloadItem = args.Item;
+        // if (args.MouseEventArgs.CtrlKey)
+        // {
+        //     if (IsWorkloadItemSelected(workloadItem))
+        //     {
+        //         selectedWorkloadItems.Remove(workloadItem);
+        //     }
+        //     else selectedWorkloadItems.Add(workloadItem);
+        // }
+        // else
+        // {
+        //     selectedWorkloadItems.Clear();
+        //     selectedWorkloadItems.Add(workloadItem);
+        // }
+
+        if (IsWorkloadItemSelected(workloadItem))
+        {
+            selectedWorkloadItems.Clear();
+        }
+        else
+        {
+            selectedWorkloadItems.Clear();
+            selectedWorkloadItems.Add(workloadItem);
+        }
+    }
+
+    private bool IsWorkloadItemSelected(WorkloadItem item) =>
+        selectedWorkloadItems.Contains(item);
+
+    private string GetRowClassFunc(WorkloadItem item, int index)
+    {
+        if (selectedWorkloadItems.Contains(item))
+            return "row-selected";
+
+        return string.Empty;
+    }
+
+    private async Task RowContextMenuClick(DataGridRowClickEventArgs<WorkloadItem> args)
+    {
+        var workloadItem = args.Item;
+        if (!IsWorkloadItemSelected(workloadItem))
+        {
+            selectedWorkloadItems.Clear();
+            selectedWorkloadItems.Add(workloadItem);
+        }
+
+        Dictionary<string, object> attributes = new();
+        attributes.Add("WorkloadItems", selectedWorkloadItems);
+        await contextMenuService.ShowMenu("workloadContextMenu", (int)args.MouseEventArgs.ClientX, (int)args.MouseEventArgs.ClientY, attributes);
+    }
+
+    private string WorkloadStyleFunc(WorkloadItem item, int index)
+    {
+        var teNumbers = WorkloadViewModel.ScheduleItems.Select(x => x.TENumber);
+        if (teNumbers.Contains(item.TENumber))
+        {
+            var mostRecentItem = WorkloadViewModel.ScheduleItems.Last(x => x.TENumber == item.TENumber);
+            if (mostRecentItem.User != null)
+                return "box-shadow: 0px 0px 2px 3px green inset;";
+            else return "box-shadow: 0px 0px 2px 3px orange inset;";
+        }
+
+        return string.Empty;
+    }
+
+    private async Task DragStart(WorkloadItem workloadItem)
+    {
+        Department department = WorkloadViewModel.Departments.FirstOrDefault(x => x.DepartmentNumber == workloadItem.DepartmentNumber);
+
+        ScheduleItem scheduleItem = new()
+        {
+            TENumber = workloadItem.TENumber,
+            TestEquipment = workloadItem,
+            EstimatedDuration = Math.Max(workloadItem.EstimatedHoursToCalibrate ?? 0.5f, 0.5f),
+            CellRGB = department?.DepartmentRGB ?? "rgb(100,100,100)"
+        };
+
+        SchedulerViewModel.DragPayload = scheduleItem;
+        SchedulerViewModel.PayloadSourceEmployeeId = -1;
+        SchedulerViewModel.IsDragging = true;
+        SchedulerViewModel.IsNewScheduleItem = true;
+
+        if (SchedulerViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(SchedulerViewModel.InvokeStateHasChanged);
+    }
+
+    public async Task OverdueClicked()
+    {
+        SchedulerViewModel.IsOverdueView = !SchedulerViewModel.IsOverdueView;
+        StateHasChanged();
     }
 }

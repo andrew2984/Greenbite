@@ -1,0 +1,127 @@
+﻿::deep .grid-less-padding {
+    margin-top: 0px;
+}
+
+::deep .grid-less-padding .mud-grid-item {
+    padding: calc(0.1px + 0.7vh) 12px calc(0.1px + 0.7vh) 12px;
+}
+
+::deep .sync-scroll-timeline-grid-item {
+    padding: 0px;
+    position: relative;
+    overflow: hidden;
+}
+
+::deep .timeline-text {
+    font-weight: bold;
+    text-align: center;
+    min-width: var(--customWidth);
+    margin-right: 2px;
+    line-height: 1em;
+}
+
+::deep .grid-item-height {
+    height: calc(15px + 2.5vh + 0.2px + 1.4vh);
+}
+
+::deep .employee-text {
+    color: white;
+    font-weight: 500;
+    padding: 6px;
+    text-align: end;
+}
+
+.employee-div {
+    background-color: rgb(0,40,80);
+    border-radius: 0px 10px 10px 0px;
+    height: calc(15px + 2.5vh);
+    align-content: center;
+}
+
+::deep .drop-zone-grid {
+    align-content: start;
+    flex-wrap: nowrap;
+    display: flex;
+}
+
+::deep .drop-zone-grid-inner {
+    overflow-x: auto;
+    height: calc(50vh - 50px - 5vh - 50px);
+}
+
+::deep .less-padding-grid {
+    max-height: calc(30px + 2vh);
+    margin-top: 0px !important;
+    margin-bottom: 0px !important;
+    align-items: center;
+}
+
+::deep .less-padding-grid .mud-grid-item-xs-2 {
+    padding: 0;
+}
+
+.time-line {
+    position: absolute;
+    border-left: 2px dashed gray;
+    height: calc(50vh - 50px - 5vh - 50px);
+    left: var(--timeline);
+    transform: translateY(4px);
+}
+
+.day-end-line {
+    border-left: 2px dashed rgb(222,222,222);
+    height: 100%;
+    transform: scaleY(1.2);
+}
+
+::deep .shrink-names {
+    height: calc(50vh - 50px - 5vh - 50px);
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-bottom: 9px;
+}
+
+::deep .shrink-names-no-scroll {
+    height: calc(50vh - 50px - 5vh - 50px);
+    overflow: hidden;
+    scrollbar-width: none;
+    padding-bottom: 9px;
+}
+
+::deep .week-timeline {
+    width: fit-content;
+    align-items: center;
+    padding-top: calc(1vh - 5px);
+}
+
+::deep .day-timeline {
+    padding-left: calc(10px);
+    padding-right: calc(1.4vw - 4px);
+}
+
+.secret-scrollbar {
+    float: right;
+    overflow-y: auto;
+    overflow-x: hidden;
+    width: 10px;
+    height: calc(50vh - 50px - 5vh - 50px);
+}
+
+::deep .day-grid {
+    overflow-y: auto;
+    overflow-x: hidden;
+    height: calc(50vh - 50px - 5vh - 50px);
+    width: 97vw;
+    display: flex;
+}
+
+::deep .not-day-grid {
+    overflow: hidden;
+    height: calc(50vh - 50px - 5vh - 50px);
+    width: 97vw;
+    display: flex;
+}
+
+::deep .week-grid-padding {
+    padding-top: calc(-1vh + 22px);
+}

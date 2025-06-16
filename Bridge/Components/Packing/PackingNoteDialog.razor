@@ -1,7 +1,10 @@
 ﻿@using Bridge.Models
+@using Bridge.Repositories.Contracts
 @using Bridge.Services
 @using Bridge.ViewModels
 @inject IJSRuntime JsRuntime
+@inject TENumberToStringService teStringService
+@inject IWorkloadRepository workloadRepo
 @inject PackingViewModel ViewModel
 
 <MudDialog Style="overflow:hidden">
@@ -50,13 +53,15 @@
                             <MudItem xs="1"/>
                             <MudItem xs="5">
                                 <MudStack>
-                                    <MudTextField T="string"
-                                                  ValueChanged="@PackingNoteNumberChanged"
+                                    <MudTextField T="int"
+                                                  Disabled="true"
+                                                  Value="@ViewModel.NextNoteId"
                                                   Label="Packing Note Number"
                                                   Variant="Variant.Filled"
                                                   Margin="Margin.Dense"
                                                   Immediate="true" />
-                                    <MudTextField T="string"
+                                    <MudTextField @ref="recipientField"
+                                                  T="string"
                                                   ValueChanged="RecipientChanged"
                                                   Label="Recipient"
                                                   Variant="Variant.Filled"
@@ -89,7 +94,7 @@
                                                     <MudButton EndIcon="@Icons.Material.Filled.Delete"
                                                                Style="align-items:start; justify-content:start;"
                                                                OnClick="@(() => RemoveTEClicked(te))">
-                                                        @te
+                                                        @teStringService.GetTENumberString(te)
                                                     </MudButton>
                                                 }
                                             }
@@ -104,11 +109,13 @@
                 <MudCarouselItem Transition="Transition.Slide">
                     <div id="packing-note"
                          class="ml-14 mr-14 packing-note-div">
-                        <PackingNoteTemplate PackingNoteNumber="@packingNoteNumber"
+                        <PackingNoteTemplate PackingNoteNumber="@ViewModel.NextNoteId"
                                              Recipient="@recipient"
                                              SendDate="(DateTime)sendDate"
                                              IsBearley="@isBearley"
-                                             TestEquipmentList="selectedTEs"/>
+                                             TestEquipmentList="selectedTEs"
+                                             DescriptionDict="descriptionDict"
+                                             IsPreview="isPreview"/>
                     </div>
                 </MudCarouselItem>
             </MudCarousel>
@@ -118,50 +125,156 @@
 
 @code {
     [CascadingParameter]
-    public MudDialogInstance MudDialog { get; set; }
+    public IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter]
+    public List<TestEquipment> PrefillTestEquipment { get; set; }
 
     private MudCarousel<object> carousel;
-    private string packingNoteNumber;
+    private string packingNoteNumber = "";
     private string recipient;
     private DateTime? sendDate;
     private string currentTE;
     private List<string> selectedTEs = new();
     private MudAutocomplete<string> autocomplete;
+    private MudTextField<string> recipientField;
     private bool packingNotePrinted = false;
-    private List<string> test = new()
-    {
-        "help", "me", "test", "pls", "wubba", "1", "2", "3", "4", "5", "6", "7", "8", "9", "end", "bruh", "how", "long", "do", "you", "go", "mate", "er", "ri", "no"
-    };
-
+    private List<string> TENumberList = new();
+    private List<WorkloadItem> TestEquipmentList = new();
+    private bool isPreview = true;
     private DateTime minDate = DateTime.Today;
+    private Dictionary<string, string> descriptionDict = new();
+    private Dictionary<string, string> recipientDict = new();
 
     private bool isComplete = false;
     private bool isBearley => recipient.Contains("bearley", StringComparison.InvariantCultureIgnoreCase);
 
-    private void TENumberChanged(string value)
+    protected override async Task OnInitializedAsync()
     {
-        if (!string.IsNullOrWhiteSpace(value) && !selectedTEs.Contains(value))
-            selectedTEs.Add(value);
+        if (ViewModel.NextNoteId == 0)
+        {
+            await ViewModel.PopulatePackingNotes();
+        }
 
-        autocomplete.Clear();
+        TestEquipmentList = await workloadRepo.GetWorkloadItems();
+        TENumberList = TestEquipmentList
+            .Select(x => x.TENumber.ToString())
+            .ToList();
+
+        if (PrefillTestEquipment?.Any() ?? false)
+        {
+            foreach (var te in PrefillTestEquipment)
+            {
+                AddPrefilledTestEquipment(te.TENumber.ToString(), te.ManufacturerName, te.Description);
+            }
+
+            SetIsComplete();
+        }
+    }
+
+    private async Task AddPrefilledTestEquipment(string value, string currRecipient, string description)
+    {
+        if (string.IsNullOrWhiteSpace(value) || selectedTEs.Contains(value))
+            return;
+
+        selectedTEs.Add(value);
+        descriptionDict.Add(value, description);
+        recipientDict.Add(value, currRecipient);
+
+        if (string.IsNullOrEmpty(recipient))
+        {
+            recipient = currRecipient;
+            recipientField.Value = recipient;
+            recipientField.Text = recipient;
+        }
+        else if (!GetRecipientList().Contains(currRecipient))
+        {
+            recipient += $", {currRecipient}";
+            recipientField.Value = recipient;
+            recipientField.Text = recipient;
+        }
+    }
+
+    private async Task TENumberChanged(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || selectedTEs.Contains(value))
+            return;
+
+        selectedTEs.Add(value);
+
+        var description = TestEquipmentList
+                .First(x => x.TENumber.ToString() == value)
+                .Description;
+
+        descriptionDict.Add(value, description);
+
+        var currRecipient = TestEquipmentList
+                .First(x => x.TENumber.ToString() == value)
+                .ManufacturerName;
+
+        recipientDict.Add(value, currRecipient);
+
+        if (string.IsNullOrEmpty(recipient))
+        {
+            recipient = currRecipient;
+            recipientField.Value = recipient;
+            recipientField.Text = recipient;
+        }
+        else if (!GetRecipientList().Contains(currRecipient))
+        {
+            recipient += $", {currRecipient}";
+            recipientField.Value = recipient;
+            recipientField.Text = recipient;
+        }
+
+        await autocomplete.ClearAsync();
 
         SetIsComplete();
     }
 
     private void RemoveTEClicked(string te)
     {
+        var currRecipient = recipientDict[te];
+
         selectedTEs.Remove(te);
+        descriptionDict.Remove(te);
+        recipientDict.Remove(te);
+
+        // If another selected TE has the same recipient
+        if (recipientDict.Values.Contains(currRecipient))
+            return;
+
+        recipient = ReplaceFirst(recipient, currRecipient, "");
+        recipientField.Value = recipient;
+        recipientField.Text = recipient;
+
         SetIsComplete();
     }
 
-    private async Task<IEnumerable<string>> SearchFunc(string value)
+    public string ReplaceFirst(string text, string search, string replace)
+    {
+        int pos = text.IndexOf(search);
+        int removeLength = search.Length;
+
+        if (pos < 0)
+            return text;
+        if (pos >= 2)
+        {
+            pos -= 2;
+            removeLength += 2;
+        }
+
+        return text.Substring(0, pos) + replace + text.Substring(pos + removeLength).Trim().Trim(',').Trim();
+    }
+
+    private async Task<IEnumerable<string>> SearchFunc(string value, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(value))
-            return test
+            return TENumberList
                 .Where(x => !selectedTEs.Contains(x));
 
-        return test
-            .Where(x => x.Contains(value, StringComparison.InvariantCultureIgnoreCase) &&
+        return TENumberList
+            .Where(x => x.StartsWith(value, StringComparison.InvariantCultureIgnoreCase) &&
                 !selectedTEs.Contains(x));
     }
 
@@ -185,8 +298,7 @@
 
     private void SetIsComplete()
     {
-        isComplete = !string.IsNullOrWhiteSpace(packingNoteNumber) &&
-            !string.IsNullOrWhiteSpace(recipient) &&
+        isComplete = !string.IsNullOrWhiteSpace(recipient) &&
             sendDate != null &&
             selectedTEs.Count > 0;
 
@@ -196,6 +308,11 @@
     private async Task PrintClicked()
     {
         if (!isComplete) return;
+
+        isPreview = false;
+        StateHasChanged();
+
+        await Task.Delay(50);
 
         await JsRuntime.InvokeVoidAsync("PrintDiv", "#packing-note");
 
@@ -211,7 +328,6 @@
         bool alreadyExists = ViewModel.PackingNotes
             .Any(x => x.SendDate.Equals(newPackingNote.SendDate) &&
                 x.Recipient == newPackingNote.Recipient &&
-                x.PackingNoteNumber == newPackingNote.PackingNoteNumber &&
                 x.IsBearley == newPackingNote.IsBearley &&
                 x.TENumbers.SequenceEqual(newPackingNote.TENumbers));
 
@@ -221,6 +337,13 @@
         await ViewModel.PopulatePackingNotes();
 
         packingNotePrinted = true;
+
+        await Task.Delay(50);
+
+        isPreview = true;
+        StateHasChanged();
+
+        await Task.Delay(50);
     }
 
     private async Task CloseClicked()
@@ -230,4 +353,7 @@
         
         MudDialog.Cancel();
     }
+
+
+    private string[] GetRecipientList() => recipient.Split(", ");
 }

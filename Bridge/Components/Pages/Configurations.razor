@@ -1,11 +1,14 @@
-﻿@attribute [Route(PageRouteStatic.Configurations)]
-@attribute [Route(PageRouteStatic.ConfigurationsSections)]
+﻿@attribute [Route(PageRouteConfigStatic.Configurations)]
+@attribute [Route(PageRouteConfigStatic.ConfigurationsSections)]
 @using Bridge.Models.Static
 @using Bridge.Services
 @using Bridge.ViewModels
+@using Bridge.Components.Layout.Shared
 @inject ConfigurationsViewModel ViewModel
 @inject NavigationManager NavigationManager
 @inject NavigationHelperService NavHelperService
+@inject HaloRequests.HaloAuthorisation haloAuth
+@inherits ViewBase
 
 <MudStack>
     <div>
@@ -21,13 +24,13 @@
                 <MudText Class="@(GetSectorClasses(sector))"
                          Typo="Typo.body1"
                          @onclick="@(() => OnSectorClicked(sector))">
-                    @sector
+                    @ViewModel.GetRouteName(sector)
                 </MudText>
             }
         </MudStack>
     </div>
 
-    <DynamicComponent Type="ViewModel.ComponentMap[SelectedSector ?? ConfigurationsStatic.Departments]" />
+    <DynamicComponent Type="ViewModel.ComponentMap[CorrectedSelectedSector]" />
 
 </MudStack>
 
@@ -35,13 +38,21 @@
     [Parameter]
     public string? SelectedSector { get; set; }
 
+    public string CorrectedSelectedSector => SelectedSector ?? ConfigurationsStatic.Departments.Parameter;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //await AuthenticateHalo(firstRender);
+    }
+
+
     private void OnSectorClicked(string sector)
     {
         NavHelperService.LastSelectedSector = sector;
         NavigationManager.NavigateTo(NavHelperService.GetConfigURL(sector));
     }
 
-    private string GetSectorClasses(string sector) => SelectedSector == sector ?
+    private string GetSectorClasses(string sector) => CorrectedSelectedSector == sector ?
         $"mb-3 sector-buttons selected-sector" :
         "mb-3 sector-buttons";
 

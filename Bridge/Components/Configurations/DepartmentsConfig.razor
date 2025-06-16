@@ -21,6 +21,7 @@
                              Hover="true"
                              RowClassFunc="GetRowClassFunc"
                              FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
                              Height="calc(83vh - 100px)"
                              Filterable="true"
                              SortMode="SortMode.None">
@@ -53,6 +54,8 @@
                                 }
                             </CellTemplate>
                         </TemplateColumn>
+                        <PropertyColumn Property="x => ViewModel.GetCount(x.DepartmentNumber)"
+                                        Title="Item Count" />
                     </Columns>
                 </MudDataGrid>
                 <div style="height:5vh; align-self:center">
@@ -70,7 +73,12 @@
                 <MudPaper Style="padding: 12px"
                           Class="mb-n2">
                     <MudStack>
-                        <MudText Typo="Typo.h5" Style="font-weight:bold;">@departmentName</MudText>
+                        <MudStack Row="true">
+                            <MudText Typo="Typo.h5" Style="font-weight:bold;">@departmentName</MudText>
+                            <MudSpacer/>
+                            <MudText Typo="Typo.h5" Style="font-weight:bold; color:red" title="@($"Linked to {ViewModel.GetCount(departmentNumber)} items")">@ViewModel.GetCount(departmentNumber)</MudText>
+                            <MudSpacer/>
+                        </MudStack>
                         <MudStack Row="true"
                                   Class="mb-n3">
                             <MudText Typo="Typo.body1" Class="contacts-text">Contacts</MudText>
@@ -168,13 +176,19 @@
                             <MudGrid>
                                 <MudItem xs="7"
                                          Class="grid-item-config">
-                                    <MudNumericField T="int"
+                                    <MudTextField T="string"
+                                                  @bind-Value="departmentNumber"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  ShrinkLabel="true"
+                                                  Immediate="true" />
+                                    @* <MudNumericField T="int"
                                                      @bind-Value="departmentNumber"
                                                      Variant="Variant.Filled"
                                                      Margin="Margin.Dense"
                                                      HideSpinButtons="true"
                                                      ShrinkLabel="true"
-                                                     Immediate="true" />
+                                                     Immediate="true" /> *@
                                 </MudItem>
                                 <MudItem xs="5" Style="align-content:center"
                                          Class="grid-item-config">
@@ -221,7 +235,8 @@
                                     <MudButton Variant="Variant.Filled"
                                                Color="Color.Error"
                                                OnClick="DeleteClicked"
-                                               FullWidth="true">
+                                               FullWidth="true"
+                                               Disabled="ViewModel.GetCount(departmentNumber) != 0">
                                         <MudText>Delete</MudText>
                                     </MudButton>
                                 </MudItem>
@@ -248,7 +263,7 @@
     private string schedulerEmail;
     private string statusEmail;
     private string departmentName;
-    private int departmentNumber;
+    private string departmentNumber;
     private MudColor departmentColour = new(0, 0, 0, 1);
 
     private bool HasBeenEdited()
@@ -275,6 +290,7 @@
     protected override async Task OnInitializedAsync()
     {
         Departments = await ViewModel.GetDepartments();
+        await ViewModel.SetWorkloadItems();
     }
 
     private bool AreEmailsSame(Department department) =>
@@ -371,9 +387,9 @@
 
     private async Task AddDepartmentClicked()
     {
-        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, DisableBackdropClick = true };
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
 
-        var dialog = await DialogService.ShowAsync<AddInvoiceStatusDialog>("Add Department", format);
+        var dialog = await DialogService.ShowAsync<AddDepartmentDialog>("Add Department", format);
         var result = await dialog.Result;
 
         if (!result.Canceled)

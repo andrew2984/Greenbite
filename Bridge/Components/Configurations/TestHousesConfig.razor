@@ -1,5 +1,7 @@
 ﻿@using Bridge.Components.Layout.Shared
 @using Bridge.Models
+@using Bridge.Models.Orders
+@using Bridge.Repositories.Contracts
 @using Bridge.Services
 @using Bridge.ViewModels.Configurations
 @using MudBlazor.Utilities
@@ -7,6 +9,8 @@
 @inject TestHousesViewModel ViewModel
 @inject IDialogService DialogService
 @inject RgbHelperService RgbHelper
+@inject IEmailTemplateRepository emailRepo
+@inject IOrdersRepository ordersRepo
 @inherits ViewBase
 
 <div class="mt-n2 ml-4 mr-4">
@@ -14,19 +18,28 @@
         <MudItem xs="8">
             <MudStack>
                 <MudDataGrid T="TestHouse"
-                             Items="TestHousees"
+                             Items="TestHouses"
                              Dense="true"
                              RowClick="RowClicked"
                              Class="main-grid"
                              Hover="true"
                              RowClassFunc="GetRowClassFunc"
                              FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
                              Height="calc(83vh - 100px)"
                              Filterable="true"
                              SortMode="SortMode.None">
                     <Columns>
                         <PropertyColumn Property="x => x.TestHouseName"
                                         Title="Test House Name" />
+                        <PropertyColumn Property="x => x.Address"
+                                        Title="Address" />
+                        <PropertyColumn Property="x => x.ContactNumber"
+                                        Title="ContactNumber" />
+                        <PropertyColumn Property="x => x.Email"
+                                        Title="Email" />
+                        <PropertyColumn Property="x => GetCount(x.TestHouseId)"
+                                        Title="No. Pending Quotes" />
                     </Columns>
                 </MudDataGrid>
                 <MudStack Row="true">
@@ -37,7 +50,27 @@
                                     Label="New Test House Name"
                                     Immediate="true"
                                     Class="pr-2"/>
-
+                    <MudTextField T="string"
+                                  @bind-Value="newAddress"
+                                  Variant="Variant.Filled"
+                                  Margin="Margin.Dense"
+                                  Label="Address"
+                                  Immediate="true"
+                                  Class="pr-2" />
+                    <MudTextField T="string"
+                                  @bind-Value="newContactNumber"
+                                  Variant="Variant.Filled"
+                                  Margin="Margin.Dense"
+                                  Label="Contact Number"
+                                  Immediate="true"
+                                  Class="pr-2"/>
+                    <MudTextField T="string"
+                                  @bind-Value="newEmail"
+                                  Variant="Variant.Filled"
+                                  Margin="Margin.Dense"
+                                  Label="Email"
+                                  Immediate="true"
+                                  Class="pr-2" />
                     <div class="add-house-div">
                         <MudButton Variant="Variant.Filled"
                                     Color="Color.Info"
@@ -55,7 +88,12 @@
                 <MudPaper Style="padding: 12px"
                           Class="mb-n2">
                     <MudStack>
-                        <MudText Typo="Typo.h5" Style="font-weight:bold;">@testHouseName</MudText>
+                        <MudStack Row="true">
+                            <MudText Typo="Typo.h5" Style="font-weight:bold;">@testHouseName</MudText>
+                            <MudSpacer />
+                            <MudText Typo="Typo.h5" Style="font-weight:bold; color:red" title="@($"Linked to {GetCount(selectedTestHouse.TestHouseId)} items")">@GetCount(selectedTestHouse.TestHouseId)</MudText>
+                            <MudSpacer />
+                        </MudStack>
                         <MudText Typo="Typo.body1" Style="font-weight:bold"
                                  Class="mb-n2">Information</MudText>
                         <MudStack>
@@ -74,7 +112,53 @@
                                          Class="grid-item-config">
                                     <MudText Class="label-text">Name</MudText>
                                 </MudItem>
+                                <MudItem xs="7"
+                                         Class="grid-item-config">
+                                    <MudTextField T="string"
+                                                  @bind-Value="address"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  ShrinkLabel="true"
+                                                  Immediate="true"
+                                                  Class="shrink-field" />
+
+                                </MudItem>
+                                <MudItem xs="5" Style="align-content:center"
+                                         Class="grid-item-config">
+                                    <MudText Class="label-text">Address</MudText>
+                                </MudItem>
+                                <MudItem xs="7"
+                                         Class="grid-item-config">
+                                    <MudTextField T="string"
+                                                  @bind-Value="contactNumber"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  ShrinkLabel="true"
+                                                  Immediate="true"
+                                                  Class="shrink-field" />
+
+                                </MudItem>
+                                <MudItem xs="5" Style="align-content:center"
+                                         Class="grid-item-config">
+                                    <MudText Class="label-text">Contact Number</MudText>
+                                </MudItem>
+                                <MudItem xs="7"
+                                         Class="grid-item-config">
+                                    <MudTextField T="string"
+                                                  @bind-Value="email"
+                                                  Variant="Variant.Filled"
+                                                  Margin="Margin.Dense"
+                                                  ShrinkLabel="true"
+                                                  Immediate="true"
+                                                  Class="shrink-field" />
+
+                                </MudItem>
+                                <MudItem xs="5" Style="align-content:center"
+                                         Class="grid-item-config">
+                                    <MudText Class="label-text">Email</MudText>
+                                </MudItem>
                             </MudGrid>
+
                             <MudGrid>
                                 <MudItem xs="1" />
                                 <MudItem xs="4">
@@ -91,7 +175,8 @@
                                     <MudButton Variant="Variant.Filled"
                                                Color="Color.Error"
                                                OnClick="DeleteClicked"
-                                               FullWidth="true">
+                                               FullWidth="true"
+                                               Disabled="GetCount(selectedTestHouse.TestHouseId) != 0">
                                         <MudText>Delete</MudText>
                                     </MudButton>
                                 </MudItem>
@@ -107,26 +192,41 @@
 
 @code {
     [Parameter]
-    public List<TestHouse> TestHousees { get; set; }
+    public List<TestHouse> TestHouses { get; set; }
 
+    private List<OrderPendingQuote> pendingQuotes;
     private TestHouse selectedTestHouse;
     private string testHouseName;
+    private string address;
+    private string contactNumber;
+    private string email;
     private string newTestHouseName;
+    private string newAddress;
+    private string newContactNumber;
+    private string newEmail;
 
     private bool HasBeenEdited()
     {
-        return selectedTestHouse.TestHouseName != testHouseName;
+        return selectedTestHouse.TestHouseName != testHouseName ||
+            selectedTestHouse.Address != address ||
+            selectedTestHouse.ContactNumber != contactNumber ||
+            selectedTestHouse.Email != email;
     }
 
     protected override async Task OnInitializedAsync()
     {
-        TestHousees = await ViewModel.GetTestHouses();
+        TestHouses = await ViewModel.GetTestHouses();
+
+        pendingQuotes = await ordersRepo.GetAllPendingQuotes();
     }
 
     private void RowClicked(DataGridRowClickEventArgs<TestHouse> e)
     {
         selectedTestHouse = e.Item;
         testHouseName = selectedTestHouse.TestHouseName;
+        address = selectedTestHouse.Address;
+        contactNumber = selectedTestHouse.ContactNumber;
+        email = selectedTestHouse.Email;
     }
 
     private string GetRowClassFunc(TestHouse TestHouse, int index)
@@ -144,7 +244,10 @@
         updatedTestHouse = new()
             {
                 TestHouseId = selectedTestHouse.TestHouseId,
-                TestHouseName = testHouseName
+                TestHouseName = testHouseName,
+                Address = address,
+                ContactNumber = contactNumber,
+                Email = email
             };
 
         await ViewModel.UpdateTestHouse(updatedTestHouse);
@@ -169,7 +272,10 @@
         {
             var newTestHouse = new TestHouse()
             { 
-                TestHouseName = newTestHouseName
+                TestHouseName = newTestHouseName,
+                Address = newAddress,
+                ContactNumber = newContactNumber,
+                Email = newEmail
             };
 
             await ViewModel.AddTestHouse(newTestHouse);
@@ -180,7 +286,13 @@
 
     public async Task UpdateTestHousees()
     {
-        TestHousees = await ViewModel.GetTestHouses();
+        TestHouses = await ViewModel.GetTestHouses();
         StateHasChanged();
+    }
+
+    public int GetCount(int id)
+    {
+        var result = pendingQuotes.Count(x => x.TestHouseId == id);
+        return result;
     }
 }

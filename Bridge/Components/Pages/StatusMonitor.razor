@@ -1,12 +1,16 @@
 ﻿@attribute [Route(PageRoutesMain.StatusMonitor)]
+@using Bridge.Components.Layout.Shared
 @using Bridge.Models
 @using Bridge.Models.Scheduler
 @using Bridge.Models.Static
 @using Bridge.Models.UI
 @using Bridge.Services
 @using Bridge.ViewModels
+@inject IJSRuntime JsRuntime
 @inject StatusMonitorViewModel ViewModel
+@inject TENumberToStringService TENumberService
 @inject StatusMonitorFunctionsService FunctionService
+@inherits ViewBase
 
 <div>
     <MudStack>
@@ -19,18 +23,20 @@
                      Items="ViewModel.ScheduleItems"
                      Filterable="true"
                      FilterMode="DataGridFilterMode.ColumnFilterRow"
+                     FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
                      Dense="true"
                      Height="calc(90vh - 100px)"
                      Hover="true"
                      HeaderClass="header-class"
+                     SortMode="SortMode.None"
                      Class="monitor-grid">
             <Columns>
                 <PropertyColumn Title="TE Number"
-                                Property="x => x.TestEquipment.TENumber"
+                                Property="x => TENumberService.GetTENumberString(x.TestEquipment.TENumber, string.Empty)"
                                 CellStyle="font-weight:bold"
                                 Class="te-number-col"/>
-                <PropertyColumn Title="Equipment Name"
-                                Property="x => x.TestEquipment.ModelNo" />
+                <PropertyColumn Title="Model"
+                                Property="x => x.TestEquipment.Model" />
                 <PropertyColumn Title="Date Started"
                                 Property="x => x.RunDate"
                                 Format="dd/MM/yyyy"
@@ -42,12 +48,12 @@
                 <PropertyColumn Title="Engineer"
                                 Property="@(x => x.User.FullName)" />
                 <PropertyColumn Title="Owner"
-                                Property="@(x => x.TestEquipment.DepartmentId)" />
+                                Property="@(x => x.TestEquipment.DepartmentName)" />
                 <TemplateColumn Title="Progress"
                                 Filterable="false">
                     <CellTemplate>
                         @{
-                            StatusMonitorProgress progress = FunctionService.GetScheduleItemProgress(context.Item);
+                            ProgressBar progress = FunctionService.GetScheduleItemProgress(context.Item);
                             <MudProgressLinear Color="progress.Colour"
                                                Rounded="true"
                                                Size="Size.Medium"
@@ -66,6 +72,11 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await ViewModel.PopulateSchedules();
+        await ViewModel.PopulateOrders();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //await AuthenticateHalo(firstRender);
     }
 }

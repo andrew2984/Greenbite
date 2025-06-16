@@ -1,10 +1,15 @@
-﻿<MudDialog>
+﻿@using System.Text.RegularExpressions
+@using System.Web
+
+<MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h5">Confirmation</MudText>
     </TitleContent>
     <DialogContent>
         <MudText>
-            <div>@(new MarkupString(MudDialog.Title))</div>
+            <div>
+                @(GetHTMLText())
+            </div>
         </MudText>
     </DialogContent>
     <DialogActions>
@@ -18,7 +23,7 @@
 </MudDialog>
 
 @code {
-    [CascadingParameter] MudDialogInstance MudDialog { get; set; }
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
 
     public void Yes()
     {
@@ -28,5 +33,10 @@
     public void No()
     {
         MudDialog.Cancel();
+    }
+
+    private MarkupString GetHTMLText()
+    {
+        return (MarkupString)Regex.Replace((MudDialog.Title), "\r?\n|\r", "<br />");
     }
 }

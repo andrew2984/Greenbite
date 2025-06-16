@@ -1,0 +1,28 @@
+﻿::deep .logger-table .filter-header-cell .mud-grid-item-xs-5 {
+    display: none !important;
+}
+
+::deep .logger-table .filter-header-cell .mud-grid-item-xs-7 {
+    max-width: 100% !important;
+}
+
+::deep .logger-table .filter-header-cell .mud-grid {
+    display: block !important;
+}
+
+::deep .date-filter-field {
+    max-width: 190px;
+}
+
+::deep .filter-header-cell .gap-3 {
+    gap: 0.1rem !important;
+}
+
+::deep diary-label {
+    font-weight: bold;
+    text-align: center;
+}
+
+::deep .row-selected {
+    background-color: rgba(255, 216, 0, 0.3) !important;
+}

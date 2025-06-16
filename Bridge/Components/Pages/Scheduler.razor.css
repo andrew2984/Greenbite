@@ -1,26 +1,51 @@
 ﻿.schedule-grid-div {
-    height: calc(80vh - 215px);
+    height: calc(50vh - 50px);
     background-color: rgb(246, 246, 246);
 }
 
 .list-drop-div {
     height: fit-content;
     background-color: rgb(234, 234, 234);
+    position: relative;
+}
+
+.drop-overlay {
+    top: 0;
+    z-index: 2000;
+    position: absolute;
+    height: 100%;
+    width: 100%
+}
+
+::deep .flex-container {
+    display: flex;
+    flex-wrap: nowrap;
 }
 
 .cancel-div {
     position: absolute;
-    top: calc(75vh - 64px);
+    top: calc(74vh - 36px);
     left: 20vw;
     height: 25vh;
     width: 80vw;
     background: linear-gradient(170deg, transparent, transparent, red);
     display: inline-block;
     overflow: hidden;
+    z-index: 2000;
 }
 
-.inner-cancel-div:hover
-{
+::deep .cal-filter-menu {
+    width: calc(10vw + 200px);
+}
+
+.drop-zone-selector-div {
+    position: absolute;
+    top: calc(90vh - 60px);
+    left: 85vw;
+    overflow: hidden;
+}
+
+.inner-cancel-div:hover {
     cursor: grab;
 }
 
@@ -29,6 +54,20 @@
     height: 150%;
     width: 150%;
     transform: rotate(-10deg);
+    z-index: 2000;
+}
+
+::deep .today-button {
+    background-color: mediumblue;
+    color: white;
+}
+
+::deep .today-button .mud-svg-icon {
+    transform: rotate(90deg);
+}
+
+::deep .week-button {
+    padding: 0px;
 }
 
 ::deep .cancel-content {
@@ -37,6 +76,57 @@
     top: calc(24vh - 64px);
 }
 
-::deep .mud-picker .mud-input-root {
-    padding: 18px 12px 6px !important;
+::deep .select-datepicker .mud-input-label {
+    font-size: calc(4px + 1vh);
+    transform: translate(12px, 2px) scale(0.75) !important;
+}
+
+::deep .select-datepicker .mud-input-slot {
+    font-size: calc(5px + 1vh);
+    padding-top: 14px;
+    padding-bottom: 4px;
+}
+
+::deep .select-datepicker .mud-input {
+    max-height: calc(13px + 3vh);
+}
+
+::deep .view-selector .mud-input-label {
+    font-size: calc(4px + 1vh);
+    transform: translate(12px, 2px) scale(0.75) !important;
+}
+
+::deep .view-selector .mud-input {
+    max-height: calc(13px + 3vh);
+}
+
+::deep .view-selector .mud-input-slot {
+    font-size: calc(5px + 1vh);
+    padding-top: 14px;
+    padding-bottom: 4px;
+}
+
+.cal-filter-menu {
+    width: calc(60px + 3vw);
+    display: flex;
+    justify-content: center;
+}
+
+::deep .cal-filter-grid {
+    width: calc(220px + 8vw);
+}
+
+::deep .cal-filter-grid .mud-grid-item {
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+.select-view-div {
+    width: calc(60px + 3vw);
+    align-content: center;
+}
+
+.select-date-div {
+    width: calc(100px + 5vw);
+    align-content: center;
 }

@@ -12,7 +12,7 @@
     <MudGrid>
         <MudItem xs="8">
             <MudStack>
-                <MudDataGrid T="UserWithRole"
+                <MudDataGrid T="User"
                              Items="Users"
                              Dense="true"
                              RowClick="RowClicked"
@@ -20,16 +20,41 @@
                              Hover="true"
                              RowClassFunc="GetRowClassFunc"
                              FilterMode="DataGridFilterMode.ColumnFilterRow"
+                             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
                              Height="calc(83vh - 100px)"
                              Filterable="true"
                              SortMode="SortMode.None">
                     <Columns>
-                        <PropertyColumn Property="x => x.User.Username"
+                        <PropertyColumn Property="x => x.Username"
                                         Title="Username"/>
-                        <PropertyColumn Property="x => x.User.FullName"
+                        <PropertyColumn Property="x => x.FullName"
                                         Title="Name" />
-                        <PropertyColumn Property="x => x.Role.RoleName"
-                                        Title="Role" />
+                        <TemplateColumn Title="Roles"
+                                        Filterable="true">
+                            <CellTemplate>
+                                @if (context.Item.Privileges.Any(x => x != null))
+                                {
+                                    @foreach (var privilege in context.Item.Privileges)
+                                    {
+                                        <p>@privilege.PrivilegeName</p>
+                                    }
+                                }
+                            </CellTemplate>
+                            <FilterTemplate>
+                                <MudSelect T="Privilege"
+                                           @bind-Value="selectedFilterPrivilege"
+                                           ToStringFunc="@(x => x?.PrivilegeName ?? string.Empty)"
+                                           Variant="Variant.Text"
+                                           Margin="Margin.Dense"
+                                           ShrinkLabel="true"
+                                           Immediate="true">
+                                    @foreach (var privilege in PrivilegesList)
+                                    {
+                                        <MudSelectItem Value="privilege">@privilege.PrivilegeName</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </FilterTemplate>
+                        </TemplateColumn>
                     </Columns>
                 </MudDataGrid>
                 <div style="height:5vh; align-self:center">
@@ -91,21 +116,24 @@
                                 </MudItem>
                                 <MudItem xs="7"
                                          Class="grid-item-config">
-                                    <MudSelect T="int"
-                                               @bind-Value="userRole"
+                                    <MudSelect T="Privilege"
+                                               @bind-SelectedValues="selectedPrivileges"
+                                               @bind-Value="selectedPrivilege"
+                                               ToStringFunc="@(x => x?.PrivilegeName ?? string.Empty)"
+                                               MultiSelection="true"
                                                Variant="Variant.Filled"
                                                Margin="Margin.Dense"
                                                ShrinkLabel="true"
                                                Immediate="true">
-                                        @foreach (var pair in RolesStatic.GetRolesDict())
+                                        @foreach (var privilege in PrivilegesList)
                                         {
-                                            <MudSelectItem Value="pair.Key">@pair.Value</MudSelectItem>
+                                            <MudSelectItem Value="privilege">@privilege.PrivilegeName</MudSelectItem>
                                         }
                                     </MudSelect>
                                 </MudItem>
                                 <MudItem xs="5" Style="align-content:center"
                                          Class="grid-item-config">
-                                    <MudText Class="label-text">Role</MudText>
+                                    <MudText Class="label-text">Roles</MudText>
                                 </MudItem>
                             </MudGrid>
                             <MudGrid Class="mt-2">
@@ -140,42 +168,53 @@
 
 @code {
     [Parameter]
-    public List<UserWithRole> Users { get; set; }
+    public List<User> Users { get; set; }
+    public List<Privilege> PrivilegesList { get; set; }
 
-    private UserWithRole selectedUser;
+    private User selectedUser;
+    private IEnumerable<Privilege> selectedPrivileges;
+    private Privilege selectedPrivilege;
     private string username;
     private string userFirstName;
     private string userLastName;
     private string userFullName => $"{userFirstName ?? string.Empty} {userLastName ?? string.Empty}";
-    private int userRole;
+
+    private Privilege selectedFilterPrivilege;
 
     private bool HasBeenEdited()
     {
-        return selectedUser.User.Username != username ||
-            selectedUser.User.FirstName != userFirstName ||
-            selectedUser.User.LastName != userLastName ||
-            selectedUser.Role.RoleId != userRole;
+        return selectedUser.Username != username ||
+            selectedUser.FirstName != userFirstName ||
+            selectedUser.LastName != userLastName ||
+            !selectedUser.Privileges.SequenceEqual(selectedPrivileges);
     }
 
     protected override async Task OnInitializedAsync()
     {
-        Users = await ViewModel.GetAllUsersWithRoles();
+        Users = await ViewModel.GetAllUsers();
+        PrivilegesList = await ViewModel.GetAllPrivileges();
     }
 
-    private void RowClicked(DataGridRowClickEventArgs<UserWithRole> e)
+    private void RowClicked(DataGridRowClickEventArgs<User> e)
     {
         selectedUser = e.Item;
-
-        username = selectedUser.User.Username;
-        userFirstName = selectedUser.User.FirstName;
-        userLastName = selectedUser.User.LastName;
-        userRole = selectedUser.Role.RoleId;
+        SetInitialFields(selectedUser);
     }
 
-    private string GetRowClassFunc(UserWithRole user, int index)
+    private void SetInitialFields(User user)
+    {
+        selectedUser = user;
+        username = user.Username;
+        userFirstName = user.FirstName;
+        userLastName = user.LastName;
+        selectedPrivileges = user.Privileges
+            .Where(x => x != null);
+    }
+
+    private string GetRowClassFunc(User user, int index)
     {
         if (selectedUser != null &&
-            user.User.UserId == selectedUser.User.UserId)
+            user.UserId == selectedUser.UserId)
             return "row-selected";
 
         return string.Empty;
@@ -185,24 +224,24 @@
     {
         User updatedUser = new()
         {
-            UserId = selectedUser.User.UserId,
+            UserId = selectedUser.UserId,
             Username = username,
             FirstName = userFirstName,
             LastName = userLastName,
-            RoleId = userRole
+            Privileges = selectedPrivileges.ToList()
         };
 
         await ViewModel.UpdateUser(updatedUser);
-        await UpdateUsers();
+        await UpdateUsers(updatedUser);
         ShowSnackbarSuccess();
     }
 
     private async Task DeleteClicked()
     {
-        bool shouldDelete = await ShowDeleteConfirmation(selectedUser.User.Username);
+        bool shouldDelete = await ShowDeleteConfirmation(selectedUser.Username);
         if (shouldDelete)
         {
-            await ViewModel.DeleteUser(selectedUser.User.UserId);
+            await ViewModel.DeleteUser(selectedUser.UserId);
             await UpdateUsers();
             ShowSnackbarSuccess();
         }
@@ -210,22 +249,29 @@
 
     private async Task AddUserClicked()
     {
-        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, DisableBackdropClick = true };
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
 
-        var dialog = await DialogService.ShowAsync<AddUserDialog>("Add User", format);
+        var parameters = new DialogParameters<AddUserDialog> { { x => x.PrivilegesList, PrivilegesList } };
+
+        var dialog = await DialogService.ShowAsync<AddUserDialog>("Add User", parameters, format);
         var result = await dialog.Result;
 
         if (!result.Canceled)
         {
-            await ViewModel.AddUser((User)result.Data);
+            var newUser = (User)result.Data;
+            await ViewModel.AddUser(newUser);
             await UpdateUsers();
             ShowSnackbarSuccess();
         }
     }
 
-    public async Task UpdateUsers()
+    public async Task UpdateUsers(User? updatedCurrUser = null)
     {
-        Users = await ViewModel.GetAllUsersWithRoles();
+        Users = await ViewModel.GetAllUsers();
+        if (updatedCurrUser != null)
+            SetInitialFields(updatedCurrUser);
         StateHasChanged();
     }
+
+
 }

@@ -1,0 +1,66 @@
+﻿::deep .header-class {
+    background-color: rgba(0, 0, 0, 0.04);
+}
+
+::deep .orders-grid .filter-header-cell .mud-grid-item-xs-5 {
+    display: none !important;
+}
+
+::deep .orders-grid .filter-header-cell .mud-grid-item-xs-7 {
+    max-width: 100% !important;
+}
+
+::deep .orders-grid .filter-header-cell .mud-grid {
+    display: block !important;
+}
+
+::deep .date-filter-field {
+    max-width: 190px;
+}
+
+::deep .te-number-col {
+    max-width: 160px;
+}
+
+::deep .filter-header-cell .gap-3 {
+    gap: 0.1rem !important;
+}
+
+::deep .mud-table-row .mud-input-text {
+    font-size: 0.7rem;
+}
+
+.mud-progress-linear.mud-progress-linear-color-success:not(.mud-progress-linear-buffer)::before {
+    background-color: rgb(0, 0, 0);
+}
+
+::deep .labels-title {
+    margin-right: 22px;
+}
+
+.deep .title-row {
+    justify-content: center;
+}
+
+::deep .tab-buttons {
+    cursor: pointer;
+    opacity: 0.6;
+    font-weight: bold;
+    align-self: center;
+    margin-left: 14px;
+    margin-top: 4px;
+}
+
+::deep .selected-tab {
+    opacity: 1;
+    color: rgb(0, 40, 80);
+}
+
+::deep .orders-date-picker .mud-input-root {
+    padding: 18px 12px 2px !important;
+    font-size: 16px;
+}
+
+::deep .orders-date-picker .mud-input-label {
+    font-size: 14px;
+}

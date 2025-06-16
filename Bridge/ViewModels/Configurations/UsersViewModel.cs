@@ -1,23 +1,26 @@
 ﻿using Bridge.InsightData;
 using Bridge.Models;
 using Bridge.Repositories.Contracts;
+using Bridge.Services;
 
 namespace Bridge.ViewModels.Configurations
 {
     public class UsersViewModel
     {
         IUserRepository repo;
+        PrivilegeHelperService privilegeHelper;
 
-        public UsersViewModel(IUserRepository repo)
+        public UsersViewModel(IUserRepository repo, PrivilegeHelperService privilegeHelper)
         {
             this.repo = repo;
+            this.privilegeHelper = privilegeHelper;
         }
 
-        public async Task<List<UserWithRole>> GetAllUsersWithRoles()
+        public async Task<List<User>> GetAllUsers()
         {
-            return (await repo.GetAllUsersWithRoles())
-                .OrderBy(x => x.Role.RoleId)
-                .ThenBy(x => x.User.Username)
+            var result = await repo.GetAllUsers();
+            return result
+                .OrderBy(x => x.Username)
                 .ToList();
         }
 
@@ -34,6 +37,11 @@ namespace Bridge.ViewModels.Configurations
         public async Task DeleteUser(int userId)
         {
             await repo.DeleteUser(userId);
+        }
+
+        public async Task<List<Privilege>> GetAllPrivileges()
+        {
+            return await privilegeHelper.GetAllPrivileges();
         }
     }
 }

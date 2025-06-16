@@ -8,18 +8,28 @@ using Bridge.Services;
 using Bridge.ViewModels.Configurations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.Negotiate;
+using Bridge.HaloRequests;
+using Bridge.Services.API.Interface;
+using Microsoft.Extensions.DependencyInjection;
+using Bridge.Services.API;
 
 const string BridgeKey = "Bridge";
 
 var builder = WebApplication.CreateBuilder(args);
 
+var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 //var isDevEnv = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Local");
 
-var configuration = new ConfigurationBuilder()
+/*var configuration = new ConfigurationBuilder()
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production"}.json", true)
-        .Build();
+        .AddJsonFile($"appsettings.{environment ?? "DevServer"}.json", true, true)
+        .Build();*/
+
+builder.Configuration
+        .SetBasePath(Directory.GetCurrentDirectory())
+        .AddJsonFile("appsettings.json")
+        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -27,6 +37,8 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddMudServices();
 builder.Services.AddBlazorContextMenu();
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
 
 // Services
 builder.Services.AddScoped<AuthorisationService>();
@@ -34,28 +46,64 @@ builder.Services.AddScoped<StatusMonitorFunctionsService>();
 builder.Services.AddScoped<NavigationHelperService>();
 builder.Services.AddScoped<RgbHelperService>();
 builder.Services.AddScoped<CloneService>();
+builder.Services.AddScoped<HaloAccessTokenService>();
+builder.Services.AddSingleton<TENumberToStringService>();
+builder.Services.AddSingleton<BusinessDayHelperService>();
+builder.Services.AddScoped<PropertyRetrieverService>();
+builder.Services.AddScoped<EmailControllerService>();
+builder.Services.AddScoped<EmailHandlerService>();
+builder.Services.AddScoped<SchedulerCalculationService>();
+builder.Services.AddScoped<PrivilegeHelperService>();
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();
 builder.Services.AddScoped<StatusMonitorViewModel>();
 builder.Services.AddScoped<ConfigurationsViewModel>();
 builder.Services.AddScoped<DepartmentsViewModel>();
+builder.Services.AddScoped<SchedulerCellsViewModel>();
 builder.Services.AddScoped<InvoiceStatusesViewModel>();
 builder.Services.AddScoped<UsersViewModel>();
 builder.Services.AddScoped<TestHousesViewModel>();
 builder.Services.AddScoped<PackingViewModel>();
+builder.Services.AddScoped<WorkloadViewModel>();
+builder.Services.AddScoped<OrdersViewModel>();
+builder.Services.AddScoped<LoggerViewModel>();
+builder.Services.AddScoped<LabelsViewModel>();
+builder.Services.AddScoped<EmailTemplatesConfigViewModel>();
+builder.Services.AddScoped<WorkPatternsViewModel>();
 
 // Repos
 builder.Services.AddTransient<ISchedulerRepository, SchedulerRepository>();
 builder.Services.AddTransient<IDepartmentRepository, DepartmentRepository>();
+builder.Services.AddTransient<ICustomScheduleCellRepository, CustomScheduleCellRepository>();
 builder.Services.AddTransient<IUserRepository, UserRepository>();
 builder.Services.AddTransient<IInvoiceStatusRepository, InvoiceStatusRepository>();
 builder.Services.AddTransient<ITestHouseRepository, TestHouseRepository>();
 builder.Services.AddTransient<IPackingNoteRepository, PackingNoteRepository>();
+builder.Services.AddTransient<IWorkloadRepository, WorkloadRepository>();
+builder.Services.AddTransient<IOrdersRepository, OrdersRepository>();
+builder.Services.AddTransient<ILoggerRepository, LoggerRepository>();
+builder.Services.AddTransient<IAreasRepository, AreaRepository>();
+builder.Services.AddTransient<IEquipmentCategoryRepository, EquipmentCategoryRepository>();
+builder.Services.AddTransient<IManufacturerRepository, ManufacturerRepository>();
+builder.Services.AddTransient<IEmailTemplateRepository, EmailTemplateRepository>();
+builder.Services.AddTransient<IWorkPatternRepository, WorkPatternRepository>();
+builder.Services.AddTransient<IPrivilegeRepository, PrivilegeRepository>();
 
 // Auth
 builder.Services.AddScoped<IAuthorisationService, AuthorisationService>();
 builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNegotiate();
+
+// API
+builder.Services.AddSingleton<ITestMeController, TestMeController>();
+
+//Halo
+builder.Services.AddScoped<HaloAuthorisation>();
+var haloResource = builder.Configuration.GetSection("HaloAPISettings")["ResourceURI"];
+builder.Services.AddHttpClient("HaloClient", client =>
+{
+    client.BaseAddress = new Uri(haloResource);
+});
 
 builder.Services.AddAuthorization(options =>
 {
@@ -64,7 +112,7 @@ builder.Services.AddAuthorization(options =>
 
 builder.Services.ConfigureInsightDatabaseProvider(
             BridgeKey,
-            configuration.GetConnectionString(BridgeKey) ?? throw new Exception($"{BridgeKey} database connection string not found."));
+            builder.Configuration.GetConnectionString(BridgeKey) ?? throw new Exception($"{BridgeKey} database connection string not found."));
 
 var app = builder.Build();
 
@@ -82,6 +130,8 @@ app.UseHttpsRedirection()
    .UseAuthentication()
    .UseAuthorization()
    .UseAntiforgery();
+
+app.MapControllers();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

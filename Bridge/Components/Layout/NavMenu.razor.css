@@ -3,6 +3,15 @@
     text-shadow: 0px 0px 1px white !important;
 }
 
+::deep .bridge-toolbar {
+    height: calc(30px + 2vh);
+    padding: 4px;
+}
+
+::deep .nav-buttons {
+    align-content: center;
+}
+
 ::deep .not-highlighted {
     opacity: 0.4;
 }
@@ -16,9 +25,21 @@
     --mud-palette-action-default-hover: rgba(0, 0, 0, 0) !important;
 }
 
+::deep .nav-buttons p {
+    font-size: calc(6px + 1vh);
+}
+
 ::deep .bridge-title {
     font-weight: bold;
-    transform: translateY(2px);
+    align-self: center;
+    transform: translateY(-2px);
+    font-size: calc(10px + 1vh);
+}
+
+::deep .bridge-nav-link {
+    width: fit-content;
+    padding: 0px;
+    align-self: center;
 }
 
 ::deep .config-button {
@@ -29,4 +50,14 @@
 ::deep .top-bar-stack {
     vertical-align: middle;
     width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+::deep .isr {
+    white-space: nowrap;
+}
+
+::deep .for {
+    white-space: nowrap;
 }

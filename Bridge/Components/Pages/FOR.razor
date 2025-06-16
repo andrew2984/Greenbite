@@ -1,6 +1,11 @@
 ﻿@attribute [Route(PageRoutesMain.FOR)]
+@using Bridge.Components.Layout.Shared
 @using Bridge.Models.Static
+@inherits ViewBase
 
 @code {
-
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await AuthenticateHalo(firstRender);
+    }
 }

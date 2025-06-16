@@ -1,0 +1,90 @@
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Components.Packing
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Repositories
+@using Bridge.Repositories.Contracts
+@using Bridge.ViewModels
+@inject LoggerViewModel ViewModel
+@inject IDialogService DialogService
+@inject ILoggerRepository repo
+@inherits ViewBase
+
+<ContextMenu @ref="contextMenu"
+             Id="loggerTableContextMenu"
+             AutoHideEvent="AutoHideEvent.MouseUp"
+             OnAppearing="OnMenuOpen"
+             OnHiding="OnMenuHide">
+
+    @if (!IsMultipleLoggerItems())
+    {
+        <Item OnClick="ApproveClicked">Approve</Item>
+    }
+    <Item OnClick="CreatePackingNoteClicked">Create Packing Note</Item>
+</ContextMenu>
+
+@code {
+    public List<LoggerItem> LoggerItems { get; set; }
+
+
+    private ContextMenu contextMenu;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    public async Task OnMenuOpen(MenuAppearingEventArgs e)
+    {
+        if (e.ContextMenuTrigger is null)
+        {
+            var data = (Dictionary<string, object>)e.Data;
+            LoggerItems = (List<LoggerItem>)data["LoggerItems"];
+        }
+        else
+        {
+            LoggerItems = (List<LoggerItem>)e.ContextMenuTrigger.Attributes["LoggerItems"];
+        }
+    }
+
+    public async Task OnMenuHide(MenuHidingEventArgs e)
+    {
+    }
+
+    public async Task ApproveClicked()
+    {
+        if (IsMultipleLoggerItems()) return;
+
+        var loggerItem = LoggerItems.First();
+
+        await repo.ApproveLoggerItem(loggerItem.LoggerItemId, DateTime.Now);
+
+        await ViewModel.PopulateLoggerItems();
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        ShowSnackbarSuccess("Approved");
+    }
+
+    public async Task CreatePackingNoteClicked()
+    {
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Large, FullWidth = true, BackdropClick = false };
+
+        var parameters = new DialogParameters<PackingNoteDialog>
+        {
+            { x => x.PrefillTestEquipment, LoggerItems.Select(x => x.TestEquipment).ToList() }
+        };
+
+        var dialog = await DialogService.ShowAsync<PackingNoteDialog>("", parameters, format);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            ShowSnackbarSuccess("Added Packing Note");
+        }
+    }
+
+    private bool IsMultipleLoggerItems() =>
+        LoggerItems.Count > 1;
+
+}

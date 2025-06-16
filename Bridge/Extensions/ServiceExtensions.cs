@@ -1,6 +1,8 @@
 ﻿using Bridge.InsightData;
+using Bridge.InsightData.TEDatabase;
 using Insight.Database;
 using Insight.Database.Providers.MsSqlClient;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 
 namespace Bridge.Extensions;
@@ -34,6 +36,16 @@ public static class ServiceExtensions
             .AddTransient(sp => connection.AsParallel<IIInvoiceStatusData>())
             .AddTransient(sp => connection.AsParallel<ITestHouseData>())
             .AddTransient(sp => connection.AsParallel<IPackingNoteData>())
-            .AddTransient(sp => connection.AsParallel<IDepartmentData>());
+            .AddTransient(sp => connection.AsParallel<IDepartmentData>())
+            .AddTransient(sp => connection.AsParallel<IWorkloadData>())
+            .AddTransient(sp => connection.AsParallel<IOrdersData>())
+            .AddTransient(sp => connection.AsParallel<ILoggerData>())
+            .AddTransient(sp => connection.AsParallel<IEmailTemplateData>())
+            .AddTransient(sp => connection.AsParallel<IAreaData>())
+            .AddTransient(sp => connection.AsParallel<IEquipmentCategoryData>())
+            .AddTransient(sp => connection.AsParallel<IManufacturerData>())
+            .AddTransient(sp => connection.AsParallel<IWorkPatternData>())
+            .AddTransient(sp => connection.AsParallel<IPrivilegeData>())
+            .AddTransient(sp => connection.AsParallel<ICustomScheduleCellData>());
     }
 }

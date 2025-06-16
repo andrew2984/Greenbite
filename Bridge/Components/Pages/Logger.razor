@@ -1,12 +1,73 @@
 ﻿@attribute [Route(PageRoutesMain.Logger)]
+@attribute [Route(PageRouteLoggerStatic.LoggerSections)]
+@attribute [Route(PageRouteLoggerStatic.LoggerTableLoggerItemId)]
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
 @using Bridge.Models.Static
+@using Bridge.Models.UI
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject IJSRuntime JsRuntime
+@inject NavigationManager NavigationManager
+@inject LoggerViewModel ViewModel
+@inject TENumberToStringService TENumberService
+@inject StatusMonitorFunctionsService FunctionService
+@inject NavigationHelperService NavHelperService
+@inherits ViewBase
 
-<MudText Style="font-weight:bold"
-         Class="mb-3"
-         Typo="Typo.h5">
-    Logger
-</MudText>
+<MudStack>
+    <div>
+        <MudStack Row="true"
+                  Class="title-row">
+            <MudText Style="font-weight:bold"
+                     Class="mb-3 logger-title"
+                     Typo="Typo.h5">
+                Logger
+            </MudText>
+            @foreach (var mode in ViewModel.ComponentMap.Keys)
+            {
+                <MudText Class="@(GetModeClasses(mode))"
+                         Typo="Typo.body1"
+                         @onclick="@(() => OnModeClicked(mode))">
+                    @ViewModel.GetModeName(mode)
+                </MudText>
+            }
+        </MudStack>
+    </div>
+
+    <DynamicComponent Type="ViewModel.ComponentMap[CorrectedSelectedMode]" />
+
+</MudStack>
+
 
 @code {
+    [Parameter]
+    public string? SelectedMode { get; set; }
 
+    [Parameter]
+    public int? SelectedLoggerItemId { get; set; }
+
+    public string CorrectedSelectedMode => SelectedMode ?? LoggerStatic.Table.Parameter;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //await AuthenticateHalo(firstRender);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+        ViewModel.SelectedLoggerItemId = SelectedLoggerItemId;
+    }
+
+    private void OnModeClicked(string mode)
+    {
+        NavHelperService.LastSelectedLoggerMode = mode;
+        NavigationManager.NavigateTo(NavHelperService.GetLoggerURL(mode));
+    }
+
+    private string GetModeClasses(string mode) => CorrectedSelectedMode == mode ?
+        $"mb-3 mode-buttons selected-mode" :
+        "mb-3 mode-buttons";
 }

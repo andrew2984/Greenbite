@@ -5,7 +5,6 @@
     <DialogContent>
         <div>
             <MudStack Class="mt-n8 mb-2">
-                <MudText Typo="Typo.h5" Style="font-weight:bold;">@departmentName</MudText>
                 <MudStack Row="true"
                           Class="mb-n3">
                     <MudText Typo="Typo.body1" Class="contacts-text">Contacts</MudText>
@@ -98,12 +97,17 @@
                     <MudGrid>
                         <MudItem xs="7"
                                  Class="grid-item-config">
-                            <MudNumericField T="int"
+                            <MudTextField T="string"
+                                          @bind-Value="departmentNumber"
+                                          Variant="Variant.Filled"
+                                          Margin="Margin.Dense"
+                                          Immediate="true" />
+                            @* <MudNumericField T="int"
                                           @bind-Value="departmentNumber"
                                           Variant="Variant.Filled"
                                           Margin="Margin.Dense"
                                           HideSpinButtons="true"
-                                          Immediate="true" />
+                                          Immediate="true" /> *@
                         </MudItem>
                         <MudItem xs="5" Style="align-content:center"
                                  Class="grid-item-config">
@@ -163,7 +167,7 @@
 </MudDialog>
 
 @code {
-    [CascadingParameter] MudDialogInstance MudDialog { get; set; }
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
 
     private bool isCombined = true;
     private string switchLabel => isCombined ? "Combined" : "Separated";
@@ -172,8 +176,8 @@
     private string schedulerEmail;
     private string statusEmail;
     private string departmentName;
-    private int departmentNumber;
-    private MudColor departmentColour = new(0, 0, 0, 1);
+    private string departmentNumber;
+    private MudColor departmentColour = new(0, 50, 100, 1);
 
     private bool AreEmailsSame(Department department) =>
         department.ISRContact == department.StatusMonitorContact &&
@@ -236,13 +240,11 @@
         if (isCombined)
         {
             return !string.IsNullOrWhiteSpace(departmentName) &&
-                departmentNumber != 0 &&
                 !string.IsNullOrWhiteSpace(generalEmail);
         }
         else
         {
             return !string.IsNullOrWhiteSpace(departmentName) &&
-                departmentNumber != 0 &&
                 !string.IsNullOrWhiteSpace(isrEmail) &&
                 !string.IsNullOrWhiteSpace(schedulerEmail) &&
                 !string.IsNullOrWhiteSpace(statusEmail);

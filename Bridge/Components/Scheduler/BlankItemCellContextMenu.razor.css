@@ -1,0 +1,3 @@
+﻿::deep .new-colour-picker .mud-input-filled {
+    background: linear-gradient(18deg, transparent, transparent, transparent, var(--colour));
+}

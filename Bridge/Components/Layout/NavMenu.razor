@@ -12,31 +12,42 @@
 
 <div>
     <MudAppBar Elevation="1"
-               Style="background-color: rgb(0,40,80);">
+               Style="background-color: rgb(0,40,80);"
+               ToolBarClass="bridge-toolbar">
         <MudStack Row="true"
                   Class="top-bar-stack">
-            <MudText Typo="Typo.h5"
-                     Class="ml-1 mr-3 bridge-title">
-                     BRIDGE
-            </MudText>
-            @foreach (var pageRoutePair in pageRouteDict)
-            {
-                <div>
-                    <MudNavLink Href="@pageRoutePair.Value" 
-                                Match="NavLinkMatch.Prefix"
-                                DisableRipple="true"
-                                Class="nav-link">
-                        <MudText Class="@GetNavLinkClass(pageRoutePair.Value)">@pageRoutePair.Key</MudText>
-                    </MudNavLink>
-                </div>
-            }
+            <MudNavLink Href=""
+                        Match="NavLinkMatch.Prefix"
+                        Ripple="false"
+                        Class="bridge-nav-link"
+                        ActiveClass="bridge-nav-link">
+                <MudText Typo="Typo.h5"
+                         Class="ml-1 mr-3 bridge-title">
+                    BRIDGE
+                </MudText>
+            </MudNavLink>
+
+            <MudStack Row="true"
+                      Class="top-bar-stack">
+                @foreach (var pageRoutePair in pageRouteDict)
+                {
+                    <div class="nav-buttons">
+                        <MudNavLink Href="@pageRoutePair.Value" 
+                                    Match="NavLinkMatch.Prefix"
+                                    Ripple="false"
+                                    Class="@pageRoutePair.Value">
+                            <MudText Class="@GetNavLinkClass(pageRoutePair.Value)">@pageRoutePair.Key</MudText>
+                        </MudNavLink>
+                    </div>
+                }
+            </MudStack>
             <MudSpacer/>
 
-            <Restrict ToRole="RolesStatic.Manager">
-                <div style="max-height:40px">
+            <Restrict ToRole="PrivilegesStatic.Manager">
+                <div style="align-content:center">
                     <MudNavLink OnClick="@ConfigButtonClicked"
                                 Match="NavLinkMatch.Prefix"
-                                DisableRipple="true"
+                                Ripple="false"
                                 Class="config-button nav-link">
                         <MudIcon Icon="@Icons.Material.Outlined.Settings" 
                                  Class="@GetConfigLinkClass()" />
@@ -79,7 +90,7 @@
 
     private string GetConfigLinkClass()
     {
-        return GetNavLinkClass(PageRouteStatic.Configurations);
+        return GetNavLinkClass(PageRouteConfigStatic.Configurations);
     }
 
     private void ConfigButtonClicked()

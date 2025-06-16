@@ -1,0 +1,347 @@
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Static
+@using Bridge.Repositories.Contracts
+@using Bridge.Services
+@using Bridge.ViewModels
+@using Bridge.ViewModels.Configurations
+@using MudBlazor.Utilities
+@inject WorkPatternsViewModel ViewModel
+@inject SchedulerViewModel SchedulerViewModel
+@inject BusinessDayHelperService dayHelperService
+@inject TENumberToStringService TENumberService
+@inject IDialogService DialogService
+@inherits ViewBase
+
+<div style="margin-left: 14px">
+    <MudStack Style="width: calc(20vw + 100px)">
+        <MudAutocomplete
+                   T="User"
+                   ValueChanged="SelectedUserChanged"
+                   SearchFunc="UserSearchFunc"
+                   Margin="Margin.None"
+                   Variant="Variant.Filled"
+                   Immediate="true"
+                   ToStringFunc="@(x => x != null ? $"{x.FirstName} {x.LastName}" : string.Empty)"
+                   Dense="true"
+                   Label="Engineer"/>
+        
+        @if (selectedUser != null)
+        {
+            <MudStack Row="true">
+                <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                               DateChanged="StartDateChanged"
+                               Date="startDate"
+                               Margin="Margin.Dense"
+                               Class="view-selector"
+                               IconSize="Size.Small"
+                               Label="Starting From"
+                               MinDate="currentDay"
+                               Variant="Variant.Filled" />
+                <MudDatePicker PickerVariant="PickerVariant.Dialog"
+                               @bind-Date="endDate"
+                               Margin="Margin.Dense"
+                               Class="view-selector"
+                               IconSize="Size.Small"
+                               Label="Ending On"
+                               MinDate="currentDay"
+                               Variant="Variant.Filled" />
+            </MudStack>
+
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Monday"
+                             @bind-Value="mondayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
+
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Tuesday"
+                             @bind-Value="tuesdayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
+
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Wednesday"
+                             @bind-Value="wednesdayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
+
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Thursday"
+                             @bind-Value="thursdayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
+
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Friday"
+                             @bind-Value="fridayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
+
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Saturday"
+                             @bind-Value="saturdayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
+
+            <MudNumericField T="float"
+                             Min="0"
+                             Max="24"
+                             HideSpinButtons="true"
+                             Label="Sunday"
+                             @bind-Value="sundayHours"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense" />
+        }
+
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Success"
+                   OnClick="SaveClicked"
+                   Disabled="@(!saveEnabled)">
+            <MudText>Save</MudText>
+        </MudButton>
+    </MudStack>
+
+</div>
+
+@code {
+    private User selectedUser;
+    private DateTime currentDay = DateTime.Now;
+    private DateTime startDate = DateTime.Now;
+    private DateTime? endDate;
+
+    private float mondayHours = 7.5f;
+    private float tuesdayHours = 7.5f;
+    private float wednesdayHours = 7.5f;
+    private float thursdayHours = 7.5f;
+    private float fridayHours = 7.5f;
+    private float saturdayHours = 0;
+    private float sundayHours = 0;
+
+    private User prevSelectedUser;
+    private DateTime prevStartDate;
+    private DateTime? prevEndDate;
+    private float prevMondayHours = 7.5f;
+    private float prevTuesdayHours = 7.5f;
+    private float prevWednesdayHours = 7.5f;
+    private float prevThursdayHours = 7.5f;
+    private float prevFridayHours = 7.5f;
+    private float prevSaturdayHours = 0;
+    private float prevSundayHours = 0;
+
+    private bool saveEnabled =>
+        selectedUser is not null &&
+        (mondayHours != prevMondayHours ||
+        tuesdayHours != prevTuesdayHours ||
+        wednesdayHours != prevWednesdayHours ||
+        thursdayHours != prevThursdayHours ||
+        fridayHours != prevFridayHours ||
+        saturdayHours != prevSaturdayHours ||
+        sundayHours != prevSundayHours ||
+        prevStartDate != startDate ||
+        prevEndDate != endDate ||
+        selectedUser.UserId != prevSelectedUser?.UserId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.WorkPatterns = await ViewModel.GetWorkPatterns();
+        ViewModel.Users = await ViewModel.GetUsers();
+    }
+
+    private async Task StartDateChanged(DateTime? dateTimeNullable)
+    {
+        if (dateTimeNullable is DateTime dateTime)
+        {
+            if (startDate.Date != dateTime.Date)
+            {
+                startDate = dateTime;
+                SetNearestWorkPattern(selectedUser, startDate);
+            }
+        }
+    }
+
+    private async Task SelectedUserChanged(User user)
+    {
+        selectedUser = user;
+
+        SetNearestWorkPattern(selectedUser, startDate);
+    }
+
+    private async Task<IEnumerable<User>> UserSearchFunc(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return ViewModel.Users;
+
+        var startWith = ViewModel.Users
+            .Where(x => x.FullName.StartsWith(value, StringComparison.InvariantCultureIgnoreCase));
+
+        var contains = ViewModel.Users
+            .Where(x => x.FullName.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+
+        return startWith.Concat(contains).DistinctBy(x => x.UserId);
+    }
+
+    private async Task SaveClicked()
+    {
+        var newWorkPattern = new WorkPattern()
+        {
+            MondayHours = GetValidDuration(mondayHours),
+            TuesdayHours = GetValidDuration(tuesdayHours),
+            WednesdayHours = GetValidDuration(wednesdayHours),
+            ThursdayHours = GetValidDuration(thursdayHours),
+            FridayHours = GetValidDuration(fridayHours),
+            SaturdayHours = GetValidDuration(saturdayHours),
+            SundayHours = GetValidDuration(sundayHours),
+            UserId = selectedUser.UserId,
+            StartDate = startDate,
+            EndDate = endDate
+        };
+
+        // Check if this work pattern would overwrite any overtime
+        var overwrittenHours = await ViewModel.CheckOverwriteOvertime(newWorkPattern);
+        if (overwrittenHours.Any())
+        {
+            var firstThree = overwrittenHours.Take(3);
+
+            string message = $"This would overwrite {overwrittenHours.Count} {(overwrittenHours.Count > 1 ? "instances" : "instance")} of overtime.";
+            foreach (var overwrite in firstThree)
+            {
+                message += $"\n{overwrite.Date.ToString("dd/MM/yy")} - {overwrite.DayOfWeek}";
+            }
+            bool shouldContinue = await ShowConfirmation(message);
+
+            if (!shouldContinue)
+                return;
+        }
+
+        // Check that this work pattern doesn't cause any serious conflicts
+        var conflictState = await ViewModel.CheckConflictState(newWorkPattern);
+        bool shouldAdd = false;
+        switch (conflictState.Result)
+        {
+            case SchedulerConflictEnum.NoIssue:
+                shouldAdd = true;
+                break;
+            case SchedulerConflictEnum.HasConflict:
+                shouldAdd = await ShowConfirmation($"This will auto-shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
+                break;
+            case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                shouldAdd = true;
+                break;
+            case SchedulerConflictEnum.HasConflictWithLocked:
+                var conflict = conflictState.Conflicts.First();
+
+                if (conflict.IsAnnualLeave)
+                {
+                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                    await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with annual leave:\n{name}");
+                }
+                else
+                {
+                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                    var date = conflict.StartDate?.ToString("dd/MM/yy");
+                    await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                }
+                break;
+        }
+
+        if (shouldAdd)
+        {
+            await ViewModel.CreateWorkPattern(newWorkPattern);
+            if (conflictState.ShuffledItems != null && conflictState.ShuffledItems.Any())
+            {
+                await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+            }
+            if (overwrittenHours.Any())
+            {
+                await ViewModel.RemoveOvertimeOnUserAfterDate(newWorkPattern.UserId, startDate.Date);
+            }
+
+            prevMondayHours = mondayHours;
+            prevTuesdayHours = tuesdayHours;
+            prevWednesdayHours = wednesdayHours;
+            prevThursdayHours = thursdayHours;
+            prevFridayHours = fridayHours;
+            prevSaturdayHours = saturdayHours;
+            prevSundayHours = sundayHours;
+            prevStartDate = startDate;
+            prevEndDate = endDate;
+            prevSelectedUser = selectedUser;
+
+            SchedulerViewModel.ShouldInvokeStateHasChangedOnLoad = true;
+
+            ShowSnackbarSuccess();
+        }
+    }
+
+    private float GetValidDuration(float value)
+    {
+        if (value < 0)
+        {
+            return 0;
+        }
+
+        value = (float)(Math.Round(value * 2, 0) / 2);
+
+        return value;
+    }
+
+    private void SetNearestWorkPattern(User user, DateTime startDate)
+    {
+        if (user is null)
+            return;
+
+        var closestPatternNullable = dayHelperService.GetNearestWorkPattern(ViewModel.WorkPatterns, user, startDate);
+
+        if (closestPatternNullable is WorkPattern closestPattern)
+        {
+            mondayHours = closestPattern.MondayHours;
+            tuesdayHours = closestPattern.TuesdayHours;
+            wednesdayHours = closestPattern.WednesdayHours;
+            thursdayHours = closestPattern.ThursdayHours;
+            fridayHours = closestPattern.FridayHours;
+            saturdayHours = closestPattern.SaturdayHours;
+            sundayHours = closestPattern.SundayHours;
+
+        }
+        else
+        {
+            mondayHours = 7.5f;
+            tuesdayHours = 7.5f;
+            wednesdayHours = 7.5f;
+            thursdayHours = 7.5f;
+            fridayHours = 7.5f;
+            saturdayHours = 0;
+            sundayHours = 0;
+        }
+
+        StateHasChanged();
+    }
+}

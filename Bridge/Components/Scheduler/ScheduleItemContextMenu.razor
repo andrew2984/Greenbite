@@ -1,10 +1,24 @@
 ﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
 @using Bridge.Models.Scheduler
+@using Bridge.Models.Static
 @using Bridge.Repositories
 @using Bridge.Repositories.Contracts
+@using Bridge.Services
 @using Bridge.ViewModels
 @inject SchedulerViewModel ViewModel
+@inject NavigationManager NavManager
+@inject IDialogService DialogService
 @inject ISchedulerRepository repo
+@inject IBlazorContextMenuService contextMenuService
+@inject TENumberToStringService TENumberService
+@inherits ViewBase
+
+<style>
+    li {
+        display: block;
+    }
+</style>
 
 <ContextMenu @ref="contextMenu"
              Id="scheduleContextMenu"
@@ -12,10 +26,14 @@
              OnAppearing="OnMenuOpen"
              OnHiding="OnMenuHide">
     <MudNumericField T="float"
+                     Class="mb-2 shrink-field"
                      Min="0.5f"
-                     Max="9"
                      HideSpinButtons="true"
                      Label="Duration (Hours)"
+                     Adornment="Adornment.End"
+                     IconSize="Size.Small"
+                     AdornmentIcon="@Icons.Material.Filled.Clear"
+                     OnAdornmentClick="ClearClicked"
                      @onfocus="@(() => SetDurationFieldFocus(true))"
                      @onfocusout="@(() => SetDurationFieldFocus(false))"
                      OnKeyDown="OnDurationFieldKeyPressed"
@@ -24,11 +42,39 @@
                      Variant="Variant.Filled"
                      Margin="Margin.Dense"
                      Error="isErroneous"
-                     ErrorText="@($"Max duration is {maxDuration.ToString("#.#")}")"/>
+                     Disabled="!durationChangeEnabled"/>
     
-    Missing Test Equipment
-    <Item>Missing T.E.</Item>
-    <Item>Follow Up Reminder</Item>
+    @if (scheduleItem.TENumber != null)
+    {
+        if (scheduleItem.UserId != null)
+        {
+            <Seperator CssClass="shrink-separator" />
+            <b class="small-text-size">Lock</b>
+            <Item CssClass="small-text-size shrink-menu-item" OnClick="LockClicked">@(scheduleItem.IsLocked ? "Unlock This Cell" : "Lock This Cell")</Item>
+        }
+        if (scheduleItem.IsSubcontract)
+        {
+            <Seperator CssClass="shrink-separator" />
+            <b class="small-text-size">Subcontract</b>
+            <Item CssClass="small-text-size shrink-menu-item" OnClick="RequestSubcontractQuoteClicked">Request Subcontract Quote</Item>
+            <Item CssClass="small-text-size shrink-menu-item" OnClick="SubmitSubcontractQuoteClicked">Submit Subcontract Quote</Item>
+        }
+        <Seperator CssClass="shrink-separator" />
+        <b class="small-text-size">Missing Test Equipment</b>
+        <Item CssClass="small-text-size shrink-menu-item" OnClick="MissingTEClicked">Missing T.E.</Item>
+        <Item CssClass="small-text-size shrink-menu-item" OnClick="FollowUpReminderClicked">Follow Up Reminder</Item>
+        <Seperator CssClass="shrink-separator" />
+        <b class="small-text-size">Failure Occurrence Report</b>
+        <Item CssClass="small-text-size shrink-menu-item" OnClick="FileFORClicked">File an F.O.R.</Item>
+        <Seperator CssClass="shrink-separator" />
+        <b class="small-text-size">Logger</b>
+        <Item CssClass="small-text-size shrink-menu-item" OnClick="ViewLoggerEntryClicked">View Logger Entry</Item>
+        <Seperator CssClass="shrink-separator" />
+        <b class="small-text-size">Instrument Stability Report</b>
+        <Item CssClass="small-text-size shrink-menu-item" OnClick="CreateISRClicked">Create an I.S.R.</Item>
+    }
+    <Seperator CssClass="shrink-separator" />
+    <Item CssClass="default-text-size shrink-menu-item" OnClick="RemoveCellClicked"><p style="color:red; font-weight:bold">Remove Cell</p></Item>
 </ContextMenu>
 
 @code {
@@ -40,13 +86,28 @@
     private float endDuration = 0;
     private float maxDuration = 0;
     private bool isErroneous = false;
+    private bool durationChangeEnabled = false;
+    private bool isSaving = false;
+    private bool skipSave = false;
 
     public async Task OnMenuOpen(MenuAppearingEventArgs e)
     {
+        skipSave = false;
         isErroneous = false;
 
-        scheduleItem = (ScheduleItem)e.ContextMenuTrigger.Attributes["MyScheduleItem"];
-        employeeId = (int)e.ContextMenuTrigger.Attributes["EmployeeId"];
+        if (e.ContextMenuTrigger is null)
+        {
+            var data = (Dictionary<string, object>)e.Data;
+            scheduleItem = (ScheduleItem)data["MyScheduleItem"];
+            employeeId = (int)data["EmployeeId"];
+            durationChangeEnabled = (bool)data["DurationChangeEnabled"];
+        }
+        else
+        {
+            scheduleItem = (ScheduleItem)e.ContextMenuTrigger.Attributes["MyScheduleItem"];
+            employeeId = (int)e.ContextMenuTrigger.Attributes["EmployeeId"];
+            durationChangeEnabled = (bool)e.ContextMenuTrigger.Attributes["DurationChangeEnabled"];
+        }
 
         initialDuration = scheduleItem.EstimatedDuration;
         endDuration = initialDuration;
@@ -66,29 +127,35 @@
 
     public float GetMaxDuration()
     {
-        if (employeeId > 0)
-        {
-            var schedule = ViewModel.EmployeeSchedules
-                .First(x => x.UserId == employeeId).ScheduleItems
-                .OrderBy(x => x.StartHour)
-                .ToList();
+        // if (employeeId > 0)
+        // {
+        //     var schedule = ViewModel.EmployeeSchedules
+        //         .First(x => x.UserId == employeeId).ScheduleItems
+        //         .OrderBy(x => x.StartHour)
+        //         .ToList();
 
-            var index = schedule.FindIndex(x => x.ScheduleItemId == scheduleItem.ScheduleItemId);
+        //     var index = schedule.FindIndex(x => x.ScheduleItemId == scheduleItem.ScheduleItemId);
 
-            if (index < schedule.Count - 1 && index >= 0)
-            {
-                return schedule[index + 1].StartHour - scheduleItem.StartHour ?? 0;
-            }
-            else return 7.5f - scheduleItem.StartHour ?? 0;
-        }
-        else return 7.5f;
+        //     if (index < schedule.Count - 1 && index >= 0)
+        //     {
+        //         return schedule[index + 1].StartHour - scheduleItem.StartHour ?? 0;
+        //     }
+        //     else return 7.5f - scheduleItem.StartHour ?? 0;
+        // }
+        // else return 7.5f;
+
+        return 99;
     }
 
     public async Task OnMenuHide(MenuHidingEventArgs e)
     {
         if (isDurationFieldInFocus)
             e.PreventHide = true;
-        else if (initialDuration != endDuration)
+        else if (skipSave)
+        {
+            e.PreventHide = false;
+        }
+        else if (!isSaving && initialDuration != endDuration)
         {
             bool success = await SaveChanges();
             if (!success)
@@ -104,18 +171,21 @@
     public async Task OnDurationFieldKeyPressed(KeyboardEventArgs e)
     {
         if (e.Code == "Enter")
+        {
+            isDurationFieldInFocus = false;
             await SaveChanges();
+            skipSave = true;
+            await contextMenuService.HideMenu(contextMenu.Id);
+        }
     }
 
     private float GetValidDuration(float value)
     {
-        if (value < 0.5 || value > maxDuration)
+        if (value < 0.5)
         {
-            isErroneous = true;
             return -1;
         }
 
-        isErroneous = false;
         value = (float)(Math.Round(value * 2, 0) / 2);
 
         return value;
@@ -123,17 +193,167 @@
 
     private async Task<bool> SaveChanges()
     {
+        isSaving = true;
         endDuration = GetValidDuration(endDuration);
+        if (endDuration > GetMaxDuration())
+        {
+            var shouldContinue = await ShowConfirmation($"Are you sure the duration should be set to\n{endDuration}hrs?");
+            if (!shouldContinue)
+                return false;
+        }
         if (endDuration == -1)
         {
             endDuration = initialDuration;
+            isSaving = false;
             return false;
         }
 
-        await ViewModel.SaveChangedDuration(scheduleItem.ScheduleItemId, endDuration);
+        var additionalDays = scheduleItem.StartDate?.Date.Subtract(ViewModel.SelectedDate ?? DateTime.MinValue).TotalDays;
+        var conflictState = await ViewModel.ScheduleConflictState((int)scheduleItem.UserId, ViewModel.SelectedDate, scheduleItem.StartHour, endDuration, scheduleItem.ScheduleItemId, (int)additionalDays, scheduleItem);
+
+        bool performUpdate = false;
+        switch (conflictState.Result)
+        {
+            case SchedulerConflictEnum.NoIssue:
+                performUpdate = true;
+                break;
+            case SchedulerConflictEnum.HasConflict:
+                performUpdate = await ShowConfirmation($"This will shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
+                break;
+            case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                performUpdate = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                break;
+            case SchedulerConflictEnum.HasConflictWithLocked:
+                var conflict = conflictState.Conflicts.First();
+
+                if (conflict.IsAnnualLeave)
+                {
+                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                    await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with annual leave:\n{name}");
+                }
+                else
+                {
+                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                    var date = conflict.StartDate?.ToString("dd/MM/yy");
+                    await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                }
+                break;
+        }
+
+        if (performUpdate)
+        {
+            if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
+            {
+                await ViewModel.SaveChangedDuration(scheduleItem, endDuration);
+
+            }
+            else if (ViewModel.IsNewScheduleItem)
+            {
+                await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
+            }
+            else
+            {
+                await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+            }
+
+            ShowSnackbarSuccess();
+        }
+        else
+        {
+            ShowSnackbarError("Canceled");
+        }
 
         initialDuration = endDuration;
-        await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+        isSaving = false;
         return true;
+    }
+
+    private async Task RequestSubcontractQuoteClicked()
+    {
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
+        var parameters = new DialogParameters<TestHouseSelectorDialog> { { x => x.MyScheduleItem, scheduleItem }, { x => x.SubcontractScheduleItems, ViewModel.SubcontractScheduleItems} };
+        var dialog = await DialogService.ShowAsync<TestHouseSelectorDialog>(string.Empty, parameters, format);
+        var result = await dialog.Result;
+    }
+
+    private async Task SubmitSubcontractQuoteClicked()
+    {
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
+        var parameters = new DialogParameters<QuoteSubmissionDialog> { { x => x.MyScheduleItem, scheduleItem }, { x => x.SubcontractScheduleItems, ViewModel.SubcontractScheduleItems } };
+        var dialog = await DialogService.ShowAsync<QuoteSubmissionDialog>(string.Empty, parameters, format);
+        var result = await dialog.Result;
+    }
+
+    private async Task MissingTEClicked()
+    {
+
+    }
+
+    private async Task FollowUpReminderClicked()
+    {
+
+    }
+
+    private async Task FileFORClicked()
+    {
+
+    }
+
+    private async Task ViewLoggerEntryClicked()
+    {
+        var loggerItemId = await ViewModel.GetLoggerItemId(scheduleItem.ScheduleItemId);
+
+        if (loggerItemId is null)
+        {
+            await ShowDialog("Missing", "This item is not present in the Logger");
+        }
+        else
+        {
+            string url = $"{NavManager.BaseUri}logger/table/{loggerItemId}";
+            NavManager.NavigateTo(url);
+        }
+    }
+
+    private async Task CreateISRClicked()
+    {
+
+    }
+
+    private async Task RemoveCellClicked()
+    {
+        var cellToRemove = scheduleItem;
+
+        if (cellToRemove != null)
+        {
+            if (cellToRemove.UserId != null || cellToRemove.IsSubcontract)
+            {
+                if (cellToRemove.TENumber is null && cellToRemove.CustomName != "Annual Leave")
+                {
+                    await ViewModel.RemoveCustomCell(cellToRemove.ScheduleItemId);
+                }
+                else await ViewModel.ScheduleItemDroppedInDropZone(cellToRemove.ScheduleItemId);
+
+                ShowSnackbarError("Cell Removed");
+            }
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    private async Task LockClicked()
+    {
+        await ViewModel.SetIsLocked(scheduleItem.ScheduleItemId, !scheduleItem.IsLocked);
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+    }
+
+    private async Task ClearClicked()
+    {
+        skipSave = true;
+        await contextMenuService.HideMenu(contextMenu.Id);
     }
 }
