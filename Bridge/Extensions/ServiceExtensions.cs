@@ -13,7 +13,7 @@ namespace Bridge.Extensions;
 public static class ServiceExtensions
 {
     /// <summary>
-    /// Configures the Insight database provider for Nexus connection.
+    /// Configures the Insight database provider for Nexus connection. 
     /// </summary>
     /// <param name="services">The <see cref="IServiceCollection"/> to add the service to.</param>
     /// <param name="connectionName">The containing connection name.</param>
