@@ -46,19 +46,22 @@
                                  Variant="Variant.Filled"
                                  Class="shrink-field disable-field-buttons"
                                  Margin="Margin.Dense" />
-                <MudNumericField T="float"
-                                 Min="0.5f"
-                                 Max="9"
-                                 HideSpinButtons="true"
-                                 Label="Duration (Hours)"
-                                 OnKeyDown="OnDurationFieldKeyPressed"
-                                 @bind-Value="endDuration"
-                                 Immediate="true"
-                                 Variant="Variant.Filled"
-                                 Margin="Margin.Dense"
-                                 Error="isErroneous"
-                                 Class="shrink-field disable-field-buttons"
-                                 ErrorText="@($"Max duration is {maxDuration.ToString("#.#")}")" />
+                <MudStack Row="true">
+                    <MudNumericField T="float"
+                                     Min="0.5f"
+                                     Max="9"
+                                     HideSpinButtons="true"
+                                     Label="Duration (Hours)"
+                                     OnKeyDown="OnDurationFieldKeyPressed"
+                                     @bind-Value="endDuration"
+                                     Immediate="true"
+                                     Variant="Variant.Filled"
+                                     Margin="Margin.Dense"
+                                     Error="isErroneous"
+                                     Class="shrink-field disable-field-buttons"
+                                     ErrorText="@($"Max duration is {maxDuration.ToString("#.#")}")" />
+
+                </MudStack>
                 <div>
                     <MudColorPicker @bind-Value="cellColour"
                                     Class="new-colour-picker shrink-field disable-field-buttons"
@@ -333,6 +336,8 @@
 
     private async Task<bool> ConfirmNewCell()
     {
+        await ShowLoadOverlay();
+
         endDuration = GetValidDuration(endDuration);
         if (endDuration == -1)
         {
@@ -355,6 +360,9 @@
         initialDuration = endDuration;
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+        await HideLoadOverlay();
+
         return true;
     }
 
@@ -368,6 +376,8 @@
 
     private async Task<bool> ConfirmOvertime()
     {
+        await ShowLoadOverlay();
+
         int addDays = (startDate.Date - (ViewModel.SelectedDate?.Date ?? DateTime.Now.Date)).Days;
         float newTime = ViewModel.GetDayWorkPattern(employeeId, addDays).WorkHours + overtimeDuration;
 
@@ -501,6 +511,9 @@
 
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+        await HideLoadOverlay();
+
         return true;
     }
 
@@ -515,6 +528,8 @@
 
         if (employeeSchedule != null && employeeSchedule.Count > addDays)
         {
+            await ShowLoadOverlay();
+
             ConflictState conflictState;
             bool shouldRemove = false;
 
@@ -574,6 +589,8 @@
                 if (ViewModel.InvokeStateHasChanged != null)
                     await InvokeAsync(ViewModel.InvokeStateHasChanged);
             }
+
+            await HideLoadOverlay();
         }
     }
 

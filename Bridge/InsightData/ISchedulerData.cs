@@ -20,6 +20,10 @@ namespace Bridge.InsightData
         [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<List<ScheduleItem>> GetScheduleItemsByStartDate(DateTime? startDate);
 
+        [Sql("ScheduleItem_Read_ByTENumber")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
+        Task<List<ScheduleItem>> GetScheduleItemsByTENumber(int teNumber);
+
         [Sql("ScheduleItem_Read_AfterDate")]
         [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<List<ScheduleItem>> GetScheduleItemsAfterDate(DateTime startDate);

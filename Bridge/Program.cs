@@ -20,16 +20,16 @@ var builder = WebApplication.CreateBuilder(args);
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 //var isDevEnv = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Local");
 
-/*var configuration = new ConfigurationBuilder()
+var configuration = new ConfigurationBuilder()
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
         .AddJsonFile($"appsettings.{environment ?? "DevServer"}.json", true, true)
-        .Build();*/
+        .Build();
 
-builder.Configuration
+/*builder.Configuration
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);
+        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);*/
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -54,6 +54,7 @@ builder.Services.AddScoped<EmailControllerService>();
 builder.Services.AddScoped<EmailHandlerService>();
 builder.Services.AddScoped<SchedulerCalculationService>();
 builder.Services.AddScoped<PrivilegeHelperService>();
+builder.Services.AddScoped<UndoService>();
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();
@@ -89,6 +90,7 @@ builder.Services.AddTransient<IManufacturerRepository, ManufacturerRepository>()
 builder.Services.AddTransient<IEmailTemplateRepository, EmailTemplateRepository>();
 builder.Services.AddTransient<IWorkPatternRepository, WorkPatternRepository>();
 builder.Services.AddTransient<IPrivilegeRepository, PrivilegeRepository>();
+builder.Services.AddTransient<IActionLogRepository, ActionLogRepository>();
 
 // Auth
 builder.Services.AddScoped<IAuthorisationService, AuthorisationService>();

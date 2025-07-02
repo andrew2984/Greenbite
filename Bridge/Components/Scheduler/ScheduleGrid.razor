@@ -162,7 +162,8 @@
 
     public async Task HandleDropOutOfBounds()
     {
-        if (ViewModel.DragPayload != null)
+        if (ViewModel.DragPayload != null &&
+            ViewModel.CheckDropInProgress(ViewModel.DragPayload.TENumber))
         {
             ViewModel.DragPayload = null;
             ViewModel.IsDragging = false;
@@ -181,6 +182,10 @@
 
         if (payload != null)
         {
+            await ShowLoadOverlay();
+
+            ViewModel.AddDropInProgress(payload.TENumber);
+
             await ViewModel.SetIsSubcontract(payload.ScheduleItemId, true);
 
             if (ViewModel.InvokeStateHasChanged != null)
@@ -193,6 +198,10 @@
             }
 
             ShowSnackbarSuccess();
+
+            ViewModel.RemoveDropInProgress(payload.TENumber);
+
+            await HideLoadOverlay();
         }
     }
 

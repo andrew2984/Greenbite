@@ -61,3 +61,7 @@
 ::deep .for {
     white-space: nowrap;
 }
+
+::deep .undo-button {
+    color: white;
+}

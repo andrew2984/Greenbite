@@ -3,12 +3,15 @@
 @using Bridge.Components.Scheduler
 @using Bridge.Models.Scheduler
 @using Bridge.Models.Static
+@using Bridge.Models.UI
+@using Bridge.Services
 @using Bridge.ViewModels
 @implements IAsyncDisposable
 @inject SchedulerViewModel ViewModel
 @inject WorkloadViewModel WorkloadViewModel
 @inject IDialogService DialogService
 @inject IJSRuntime JsRuntime
+@inject UndoService UndoService
 @inherits ViewBase
 @rendermode InteractiveServer
 
@@ -94,6 +97,28 @@
                                         <MudText Class="default-text-size">Submit Filter</MudText>
                                     </MudButton>
                                 </MudItem>
+                                <MudItem xs="7">
+                                    <MudNumericField T="int"
+                                                     Min="0"
+                                                     HideSpinButtons="true"
+                                                     Label="TE Number"
+                                                     @bind-Value="findTENumber"
+                                                     Immediate="true"
+                                                     Variant="Variant.Filled"
+                                                     Margin="Margin.Dense"
+                                                     Class="shrink-field"
+                                                     ErrorText="@($"Cannot be negative")" />
+                                </MudItem>
+                                <MudItem xs="5">
+                                    <MudButton OnClick="SubmitFindTENumber"
+                                               Size="Size.Small"
+                                               Color="Color.Info"
+                                               Variant="Variant.Filled"
+                                               Style="max-height: 40px"
+                                               Class="mt-2">
+                                        <MudText Class="default-text-size">Find</MudText>
+                                    </MudButton>
+                                </MudItem>
                             </MudGrid>
                         </div>
                     </ChildContent>
@@ -148,14 +173,24 @@
         </div>
         <div style="width:10px"/>
         <div class="select-date-div">
-            <MudDatePicker PickerVariant="PickerVariant.Dialog"
+            <MudDatePicker @ref=selectedDatePicker
+                           PickerVariant="PickerVariant.Dialog"
                            DateChanged="OnDateChanged"
+                           AutoClose="false"
                            Date="ViewModel.SelectedDate"
                            Margin="Margin.None"
                            Label="Date"
                            IconSize="Size.Small"
                            Variant="Variant.Filled"
-                           Class="select-datepicker" />
+                           Class="select-datepicker">
+                <PickerActions>
+                    <MudButton Color="Color.Success"
+                               Variant="Variant.Filled"
+                               OnClick="@(() => selectedDatePicker.CloseAsync())">
+                        <MudText Class="default-text-size">Submit</MudText>
+                    </MudButton>
+                </PickerActions>
+            </MudDatePicker>
         </div>
         <MudButton StartIcon="@Icons.Material.Filled.BeachAccess"
                    Variant="Variant.Filled"
@@ -214,17 +249,41 @@
 @code {
     private MudSelect<string> ViewModeSelect;
     private bool isSyncScrollsSet = false;
-
+    private MudDatePicker selectedDatePicker;
     private int calDays = 30;
+    private int findTENumber = 0;
     private bool showOutOfCal = false;
     private string modeString = "Show All";
     private bool shouldAutoCalFilter = true;
 
     protected override async Task OnInitializedAsync()
     {
+        await ShowLoadOverlay();
+
         ViewModel.InvokeStateHasChanged += StateHasChanged;
+        ViewModel.SelectedDateChanged += async (s,e) => await DateChangedEventHandler(s, e);
+        UndoService.UndoClicked += async (s, e) => await UndoClickedHandler();
         await ViewModel.PopulateSchedules();
         await ViewModel.SetSchedulerCellDisplayMode(await GetUserId());
+
+        await HideLoadOverlay();
+    }
+
+    private async Task UndoClickedHandler()
+    {
+        await ShowLoadOverlay();
+
+        await ViewModel.PopulateSchedules();
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+        await HideLoadOverlay();
+    }
+
+    private async Task DateChangedEventHandler(object sender, DateEventArgs e)
+    {
+        await OnDateChanged(e.DateTime);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -253,6 +312,8 @@
     {
         if (ViewModel.SelectedDate != dateTime)
         {
+            await ShowLoadOverlay();
+
             ViewModel.SelectedDate = dateTime;
 
             await ViewModel.PopulateSchedules();
@@ -261,6 +322,8 @@
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            await HideLoadOverlay();
         }
     }
 
@@ -285,14 +348,19 @@
 
     public async Task HandleDropOutOfBounds()
     {
-        if (ViewModel.DragPayload != null)
+        if (ViewModel.DragPayload != null &&
+            !ViewModel.CheckDropInProgress(ViewModel.DragPayload.TENumber))
         {
+            await ShowLoadOverlay();
+
             ViewModel.DragPayload = null;
             ViewModel.IsDragging = false;
             ShowSnackbarError("Drop Cancelled");
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            await HideLoadOverlay();
         }
     }
 
@@ -300,8 +368,11 @@
     {
         var payload = ViewModel.DragPayload;
 
-        if (payload != null)
+        if (payload != null &&
+            !ViewModel.CheckDropInProgress(payload.TENumber))
         {
+            await ShowLoadOverlay();
+
             if (payload.UserId != null || payload.IsSubcontract)
             {
                 if (payload.TENumber is null && payload.CustomName != "Annual Leave")
@@ -319,6 +390,8 @@
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            await HideLoadOverlay();
         }
     }
 
@@ -343,6 +416,8 @@
     {
         if (ViewModeSelect != null)
         {
+            await ShowLoadOverlay();
+
             ViewModel.SelectedMode = mode;
             ViewModeSelect.Text = mode;
             ViewModeSelect.Value = mode;
@@ -356,6 +431,8 @@
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            await HideLoadOverlay();
         }
     }
 
@@ -439,19 +516,50 @@
         StateHasChanged();
     }
 
+    private void SubmitOutOfCalFilterClicked()
+    {
+        WorkloadViewModel.ShouldAutoUpdate = true;
+
+        SubmitOutOfCalFilter();
+    }
+
+    private void SubmitMonthFilterClicked()
+    {
+        WorkloadViewModel.ShouldAutoUpdate = true;
+
+        SubmitMonthFilter();
+    }
+
     private void SubmitOutOfCalFilter()
     {
-        WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
-            .Where(x => (x.CalibrationDueDate?.Date ?? DateTime.MaxValue) >= DateTime.Now && x.CalibrationDueDate <= DateTime.Now.AddDays(calDays))
-            .ToList();
+        if (WorkloadViewModel.ShouldAutoUpdate)
+        {
+            WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
+                .Where(x => (x.CalibrationDueDate?.Date ?? DateTime.MaxValue) >= DateTime.Now && x.CalibrationDueDate <= DateTime.Now.AddDays(calDays))
+                .ToList();
 
-        StateHasChanged();
+            StateHasChanged();
+        }
     }
 
     private void SubmitMonthFilter()
     {
-        WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
-            .Where(x => x.CalibrationDueDate?.Month == WorkloadViewModel.SelectedDate?.Month && x.CalibrationDueDate?.Year == WorkloadViewModel.SelectedDate?.Year)
+        if (WorkloadViewModel.ShouldAutoUpdate)
+        {
+            WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
+                .Where(x => x.CalibrationDueDate?.Month == WorkloadViewModel.SelectedDate?.Month && x.CalibrationDueDate?.Year == WorkloadViewModel.SelectedDate?.Year)
+                .ToList();
+
+            StateHasChanged();
+        }
+    }
+
+    private void SubmitFindTENumber()
+    {
+        WorkloadViewModel.ShouldAutoUpdate = false;
+
+        WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.AllWorkloadItems
+            .Where(x => x.TENumber != null && x.TENumber.ToString().Contains(findTENumber.ToString()))
             .ToList();
 
         StateHasChanged();

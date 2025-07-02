@@ -13,5 +13,6 @@ namespace Bridge.Repositories.Contracts
         public Task<List<OrderItem>> GetOrderItemsByDate(DateTime dateSent);
         public Task UpdateOrderItem(OrderItem orderItem);
         public Task DeleteOrderItem(int id);
+        public Task DeletePendingQuote(OrderPendingQuote quote);
     }
 }

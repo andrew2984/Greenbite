@@ -478,19 +478,27 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await ShowLoadOverlay();
+
         await UpdateListDropZone();
 
         SchedulerViewModel.InvokeStateHasChanged += StateHasChanged;
         SchedulerViewModel.SchedulesUpdated += () => schedulesUpdated = true;
         SchedulerViewModel.RemoveFromWorkload += RemoveFromWorkload;
         SchedulerViewModel.InvokeUpdateListDropZone += async (s, e) => await UpdateListDropZone();
+
+        await HideLoadOverlay();
     }
 
     public async Task UpdateListDropZone()
     {
+        await ShowLoadOverlay();
+
         await WorkloadViewModel.PopulateProperties();
 
         StateHasChanged();
+
+        await HideLoadOverlay();
     }
 
     public void RemoveFromWorkload()
@@ -726,6 +734,8 @@
 
         if (payload != null)
         {
+            await ShowLoadOverlay();
+
             if (payload.UserId != null || payload.IsSubcontract)
             {
                 if (payload.TENumber is null && payload.CustomName != "Annual Leave")
@@ -744,6 +754,8 @@
 
             if (SchedulerViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(SchedulerViewModel.InvokeStateHasChanged);
+
+            await HideLoadOverlay();
         }
     }
 

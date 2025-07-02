@@ -1,6 +1,8 @@
-﻿@using Bridge.Models
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models
 @using Bridge.ViewModels
 @inject SchedulerViewModel ViewModel
+@inherits ViewBase
 @rendermode InteractiveServer
 
 <MudDialog>
@@ -65,7 +67,10 @@
 
     private async Task Confirm()
     {
+        await ShowLoadOverlay();
         await ViewModel.AddAnnualLeave(selectedUser.UserId, dateRange);
+        await HideLoadOverlay();
+
         MudDialog.Close();
     }
 

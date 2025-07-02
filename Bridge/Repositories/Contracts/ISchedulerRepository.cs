@@ -17,6 +17,7 @@ namespace Bridge.Repositories.Contracts
         public Task UpsertSchedulerUserCellModeByUserId(SchedulerUserCellMode request);
         public Task<List<ScheduleItem>> GetSchedulerConflicts(int userId, DateTime startDate, DateTime endDate, float startHour, float endHour, int scheduleItemId);
         public Task<List<ScheduleItem>> GetDropZoneScheduleItemsByDate(DateTime? date);
+        public Task<List<ScheduleItem>> GetDropZoneScheduleItemsByTENumber(int teNumber);
         public Task<List<ScheduleItem>> GetScheduleItemsAfterDate(DateTime date);
         public Task<List<ScheduleItem>> GetScheduleItemsAfterDateAndByUserId(DateTime date, int userId);
         public Task<List<ScheduleItem>> GetScheduleItemsStarted();
