@@ -1,4 +1,5 @@
 ﻿@attribute [Route(PageRoutesMain.Scheduler)]
+@attribute [Route(PageRouteSchedulerStatic.SchedulerSections)]
 @using Bridge.Components.Layout.Shared
 @using Bridge.Components.Scheduler
 @using Bridge.Models.Scheduler
@@ -12,6 +13,8 @@
 @inject IDialogService DialogService
 @inject IJSRuntime JsRuntime
 @inject UndoService UndoService
+@inject NavigationManager NavigationManager
+@inject NavigationHelperService NavHelperService
 @inherits ViewBase
 @rendermode InteractiveServer
 
@@ -247,6 +250,11 @@
 <BlankItemCellContextMenu/>
 
 @code {
+    [Parameter]
+    public string? SchedulerViewMode { get; set; }
+    [Parameter]
+    public string? SchedulerSelectedDate { get; set; }
+
     private MudSelect<string> ViewModeSelect;
     private bool isSyncScrollsSet = false;
     private MudDatePicker selectedDatePicker;
@@ -259,6 +267,17 @@
     protected override async Task OnInitializedAsync()
     {
         await ShowLoadOverlay();
+
+        if (SchedulerViewMode != null)
+        {
+            ViewModel.SelectedMode = SchedulerViewMode;
+        }
+
+        if (SchedulerSelectedDate != null &&
+            DateTime.TryParse(SchedulerSelectedDate, out DateTime selectedDate))
+        {
+            ViewModel.SelectedDate = selectedDate;
+        }
 
         ViewModel.InvokeStateHasChanged += StateHasChanged;
         ViewModel.SelectedDateChanged += async (s,e) => await DateChangedEventHandler(s, e);
@@ -274,6 +293,7 @@
         await ShowLoadOverlay();
 
         await ViewModel.PopulateSchedules();
+        await WorkloadViewModel.PopulateProperties();
 
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
@@ -300,6 +320,11 @@
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
         }
+
+        if (firstRender)
+        {
+            //SetAutoCalFilter(ViewModel.SelectedMode, ViewModel.SelectedDate);
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -316,6 +341,7 @@
 
             ViewModel.SelectedDate = dateTime;
 
+            await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
             await ViewModel.PopulateSchedules();
 
             SetAutoCalFilter(ViewModel.SelectedMode, ViewModel.SelectedDate);
@@ -422,6 +448,7 @@
             ViewModeSelect.Text = mode;
             ViewModeSelect.Value = mode;
 
+            await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
             await ViewModel.PopulateSchedules();
 
             await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
@@ -433,6 +460,7 @@
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
 
             await HideLoadOverlay();
+
         }
     }
 
@@ -563,5 +591,47 @@
             .ToList();
 
         StateHasChanged();
+    }
+
+    private async Task ViewModeDateChanged(string viewMode, DateTime? selectedDateNull, bool forceReload = false)
+    {
+        if (selectedDateNull is DateTime selectedDate)
+        {
+            var dateString = selectedDate.ToString("dd-MM-yyyy");
+
+            NavHelperService.LastSelectedSchedulerView = $"{viewMode}/{dateString}";
+            NavigationManager.NavigateTo(NavHelperService.GetSchedulerURL(viewMode, dateString), forceReload);
+
+            SetViewModeParams(viewMode, selectedDateNull);
+
+            // if (ViewModel.InvokeStateHasChanged != null)
+            //     await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    private void SetViewModeParams(string viewMode = null, DateTime? selectedDateNull = null)
+    {
+        if (viewMode != null)
+        {
+            ViewModel.SelectedMode = viewMode;
+            ViewModeSelect.Text = viewMode;
+            ViewModeSelect.Value = viewMode;
+        }
+        else if (SchedulerViewMode != null)
+        {
+            ViewModel.SelectedMode = SchedulerViewMode;
+            ViewModeSelect.Text = SchedulerViewMode;
+            ViewModeSelect.Value = SchedulerViewMode;
+        }
+
+        if (selectedDateNull != null)
+        {
+            ViewModel.SelectedDate = selectedDateNull;
+        }
+        else if (SchedulerSelectedDate != null &&
+            DateTime.TryParse(SchedulerSelectedDate, out DateTime selectedDate))
+        {
+            ViewModel.SelectedDate = selectedDate;
+        }        
     }
 }

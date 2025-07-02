@@ -690,10 +690,12 @@
     {
         List<ScheduleItem> overdue = new();
 
-        if (WorkloadViewModel.WorkloadItems is null || !WorkloadViewModel.WorkloadItems.Any())
+        if (WorkloadViewModel.WorkloadItems is null || !WorkloadViewModel.WorkloadItems.Any() ||
+            WorkloadViewModel.Departments is null || !WorkloadViewModel.Departments.Any())
             return overdue;
 
-        var scheduleItems = WorkloadViewModel.WorkloadItems
+        List<ScheduleItem?> scheduleItems = new();
+        scheduleItems = WorkloadViewModel.WorkloadItems
             .Where(x => x != null && x.TENumber != null)
             .Select(x => new ScheduleItem()
                 {
@@ -702,7 +704,6 @@
                     EstimatedDuration = Math.Max(x.EstimatedHoursToCalibrate ?? 0.5f, 0.5f),
                     CellRGB = WorkloadViewModel.Departments.FirstOrDefault(y => x.DepartmentNumber == y.DepartmentNumber)?.DepartmentRGB ?? "rgb(100,100,100)",
                 }).ToList();
-
 
         scheduleItems = GetFilteredScheduleItems(SchedulerViewModel.SelectedCellDisplayMode, scheduleItems, filter);
 
