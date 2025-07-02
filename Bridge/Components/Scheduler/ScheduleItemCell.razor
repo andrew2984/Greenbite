@@ -447,7 +447,7 @@ else
         ViewModel.PayloadSourceEmployeeId = EmployeeId;
         ViewModel.IsDragging = true;
 
-        ViewModel.IsNewScheduleItem = IsShortened;
+        ViewModel.IsNewScheduleItem = !IsInGrid;
 
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
@@ -492,9 +492,14 @@ else
     public async Task HandleDrop(int destinationEmployeeId, float destinationStartHour)
     {
         var payload = ViewModel.DragPayload;
+        bool isNewItem = ViewModel.IsNewScheduleItem;
 
         if (payload != null)
         {
+            await ShowLoadOverlay();
+
+            ViewModel.AddDropInProgress(payload.TENumber);
+
             if (IsInGrid)
             {
                 var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays);
@@ -545,7 +550,7 @@ else
                     {
                         if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
                             await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
-                        else if (ViewModel.IsNewScheduleItem)
+                        else if (isNewItem)
                         {
                             await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
                         }
@@ -573,11 +578,15 @@ else
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
 
-            if (ViewModel.IsNewScheduleItem && ViewModel.RemoveFromWorkload != null)
+            if (isNewItem && ViewModel.RemoveFromWorkload != null)
             {
                 ViewModel.TENumberToRemove = payload.TENumber ?? 0;
                 await InvokeAsync(ViewModel.RemoveFromWorkload);
             }
+
+            ViewModel.RemoveDropInProgress(payload.TENumber);
+
+            await HideLoadOverlay();
         }
     }
 

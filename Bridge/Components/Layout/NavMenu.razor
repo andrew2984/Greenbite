@@ -6,6 +6,7 @@
 @using Bridge.ViewModels
 @inject NavigationManager NavigationManager
 @inject NavigationHelperService NavigationHelper
+@inject UndoService UndoService
 @inherits ViewBase
 @implements IAsyncDisposable
 @rendermode InteractiveServer
@@ -43,6 +44,11 @@
             </MudStack>
             <MudSpacer/>
 
+            <MudIconButton Icon="@Icons.Material.Filled.Undo"
+                           Disabled="undoDisabled"
+                           OnClick="UndoClick"
+                           Class="undo-button"/>
+
             <Restrict ToRole="PrivilegesStatic.Manager">
                 <div style="align-content:center">
                     <MudNavLink OnClick="@ConfigButtonClicked"
@@ -61,6 +67,7 @@
 @code {
     private Dictionary<string, string> pageRouteDict = new();
     private string configHref => NavigationHelper.GetConfigURL(NavigationHelper.LastSelectedSector);
+    private bool undoDisabled = true;
 
     protected override async Task OnInitializedAsync()
     {
@@ -73,6 +80,13 @@
         }
 
         NavigationManager.LocationChanged += (s,e) => StateHasChanged();
+        UndoService.UndoListChanged += () => UndoListChanged();
+    }
+
+    private void UndoListChanged()
+    {
+        undoDisabled = UndoService.UndoList.Count < 1;
+        StateHasChanged();
     }
 
     // Checks if current URI starts with given href
@@ -96,6 +110,22 @@
     private void ConfigButtonClicked()
     {
         NavigationManager.NavigateTo(NavigationManager.BaseUri + NavigationHelper.GetConfigURL(NavigationHelper.LastSelectedSector));
+    }
+
+    private async Task UndoClick()
+    {
+        var success = await UndoService.ApplyUndo();
+
+        if (success)
+        {
+            UndoService.UndoClicked?.Invoke(null, null);
+            ShowSnackbarSuccess("Undo Successful");
+        }
+        else
+        {
+            ShowSnackbarError("Undo Failed");
+            await ShowDialog("Undo Failed", "The item has been modified since your last interaction");
+        }
     }
 
     public async ValueTask DisposeAsync()

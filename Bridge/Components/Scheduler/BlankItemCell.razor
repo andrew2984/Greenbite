@@ -107,9 +107,15 @@ else
 
     public async Task HandleDrop(int destinationEmployeeId, float destinationStartHour)
     {
+        var payload = ViewModel.DragPayload;
         if (ViewModel.DragPayload != null)
         {
+            await ShowLoadOverlay();
+
+            ViewModel.AddDropInProgress(payload.TENumber);
+
             var scheduleItem = ViewModel.DragPayload;
+            bool isNewItem = ViewModel.IsNewScheduleItem;
 
             var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays);
             var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, ViewModel.DragPayload.EstimatedDuration, destinationEmployeeId, AdditionalDays);
@@ -158,7 +164,7 @@ else
                 {
                     if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
                         await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
-                    else if (ViewModel.IsNewScheduleItem)
+                    else if (isNewItem)
                     {
                         await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
                     }
@@ -178,11 +184,15 @@ else
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
 
-            if (ViewModel.IsNewScheduleItem && ViewModel.RemoveFromWorkload != null)
+            if (isNewItem && ViewModel.RemoveFromWorkload != null)
             {
                 ViewModel.TENumberToRemove = scheduleItem.TENumber ?? 0;
                 await InvokeAsync(ViewModel.RemoveFromWorkload);
             }
+
+            ViewModel.RemoveDropInProgress(payload.TENumber);
+
+            await HideLoadOverlay();
         }
     }
 

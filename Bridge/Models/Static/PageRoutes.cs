@@ -25,6 +25,11 @@ namespace Bridge.Models.Static
         public const string LabelsSections = "labels/{SelectedLabelsTab}";
     }
 
+    public static class PageRouteSchedulerStatic
+    {
+        public const string SchedulerSections = "scheduler/{SchedulerViewMode}/{SchedulerSelectedDate}";
+    }
+
     // Buttons on left of bar
     public static class PageRoutesMain
     {

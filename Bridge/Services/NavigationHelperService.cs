@@ -9,6 +9,7 @@ namespace Bridge.Services
         public string LastSelectedLoggerMode { get; set; }
         public string LastSelectedOrderTab { get; set; }
         public string LastSelectedLabelTab { get; set; }
+        public string LastSelectedSchedulerView { get; set; }
         
         private NavigationManager navigationManager;
 
@@ -29,6 +30,10 @@ namespace Bridge.Services
 
         public string GetLabelsURL(string tab) =>
             PageRouteLabelsStatic.LabelsSections.Replace("{SelectedLabelsTab}", tab);
+
+        public string GetSchedulerURL(string viewMode, string dateString) =>
+            PageRouteSchedulerStatic.SchedulerSections.Replace("{SchedulerViewMode}", viewMode)
+                .Replace("{SchedulerSelectedDate}", dateString);
 
         public bool IsOnPage(string href) =>
             navigationManager.ToBaseRelativePath(navigationManager.Uri).StartsWith(href);

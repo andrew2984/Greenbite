@@ -2,12 +2,15 @@
 @using Bridge.Components.Layout.Shared
 @using Bridge.Models
 @using Bridge.Models.Scheduler
+@using Bridge.Models.UI
 @using Bridge.Repositories
 @using Bridge.Repositories.Contracts
 @using Bridge.ViewModels
 @inject WorkloadViewModel ViewModel
+@inject SchedulerViewModel SchedulerViewModel
 @inject IDialogService DialogService
 @inject ISchedulerRepository repo
+@inject IBlazorContextMenuService contextMenuService
 @inherits ViewBase
 
 <ContextMenu @ref="contextMenu"
@@ -19,6 +22,46 @@
     {
         <b>Logger</b>
         <Item OnClick="ViewLoggerEntryClicked">View Logger Entry</Item>
+        <Seperator />
+        <MudMenu OpenChanged="SubMenuOpenChanged"
+                 AnchorOrigin="Origin.BottomRight"
+                 TransformOrigin="Origin.BottomLeft">
+            <ActivatorContent>
+                <div style="display:flex; align-content: center">
+                    <Item>Show In Scheduler</Item>
+                </div>
+            </ActivatorContent>
+            <ChildContent>
+                <div style="max-height:20vh; overflow-y:auto">
+                    <MudStack>
+                        @if (relatedScheduleItems.Any())
+                        {
+                            foreach (var item in relatedScheduleItems)
+                            {
+                                if (item.StartDate.HasValue)
+                                {
+                                    <MudStack Row="true"
+                                              Class="ml-1 mr-1">
+                                        <p style="margin:auto" class="small-text-size">@($"{item.StartDate.Value.ToString("dd/MM/yy")} - {item.User.FullName}")</p>
+                                        <MudButton Variant="Variant.Filled"
+                                                   Color="Color.Success"
+                                                   OnClick="@(() => GoClicked(item))"
+                                                   @onmouseenter="(() => shouldClose = false)"
+                                                   @onmouseleave="(() => shouldClose = true)">
+                                            <MudText Class="small-text-size">Go</MudText>
+                                        </MudButton>
+                                    </MudStack>
+                                }
+                            }
+                        }
+                        else
+                        {
+                            <MudText Class="small-text-size">None</MudText>
+                        }
+                    </MudStack>
+                </div>
+            </ChildContent>
+        </MudMenu>
         @* <Seperator />
         <b>Scheduler</b>
         <Item OnClick="AddToSchedulerClicked">Add to Scheduler</Item> *@
@@ -34,6 +77,9 @@
     public List<WorkloadItem> WorkloadItems {get; set;}
 
     private ContextMenu contextMenu;
+    private bool isSubMenuOpen = false;
+    private List<ScheduleItem> relatedScheduleItems = new();
+    private bool shouldClose = true;
 
     public bool IsSingleWorkloadItem() => WorkloadItems.Count == 1;
 
@@ -48,10 +94,17 @@
         {
             WorkloadItems = (List<WorkloadItem>)e.ContextMenuTrigger.Attributes["WorkloadItems"];
         }
+
+        var firstItem = WorkloadItems.First();
+        relatedScheduleItems = await repo.GetDropZoneScheduleItemsByTENumber(firstItem.TENumber ?? -1);
+        relatedScheduleItems
+            .Where(x => x.StartDate != null && x.UserId != null)
+            .OrderByDescending(x => x.StartDate);
     }
 
     public async Task OnMenuHide(MenuHidingEventArgs e)
     {
+        e.PreventHide = !shouldClose;
     }
 
     public async Task AddToSchedulerClicked()
@@ -75,6 +128,29 @@
 
     public async Task ViewLoggerEntryClicked()
     {
-        
+
+    }
+
+    public async Task SubMenuOpenChanged(bool isOpen)
+    {
+        isSubMenuOpen = isOpen;
+
+        if (!isSubMenuOpen)
+            await contextMenuService.HideMenu(contextMenu.Id);
+    }
+
+    public async Task GoClicked(ScheduleItem item)
+    {
+        var args = new DateEventArgs(item.StartDate);
+        if (SchedulerViewModel.SelectedDateChanged != null)
+            SchedulerViewModel.SelectedDateChanged.Invoke(null, args);
+
+        await CloseMenu();
+    }
+
+    public async Task CloseMenu()
+    {
+        shouldClose = true;
+        await contextMenuService.HideMenu(contextMenu.Id);
     }
 }

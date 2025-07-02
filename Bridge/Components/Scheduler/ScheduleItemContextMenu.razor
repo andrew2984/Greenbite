@@ -25,24 +25,33 @@
              AutoHideEvent="AutoHideEvent.MouseUp"
              OnAppearing="OnMenuOpen"
              OnHiding="OnMenuHide">
-    <MudNumericField T="float"
-                     Class="mb-2 shrink-field"
-                     Min="0.5f"
-                     HideSpinButtons="true"
-                     Label="Duration (Hours)"
-                     Adornment="Adornment.End"
-                     IconSize="Size.Small"
-                     AdornmentIcon="@Icons.Material.Filled.Clear"
-                     OnAdornmentClick="ClearClicked"
-                     @onfocus="@(() => SetDurationFieldFocus(true))"
-                     @onfocusout="@(() => SetDurationFieldFocus(false))"
-                     OnKeyDown="OnDurationFieldKeyPressed"
-                     @bind-Value="endDuration"
-                     Immediate="true"
-                     Variant="Variant.Filled"
-                     Margin="Margin.Dense"
-                     Error="isErroneous"
-                     Disabled="!durationChangeEnabled"/>
+    <MudStack Row="true">
+        <MudNumericField T="float"
+                         Class="mb-2 shrink-field"
+                         Min="0.5f"
+                         HideSpinButtons="true"
+                         Label="Duration (Hours)"
+                         Adornment="Adornment.End"
+                         IconSize="Size.Small"
+                         AdornmentIcon="@Icons.Material.Filled.Clear"
+                         OnAdornmentClick="ClearClicked"
+                         @onfocus="@(() => SetDurationFieldFocus(true))"
+                         @onfocusout="@(() => SetDurationFieldFocus(false))"
+                         OnKeyDown="OnDurationFieldKeyPressed"
+                         @bind-Value="endDuration"
+                         Immediate="true"
+                         Variant="Variant.Filled"
+                         Margin="Margin.Dense"
+                         Error="isErroneous"
+                         Disabled="!durationChangeEnabled"/>
+        <MudButton Color="Color.Success"
+                   Variant="Variant.Filled"
+                   OnClick="SubmitDurationAndClose"
+                   Size="Size.Small"
+                   Class="mt-1 mb-1">
+            <MudText Class="default-text-size">Submit</MudText>
+        </MudButton>
+    </MudStack>
     
     @if (scheduleItem.TENumber != null)
     {
@@ -172,11 +181,16 @@
     {
         if (e.Code == "Enter")
         {
-            isDurationFieldInFocus = false;
-            await SaveChanges();
-            skipSave = true;
-            await contextMenuService.HideMenu(contextMenu.Id);
+            await SubmitDurationAndClose();
         }
+    }
+
+    public async Task SubmitDurationAndClose()
+    {
+        isDurationFieldInFocus = false;
+        await SaveChanges();
+        skipSave = true;
+        await contextMenuService.HideMenu(contextMenu.Id);
     }
 
     private float GetValidDuration(float value)
@@ -207,6 +221,8 @@
             isSaving = false;
             return false;
         }
+
+        await ShowLoadOverlay();
 
         var additionalDays = scheduleItem.StartDate?.Date.Subtract(ViewModel.SelectedDate ?? DateTime.MinValue).TotalDays;
         var conflictState = await ViewModel.ScheduleConflictState((int)scheduleItem.UserId, ViewModel.SelectedDate, scheduleItem.StartHour, endDuration, scheduleItem.ScheduleItemId, (int)additionalDays, scheduleItem);
@@ -266,6 +282,8 @@
         initialDuration = endDuration;
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+        await HideLoadOverlay();
 
         isSaving = false;
         return true;

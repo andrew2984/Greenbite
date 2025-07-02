@@ -38,6 +38,9 @@ namespace Bridge.InsightData
         #region Delete
         [Sql("Order_Delete")]
         Task DeleteOrderItem(int orderItemId);
+
+        [Sql("PendingQuote_Delete")]
+        Task DeletePendingQuote(OrderPendingQuote quote);
         #endregion
     }
 }

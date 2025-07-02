@@ -6,9 +6,11 @@
 @using Bridge.Repositories
 @using Bridge.Repositories.Contracts
 @using Bridge.ViewModels
-@inject WorkloadViewModel ViewModel
+@inject OrdersViewModel ViewModel
 @inject IDialogService DialogService
 @inject ISchedulerRepository repo
+@inject IOrdersRepository ordersRepo
+@inject IDepartmentRepository depRepo
 @inherits ViewBase
 
 <ContextMenu @ref="contextMenu"
@@ -47,6 +49,27 @@
 
     public async Task AcceptedClicked()
     {
+        PendingQuote.ScheduleItemIds = PendingQuote.ScheduleItems.Select(x => x.ScheduleItemId).ToList();
+        var deps = await depRepo.GetAllDepartments();
 
+        List<ScheduleItem> items = await repo.GetDropZoneScheduleItemsByTENumber(PendingQuote.ScheduleItems.First().TENumber ?? 0);
+
+        var newOrderItem = new OrderItem()
+        {
+            DateSent = DateTime.Now,
+            DepartmentId = deps.First(x => x.DepartmentNumber == items.Last().TestEquipment.DepartmentNumber).DepartmentId,
+            Price = PendingQuote.QuotePrice ?? 0,
+            TestHouseId = PendingQuote.TestHouseId,
+            ScheduleItemId = PendingQuote.ScheduleItems.Last().ScheduleItemId
+        };
+        await ordersRepo.CreateOrderItem(newOrderItem);
+        await ordersRepo.DeletePendingQuote(PendingQuote);
+
+        ShowSnackbarSuccess("Success");
+
+        await ViewModel.PopulateOrders();
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
     }
 }

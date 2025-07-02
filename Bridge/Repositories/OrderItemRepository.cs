@@ -12,6 +12,7 @@ namespace Bridge.Repositories
         public async Task CreatePendingQuote(OrderPendingQuote quote) => await data.CreatePendingQuote(quote);
 
         public async Task DeleteOrderItem(int id) => await data.DeleteOrderItem(id);
+        public async Task DeletePendingQuote(OrderPendingQuote quote) => await data.DeletePendingQuote(quote);
 
         public async Task<List<OrderItem>> GetAllOrderItems() => await data.GetAllOrderItems();
 
