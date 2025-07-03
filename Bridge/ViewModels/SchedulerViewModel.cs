@@ -21,6 +21,7 @@ namespace Bridge.ViewModels
         public List<CustomScheduleCell> CustomScheduleCells { get; set; } = new();
         public List<User> Users { get; set; } = new();
         public ScheduleItem? DragPayload { get; set; }
+        public List<int?> DropInProgressTEs = new();
         public int PayloadDestinationEmployeeId { get; set; }
         public int PayloadSourceEmployeeId { get; set; }
         public float PayloadDestinationStartHour { get; set; }
@@ -59,6 +60,7 @@ namespace Bridge.ViewModels
         public List<WorkPattern> AllWorkPatterns { get; set; } = new();
         public string SelectedCellDisplayMode = SchedulerCellDisplayModeStatic.DisplayModeList.First();
         public event EventHandler InvokeUpdateListDropZone;
+        public EventHandler<DateEventArgs> SelectedDateChanged;
 
 
         public SchedulerViewModel(ISchedulerRepository schedulerRepo,
@@ -108,6 +110,24 @@ namespace Bridge.ViewModels
             return null;
         }
 
+        public void AddDropInProgress(int? teNumber)
+        {
+            DropInProgressTEs.Add(teNumber);
+        }
+
+        public void RemoveDropInProgress(int? teNumber)
+        {
+            if (CheckDropInProgress(teNumber))
+            {
+                DropInProgressTEs.Remove(teNumber);
+            }
+        }
+
+        public bool CheckDropInProgress(int? teNumber)
+        {
+            return DropInProgressTEs.Contains(teNumber);
+        }
+
         public async Task PopulateSchedules()
         {
             int days = CurrentViewModeDays;
@@ -124,13 +144,23 @@ namespace Bridge.ViewModels
             AllWorkPatterns = await workPatternRepo.GetAllWorkPatterns();
             DayWorkPatternDict = GetDayWorkPatternDict(AllWorkPatterns, Users, days);
 
+            var startDate = SelectedDate ?? DateTime.Now;
+            List<ScheduleItem> allScheduleItems = await schedulerRepo.GetScheduleItemsAfterDate(SelectedDate ?? DateTime.Now);
+
             for (int i = 0; i < days; i++)
             {
                 int daysToAdd = i;
-                List<ScheduleItem> scheduleItems = await schedulerRepo.GetDropZoneScheduleItemsByDate(SelectedDate?.AddDays(daysToAdd));
+                var newDate = startDate.AddDays(daysToAdd);
+                /*List<ScheduleItem> scheduleItems = await schedulerRepo.GetDropZoneScheduleItemsByDate(SelectedDate?.AddDays(daysToAdd));
                 scheduleItems = scheduleItems
                     .Where(x => (x.TENumber != null && x.TestEquipment.Location != null && (!x.TestEquipment.Location.Contains("Scrapped") && !x.TestEquipment.Location.Contains("Sold No longer"))) || x.TENumber is null)
                     .Where(x => (x.TENumber != null && x.TestEquipment.CalibrationType != null && (x.TestEquipment.CalibrationType.Contains("Class 1") || x.TestEquipment.CalibrationType.Contains("Transfer Standard (Int)") || x.TestEquipment.CalibrationType.Contains("Transfer Standard (Ext)"))) || x.TENumber is null)
+                    .ToList();*/
+
+                List<ScheduleItem> scheduleItems = allScheduleItems
+                    .Where(x => (x.TENumber != null && x.TestEquipment.Location != null && (!x.TestEquipment.Location.Contains("Scrapped") && !x.TestEquipment.Location.Contains("Sold No longer"))) || x.TENumber is null)
+                    .Where(x => (x.TENumber != null && x.TestEquipment.CalibrationType != null && (x.TestEquipment.CalibrationType.Contains("Class 1") || x.TestEquipment.CalibrationType.Contains("Transfer Standard (Int)") || x.TestEquipment.CalibrationType.Contains("Transfer Standard (Ext)"))) || x.TENumber is null)
+                    .Where(x => x.IsSubcontract || (x.TENumber is null && x.StartDate?.Date <= newDate.Date && newDate.Date <= x.CompletionDate?.Date) || (x.StartDate?.Date <= newDate.Date && newDate.Date <= x.ExpectedEndDate?.Date) || (x.StartDate is null && x.UserId is null))
                     .ToList();
 
                 /*if (scheduleItems.IsNullOrEmpty())
@@ -506,15 +536,15 @@ namespace Bridge.ViewModels
 
         public async Task ScheduleItemDroppedInDropZone(int itemId)
         {
-            if (IsNewScheduleItem || !IsDayMode)
-            {
+            /*if (IsNewScheduleItem || !IsDayMode)
+            {*/
                 await schedulerRepo.DeleteScheduleItem(itemId);
                 IsNewScheduleItem = false;
-            }
+            /*}
             else
             {
                 await schedulerRepo.UpdateScheduleItemDropped(itemId, null, null, null, null, null);
-            }
+            }*/
 
             DragPayload = null;
             IsDragging = false;

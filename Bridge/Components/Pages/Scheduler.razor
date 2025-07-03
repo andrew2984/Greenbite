@@ -1,14 +1,20 @@
 ﻿@attribute [Route(PageRoutesMain.Scheduler)]
+@attribute [Route(PageRouteSchedulerStatic.SchedulerSections)]
 @using Bridge.Components.Layout.Shared
 @using Bridge.Components.Scheduler
 @using Bridge.Models.Scheduler
 @using Bridge.Models.Static
+@using Bridge.Models.UI
+@using Bridge.Services
 @using Bridge.ViewModels
 @implements IAsyncDisposable
 @inject SchedulerViewModel ViewModel
 @inject WorkloadViewModel WorkloadViewModel
 @inject IDialogService DialogService
 @inject IJSRuntime JsRuntime
+@inject UndoService UndoService
+@inject NavigationManager NavigationManager
+@inject NavigationHelperService NavHelperService
 @inherits ViewBase
 @rendermode InteractiveServer
 
@@ -94,6 +100,28 @@
                                         <MudText Class="default-text-size">Submit Filter</MudText>
                                     </MudButton>
                                 </MudItem>
+                                <MudItem xs="7">
+                                    <MudNumericField T="int"
+                                                     Min="0"
+                                                     HideSpinButtons="true"
+                                                     Label="TE Number"
+                                                     @bind-Value="findTENumber"
+                                                     Immediate="true"
+                                                     Variant="Variant.Filled"
+                                                     Margin="Margin.Dense"
+                                                     Class="shrink-field"
+                                                     ErrorText="@($"Cannot be negative")" />
+                                </MudItem>
+                                <MudItem xs="5">
+                                    <MudButton OnClick="SubmitFindTENumber"
+                                               Size="Size.Small"
+                                               Color="Color.Info"
+                                               Variant="Variant.Filled"
+                                               Style="max-height: 40px"
+                                               Class="mt-2">
+                                        <MudText Class="default-text-size">Find</MudText>
+                                    </MudButton>
+                                </MudItem>
                             </MudGrid>
                         </div>
                     </ChildContent>
@@ -148,14 +176,24 @@
         </div>
         <div style="width:10px"/>
         <div class="select-date-div">
-            <MudDatePicker PickerVariant="PickerVariant.Dialog"
+            <MudDatePicker @ref=selectedDatePicker
+                           PickerVariant="PickerVariant.Dialog"
                            DateChanged="OnDateChanged"
+                           AutoClose="false"
                            Date="ViewModel.SelectedDate"
                            Margin="Margin.None"
                            Label="Date"
                            IconSize="Size.Small"
                            Variant="Variant.Filled"
-                           Class="select-datepicker" />
+                           Class="select-datepicker">
+                <PickerActions>
+                    <MudButton Color="Color.Success"
+                               Variant="Variant.Filled"
+                               OnClick="@(() => selectedDatePicker.CloseAsync())">
+                        <MudText Class="default-text-size">Submit</MudText>
+                    </MudButton>
+                </PickerActions>
+            </MudDatePicker>
         </div>
         <MudButton StartIcon="@Icons.Material.Filled.BeachAccess"
                    Variant="Variant.Filled"
@@ -212,19 +250,60 @@
 <BlankItemCellContextMenu/>
 
 @code {
+    [Parameter]
+    public string? SchedulerViewMode { get; set; }
+    [Parameter]
+    public string? SchedulerSelectedDate { get; set; }
+
     private MudSelect<string> ViewModeSelect;
     private bool isSyncScrollsSet = false;
-
+    private MudDatePicker selectedDatePicker;
     private int calDays = 30;
+    private int findTENumber = 0;
     private bool showOutOfCal = false;
     private string modeString = "Show All";
     private bool shouldAutoCalFilter = true;
 
     protected override async Task OnInitializedAsync()
     {
+        await ShowLoadOverlay();
+
+        if (SchedulerViewMode != null)
+        {
+            ViewModel.SelectedMode = SchedulerViewMode;
+        }
+
+        if (SchedulerSelectedDate != null &&
+            DateTime.TryParse(SchedulerSelectedDate, out DateTime selectedDate))
+        {
+            ViewModel.SelectedDate = selectedDate;
+        }
+
         ViewModel.InvokeStateHasChanged += StateHasChanged;
+        ViewModel.SelectedDateChanged += async (s,e) => await DateChangedEventHandler(s, e);
+        UndoService.UndoClicked += async (s, e) => await UndoClickedHandler();
         await ViewModel.PopulateSchedules();
         await ViewModel.SetSchedulerCellDisplayMode(await GetUserId());
+
+        await HideLoadOverlay();
+    }
+
+    private async Task UndoClickedHandler()
+    {
+        await ShowLoadOverlay();
+
+        await ViewModel.PopulateSchedules();
+        await WorkloadViewModel.PopulateProperties();
+
+        if (ViewModel.InvokeStateHasChanged != null)
+            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+        await HideLoadOverlay();
+    }
+
+    private async Task DateChangedEventHandler(object sender, DateEventArgs e)
+    {
+        await OnDateChanged(e.DateTime);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -241,6 +320,11 @@
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
         }
+
+        if (firstRender)
+        {
+            //SetAutoCalFilter(ViewModel.SelectedMode, ViewModel.SelectedDate);
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -253,14 +337,19 @@
     {
         if (ViewModel.SelectedDate != dateTime)
         {
+            await ShowLoadOverlay();
+
             ViewModel.SelectedDate = dateTime;
 
+            await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
             await ViewModel.PopulateSchedules();
 
             SetAutoCalFilter(ViewModel.SelectedMode, ViewModel.SelectedDate);
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            await HideLoadOverlay();
         }
     }
 
@@ -285,14 +374,19 @@
 
     public async Task HandleDropOutOfBounds()
     {
-        if (ViewModel.DragPayload != null)
+        if (ViewModel.DragPayload != null &&
+            !ViewModel.CheckDropInProgress(ViewModel.DragPayload.TENumber))
         {
+            await ShowLoadOverlay();
+
             ViewModel.DragPayload = null;
             ViewModel.IsDragging = false;
             ShowSnackbarError("Drop Cancelled");
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            await HideLoadOverlay();
         }
     }
 
@@ -300,8 +394,11 @@
     {
         var payload = ViewModel.DragPayload;
 
-        if (payload != null)
+        if (payload != null &&
+            !ViewModel.CheckDropInProgress(payload.TENumber))
         {
+            await ShowLoadOverlay();
+
             if (payload.UserId != null || payload.IsSubcontract)
             {
                 if (payload.TENumber is null && payload.CustomName != "Annual Leave")
@@ -319,6 +416,8 @@
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            await HideLoadOverlay();
         }
     }
 
@@ -343,10 +442,13 @@
     {
         if (ViewModeSelect != null)
         {
+            await ShowLoadOverlay();
+
             ViewModel.SelectedMode = mode;
             ViewModeSelect.Text = mode;
             ViewModeSelect.Value = mode;
 
+            await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
             await ViewModel.PopulateSchedules();
 
             await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
@@ -356,6 +458,9 @@
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+            await HideLoadOverlay();
+
         }
     }
 
@@ -439,21 +544,94 @@
         StateHasChanged();
     }
 
+    private void SubmitOutOfCalFilterClicked()
+    {
+        WorkloadViewModel.ShouldAutoUpdate = true;
+
+        SubmitOutOfCalFilter();
+    }
+
+    private void SubmitMonthFilterClicked()
+    {
+        WorkloadViewModel.ShouldAutoUpdate = true;
+
+        SubmitMonthFilter();
+    }
+
     private void SubmitOutOfCalFilter()
     {
-        WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
-            .Where(x => (x.CalibrationDueDate?.Date ?? DateTime.MaxValue) >= DateTime.Now && x.CalibrationDueDate <= DateTime.Now.AddDays(calDays))
+        if (WorkloadViewModel.ShouldAutoUpdate)
+        {
+            WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
+                .Where(x => (x.CalibrationDueDate?.Date ?? DateTime.MaxValue) >= DateTime.Now && x.CalibrationDueDate <= DateTime.Now.AddDays(calDays))
+                .ToList();
+
+            StateHasChanged();
+        }
+    }
+
+    private void SubmitMonthFilter()
+    {
+        if (WorkloadViewModel.ShouldAutoUpdate)
+        {
+            WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
+                .Where(x => x.CalibrationDueDate?.Month == WorkloadViewModel.SelectedDate?.Month && x.CalibrationDueDate?.Year == WorkloadViewModel.SelectedDate?.Year)
+                .ToList();
+
+            StateHasChanged();
+        }
+    }
+
+    private void SubmitFindTENumber()
+    {
+        WorkloadViewModel.ShouldAutoUpdate = false;
+
+        WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.AllWorkloadItems
+            .Where(x => x.TENumber != null && x.TENumber.ToString().Contains(findTENumber.ToString()))
             .ToList();
 
         StateHasChanged();
     }
 
-    private void SubmitMonthFilter()
+    private async Task ViewModeDateChanged(string viewMode, DateTime? selectedDateNull, bool forceReload = false)
     {
-        WorkloadViewModel.ShownWorkloadItems = WorkloadViewModel.WorkloadItems
-            .Where(x => x.CalibrationDueDate?.Month == WorkloadViewModel.SelectedDate?.Month && x.CalibrationDueDate?.Year == WorkloadViewModel.SelectedDate?.Year)
-            .ToList();
+        if (selectedDateNull is DateTime selectedDate)
+        {
+            var dateString = selectedDate.ToString("dd-MM-yyyy");
 
-        StateHasChanged();
+            NavHelperService.LastSelectedSchedulerView = $"{viewMode}/{dateString}";
+            NavigationManager.NavigateTo(NavHelperService.GetSchedulerURL(viewMode, dateString), forceReload);
+
+            SetViewModeParams(viewMode, selectedDateNull);
+
+            // if (ViewModel.InvokeStateHasChanged != null)
+            //     await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    private void SetViewModeParams(string viewMode = null, DateTime? selectedDateNull = null)
+    {
+        if (viewMode != null)
+        {
+            ViewModel.SelectedMode = viewMode;
+            ViewModeSelect.Text = viewMode;
+            ViewModeSelect.Value = viewMode;
+        }
+        else if (SchedulerViewMode != null)
+        {
+            ViewModel.SelectedMode = SchedulerViewMode;
+            ViewModeSelect.Text = SchedulerViewMode;
+            ViewModeSelect.Value = SchedulerViewMode;
+        }
+
+        if (selectedDateNull != null)
+        {
+            ViewModel.SelectedDate = selectedDateNull;
+        }
+        else if (SchedulerSelectedDate != null &&
+            DateTime.TryParse(SchedulerSelectedDate, out DateTime selectedDate))
+        {
+            ViewModel.SelectedDate = selectedDate;
+        }        
     }
 }

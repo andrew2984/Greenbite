@@ -12,6 +12,13 @@
 @inject HaloAccessTokenService haloService
 
 @code {
+    [CascadingParameter(Name = "InvokeShowLoadOverlay")]
+    private Action? invokeShowLoadOverlay { get; set; }
+    [CascadingParameter(Name = "InvokeHideLoadOverlay")]
+    private Action? invokeHideLoadOverlay { get; set; }
+    [CascadingParameter]
+    private bool isLoading { get; set; }
+
     private User currentUser;
 
     protected override async Task OnParametersSetAsync()
@@ -45,32 +52,75 @@
 
     public async Task ShowDialog(string title, string text)
     {
+        bool wasLoading = false;
+        if (isLoading)
+        {
+            await HideLoadOverlay();
+            wasLoading = true;
+        }
+
         var parameters = new DialogParameters<MultilineDialog> { { x => x.Content, text } };
         var dialog = await DialogService.ShowAsync<MultilineDialog>(title, parameters);
+
+        if (wasLoading)
+            await ShowLoadOverlay();
     }
 
     public async Task<bool> ShowConfirmation(string text)
     {
+        bool wasLoading = false;
+        if (isLoading)
+        {
+            await HideLoadOverlay();
+            wasLoading = true;
+
+        }
+
         DialogOptions format = new DialogOptions() { BackdropClick = false };
         var dialog = await DialogService.ShowAsync<YesNoDialog>(text);
         var result = await dialog.Result;
+
+        if (wasLoading)
+            await ShowLoadOverlay();
+
         return !result.Canceled;
     }
 
     public async Task<bool> ShowDeleteConfirmation(string text)
     {
+        bool wasLoading = false;
+        if (isLoading)
+        {
+            await HideLoadOverlay();
+            wasLoading = true;
+        }
+
         DialogOptions format = new DialogOptions() { BackdropClick = false };
         var dialog = await DialogService.ShowAsync<YesNoDialog>($"Are you sure you want to delete <b>{text}</b>?");
         var result = await dialog.Result;
+
+        if (wasLoading)
+            await ShowLoadOverlay();
+
         return !result.Canceled;
     }
 
     public async Task<string?> ShowTextFieldDialog(string title, string description, string fieldName)
     {
+        bool wasLoading = false;
+        if (isLoading)
+        {
+            await HideLoadOverlay();
+            wasLoading = true;
+        }
+
         DialogOptions format = new DialogOptions() { BackdropClick = false };
         var parameters = new DialogParameters<TextFieldDialog> { { x => x.Description, description }, { x => x.FieldName, fieldName} };
         var dialog = await DialogService.ShowAsync<TextFieldDialog>(title, parameters, format);
         var result = await dialog.Result;
+
+        if (wasLoading)
+            await ShowLoadOverlay();
 
         return result.Canceled ?
             null : 
@@ -97,6 +147,18 @@
                 config.VisibleStateDuration = 1000;
                 config.SnackbarVariant = Variant.Filled;
             });
+    }
+
+    public async Task ShowLoadOverlay()
+    {
+        if (invokeShowLoadOverlay != null)
+            await InvokeAsync(invokeShowLoadOverlay);
+    }
+
+    public async Task HideLoadOverlay()
+    {
+        if (invokeHideLoadOverlay != null)
+            await InvokeAsync(invokeHideLoadOverlay);
     }
 
 }
