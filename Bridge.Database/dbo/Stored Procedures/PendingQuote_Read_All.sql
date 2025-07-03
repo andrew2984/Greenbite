@@ -16,11 +16,13 @@ BEGIN
 	SELECT * FROM [dbo].[PendingQuote] p
 	LEFT JOIN [TestHouse] t
 	ON p.TestHouseId = t.TestHouseId
+	WHERE p.[IsDeleted] = 0
 
 	SELECT p.[PendingQuoteId], s.* FROM [dbo].[PendingQuote] p
 	LEFT JOIN [ScheduleItemPendingQuote] sp
 	ON p.PendingQuoteId = sp.PendingQuoteId
 	LEFT JOIN [ScheduleItem] s
 	ON s.ScheduleItemId = sp.ScheduleItemId
+	WHERE p.[IsDeleted] = 0
 
 END
