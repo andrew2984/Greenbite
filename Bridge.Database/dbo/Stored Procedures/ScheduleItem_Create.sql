@@ -25,8 +25,13 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
+	DECLARE @inserted_id int
+
 	INSERT INTO [dbo].[ScheduleItem] (TENumber, UserId, StartHour, EstimatedDuration, StartDate, CompletionDate, IsSubcontract, CustomName, CellRGB, ExpectedEndDate, ExpectedEndHour, IsAnnualLeave, IsLocked)
 	VALUES (@TENumber, @UserId, @StartHour, @EstimatedDuration, @StartDate, @CompletionDate, @IsSubcontract, @CustomName, @CellRGB, @ExpectedEndDate, @ExpectedEndHour, @IsAnnualLeave, @IsLocked);
+	
+	SET @inserted_id = SCOPE_IDENTITY()
 
-	SELECT TOP 1 * FROM [dbo].[ScheduleItem] ORDER BY ScheduleItemId DESC
+	SELECT * FROM [dbo].[ScheduleItem]
+	WHERE [ScheduleItemId] = @inserted_id
 END
