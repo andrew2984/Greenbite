@@ -1,4 +1,5 @@
-﻿using Bridge.Exceptions;
+﻿using AutoMapper;
+using Bridge.Exceptions;
 using Bridge.Models;
 using Bridge.Models.Scheduler;
 using Bridge.Models.Static;
@@ -71,7 +72,8 @@ namespace Bridge.ViewModels
             BusinessDayHelperService businessDayHelperService,
             TENumberToStringService teNumberService,
             SchedulerCalculationService schedulerCalculationService,
-            AuthorisationService authService)
+            AuthorisationService authService,
+            IMapper mapper) : base(mapper)
         {
             this.schedulerRepo = schedulerRepo;
             this.userRepo = userRepo;

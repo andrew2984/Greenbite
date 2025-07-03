@@ -19,6 +19,14 @@ namespace Bridge.Services
             this.actionLogRepo = actionLogRepo;
         }
 
+        public void UpdateUndoLists(ActionLog checkUndo, Func<Task> undoFunc)
+        {
+            CheckUndoableList = new() { checkUndo };
+            UndoList = new() { undoFunc };
+
+            UndoListChanged?.Invoke();
+        }
+
         public void UpdateUndoLists(List<ActionLog> checkUndoList, List<Func<Task>> undoList)
         {
             CheckUndoableList = checkUndoList;

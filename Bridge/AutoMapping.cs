@@ -13,6 +13,8 @@ public class AutoMapping : Profile
     /// </summary>
     public AutoMapping()
     {
+        CreateMap<ScheduleItem, ScheduleItem>();
+
         #region || -- FROM INSIGHT MODELS TO BRIDGE MODELS -------------------------- \\
         /*CreateMap<ScheduleItemDataRequest, ScheduleItem>();
         CreateMap<ScheduleItemDataResult, ScheduleItem>();*/

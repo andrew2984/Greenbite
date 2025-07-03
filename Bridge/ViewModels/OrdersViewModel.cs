@@ -6,6 +6,7 @@ using Bridge.Components.Logger;
 using Bridge.Models.Static;
 using Bridge.Components.Orders;
 using Bridge.Models.Orders;
+using AutoMapper;
 
 namespace Bridge.ViewModels
 {
@@ -26,7 +27,8 @@ namespace Bridge.ViewModels
             /*{ OrdersStatic.PendingPurchaseOrders.Parameter, typeof(OrdersPendingPurchaseOrders) }*/
         };
 
-        public OrdersViewModel(IOrdersRepository ordersRepo)
+        public OrdersViewModel(IOrdersRepository ordersRepo,
+            IMapper mapper) : base(mapper)
         {
             this.ordersRepo = ordersRepo;
 

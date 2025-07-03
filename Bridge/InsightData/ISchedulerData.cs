@@ -46,7 +46,7 @@ namespace Bridge.InsightData
 
         #region Update
         [Sql("ScheduleItem_Update")]
-        Task<int> UpdateScheduleItem(ScheduleItem request);
+        Task<ScheduleItem> UpdateScheduleItem(ScheduleItem request);
 
         [Sql("ScheduleItem_Update_ItemDroppedOnUser")]
         Task<int> UpdateScheduleItemDropped(int scheduleItemId, int? userId, float? startHour, DateTime? startDate, DateTime? expectedEndDate, float? expectedEndHour);
