@@ -2,6 +2,7 @@
 using Bridge.Models;
 using Bridge.Repositories.Contracts;
 using Bridge.Models.UI;
+using AutoMapper;
 
 namespace Bridge.ViewModels
 {
@@ -19,7 +20,10 @@ namespace Bridge.ViewModels
         public List<Department> Departments { get; set; }
         public bool ShouldAutoUpdate { get; set; } = true;
 
-        public WorkloadViewModel(IWorkloadRepository workloadRepo, ISchedulerRepository scheduleRepo, IDepartmentRepository depRepo)
+        public WorkloadViewModel(IWorkloadRepository workloadRepo,
+            ISchedulerRepository scheduleRepo,
+            IDepartmentRepository depRepo,
+            IMapper mapper) : base(mapper)
         {
             this.workloadRepo = workloadRepo;
             this.scheduleRepo = scheduleRepo;

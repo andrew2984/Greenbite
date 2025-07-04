@@ -62,7 +62,7 @@ else
     protected override bool ShouldRender()
     {
         if ((AdditionalDays != ViewModel.PreviousPayloadDestinationAdditionalDays ||
-            EmployeeId != ViewModel.PreviousPayloadDestinationEmployeeId) &&
+            !CheckUserCloseToPayloadDestination()) &&
             (ViewModel.DragPayload != null))
         {
             //ViewModel.NoRenderCount++;
@@ -71,6 +71,20 @@ else
 
         //ViewModel.RenderCount++;
         return true;
+    }
+
+    private bool CheckUserCloseToPayloadDestination()
+    {
+        var userIdList = ViewModel.EmployeeSchedulesByDay
+            .Select(x => x.Key)
+            .ToList();
+
+        var currIndex = userIdList.FindIndex(x => x == EmployeeId);
+        var payloadIndex = userIdList.FindIndex(x => x == ViewModel.PreviousPayloadDestinationEmployeeId);
+
+        bool isClose = Math.Abs(currIndex - payloadIndex) <= 1;
+
+        return isClose;
     }
 
     public string GetPositioning()
@@ -127,8 +141,8 @@ else
             }
             else
             {
-                int scheduleItemId = ViewModel.DragPayload.ScheduleItemId;
-                float? duration = ViewModel.DragPayload.EstimatedDuration;
+                int scheduleItemId = payload.ScheduleItemId;
+                float? duration = payload.EstimatedDuration;
                 var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays, scheduleItem);
                 bool performDrop = false;
                 switch (conflictState.Result)
@@ -163,7 +177,7 @@ else
                 if (performDrop)
                 {
                     if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
-                        await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
+                        await ViewModel.ScheduleItemDropped(payload, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
                     else if (isNewItem)
                     {
                         await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);

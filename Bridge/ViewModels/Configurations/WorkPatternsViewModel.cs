@@ -1,4 +1,5 @@
-﻿using Bridge.Exceptions;
+﻿using AutoMapper;
+using Bridge.Exceptions;
 using Bridge.Models;
 using Bridge.Models.Scheduler;
 using Bridge.Models.Static;
@@ -20,7 +21,8 @@ namespace Bridge.ViewModels.Configurations
         public WorkPatternsViewModel(IWorkPatternRepository workRepo,
             IUserRepository userRepo,
             ISchedulerRepository schedulerRepo,
-            SchedulerCalculationService schedulerCalculationService) 
+            SchedulerCalculationService schedulerCalculationService,
+            IMapper mapper) : base(mapper)
         {
             this.workRepo = workRepo;
             this.userRepo = userRepo;

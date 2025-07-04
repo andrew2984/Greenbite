@@ -186,7 +186,7 @@
 
             ViewModel.AddDropInProgress(payload.TENumber);
 
-            await ViewModel.SetIsSubcontract(payload.ScheduleItemId, true);
+            await ViewModel.SetIsSubcontract(payload, true);
 
             if (ViewModel.InvokeStateHasChanged != null)
                 await InvokeAsync(ViewModel.InvokeStateHasChanged);

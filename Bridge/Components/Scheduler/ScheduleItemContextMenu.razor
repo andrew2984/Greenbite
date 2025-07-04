@@ -364,7 +364,7 @@
 
     private async Task LockClicked()
     {
-        await ViewModel.SetIsLocked(scheduleItem.ScheduleItemId, !scheduleItem.IsLocked);
+        await ViewModel.SetIsLocked(scheduleItem, !scheduleItem.IsLocked);
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
     }

@@ -46,33 +46,43 @@ namespace Bridge.InsightData
 
         #region Update
         [Sql("ScheduleItem_Update")]
-        Task<int> UpdateScheduleItem(ScheduleItem request);
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
+        Task<ScheduleItem> UpdateScheduleItem(ScheduleItem request);
 
         [Sql("ScheduleItem_Update_ItemDroppedOnUser")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<int> UpdateScheduleItemDropped(int scheduleItemId, int? userId, float? startHour, DateTime? startDate, DateTime? expectedEndDate, float? expectedEndHour);
 
         [Sql("ScheduleItem_Update_EstimatedDuration")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<int> UpdateScheduleItemDuration(int scheduleItemId, float estimatedDuration, DateTime? expectedEndDate, float? expectedEndHour);
 
         [Sql("ScheduleItem_Update_RunDate")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<int> UpdateScheduleItemRunDate(int scheduleItemId, DateTime runDate);
 
         [Sql("ScheduleItem_Update_CompletionDate")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<int> UpdateScheduleItemCompletionDate(int scheduleItemId, DateTime completionDate);
 
         [Sql("ScheduleItem_Update_IsSubcontract")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<int> UpdateScheduleItemIsSubcontract(int scheduleItemId, bool isSubcontract);
 
         [Sql("ScheduleItem_Update_IsLocked")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<int> UpdateScheduleItemIsLocked(int scheduleItemId, bool isLocked);
 
         [Sql("ScheduleItem_Update_ItemsShuffled")]
-        Task<int> UpdateScheduleItemsShuffled(List<ShuffleResult> shuffleResults);
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
+        Task<List<ScheduleItem>> UpdateScheduleItemsShuffled(List<ShuffleResult> shuffleResults);
 
         [Sql("ScheduleItem_Update_ItemsShuffledPlusCreate")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<int> UpdateScheduleItemsShuffledPlusCreate(List<ShuffleResult> shuffleResults, ScheduleItem scheduleItem);
 
         [Sql("SchedulerUserCellMode_Upsert")]
+        [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<int> UpsertSchedulerUserCellMode(SchedulerUserCellMode request);
         
         #endregion

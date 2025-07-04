@@ -172,5 +172,10 @@
     <Build Include="dbo\Stored Procedures\PendingQuote_Delete.sql" />
     <Build Include="dbo\Stored Procedures\ActionLog_Create.sql" />
     <Build Include="dbo\Stored Procedures\ActionLog_CheckLastActionOnObject.sql" />
+    <Build Include="dbo\Stored Procedures\ScheduleItem_Read_ByScheduleItemId.sql" />
+    <Build Include="dbo\Stored Procedures\ActionLog_Create_Multiple.sql" />
+    <Build Include="dbo\Stored Procedures\ActionLog_CheckLastActionOnMultipleObjects.sql" />
+    <Build Include="dbo\User Defined Types\IntegerIdList.sql" />
+    <Build Include="dbo\User Defined Types\ActionLogTable.sql" />
   </ItemGroup>
 </Project>
