@@ -26,5 +26,6 @@ BEGIN
 	INNER JOIN @ShuffleResults r
 	ON r.[ScheduleItemId] = i.ScheduleItemId
 
-	SELECT TOP 1 * FROM [dbo].[ScheduleItem]
+	SELECT * FROM [dbo].[ScheduleItem]
+	WHERE [ScheduleItemId] IN (SELECT [ScheduleItemId] FROM @ShuffleResults)
 END
