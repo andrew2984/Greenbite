@@ -1,0 +1,59 @@
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Repositories
+@using Bridge.Repositories.Contracts
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject SchedulerViewModel ViewModel
+@inject NavigationManager NavManager
+@inject IDialogService DialogService
+@inject ISchedulerRepository repo
+@inject IBlazorContextMenuService contextMenuService
+@inject TENumberToStringService TENumberService
+@inherits ViewBase
+
+<style>
+    li {
+        display: block;
+    }
+</style>
+
+<ContextMenu @ref="contextMenu"
+             Id="employeeContextMenu"
+             AutoHideEvent="AutoHideEvent.MouseUp"
+             OnAppearing="OnMenuOpen"
+             OnHiding="OnMenuHide">
+    <Item CssClass="small-text-size shrink-menu-item" OnClick="ReorderClicked">Reorder</Item>
+</ContextMenu>
+
+@code {
+    private ContextMenu contextMenu;
+    private List<User> currUsers;
+
+    public async Task OnMenuOpen(MenuAppearingEventArgs e)
+    {
+        if (e.ContextMenuTrigger is null)
+        {
+            var data = (Dictionary<string, object>)e.Data;
+            currUsers = ((IEnumerable<User>)data["currUsers"])
+                .ToList();
+        }
+        else
+        {
+            currUsers = ((IEnumerable<User>)e.ContextMenuTrigger.Attributes["currUsers"])
+                .ToList();
+        }
+    }
+
+    public async Task OnMenuHide(MenuHidingEventArgs e)
+    {
+        
+    }
+    private async Task ReorderClicked()
+    {
+
+    }
+}

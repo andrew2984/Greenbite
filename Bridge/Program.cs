@@ -13,6 +13,11 @@ using Bridge.Services.API.Interface;
 using Microsoft.Extensions.DependencyInjection;
 using Bridge.Services.API;
 using Bridge;
+using Serilog;
+using Microsoft.JSInterop;
+using System.Text;
+using System.Web;
+using Microsoft.Extensions.Hosting;
 
 const string BridgeKey = "Bridge";
 
@@ -57,6 +62,7 @@ builder.Services.AddScoped<SchedulerCalculationService>();
 builder.Services.AddScoped<PrivilegeHelperService>();
 builder.Services.AddScoped<UndoService>();
 builder.Services.AddScoped<JsonSerialiseService>();
+builder.Services.AddScoped<ErrorLogService>();
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();
@@ -104,7 +110,7 @@ builder.Services.AddSingleton<ITestMeController, TestMeController>();
 // AutoMapper
 builder.Services.AddAutoMapper(x => x.AddProfile(typeof(AutoMapping)));
 
-//Halo
+// Halo
 builder.Services.AddScoped<HaloAuthorisation>();
 var haloResource = builder.Configuration.GetSection("HaloAPISettings")["ResourceURI"];
 builder.Services.AddHttpClient("HaloClient", client =>

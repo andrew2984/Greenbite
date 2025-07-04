@@ -1,0 +1,297 @@
+﻿@using System.Text.RegularExpressions
+@using System.Web
+@using Bridge.Models.Orders
+@using Bridge.Services
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Models.Static
+@using Bridge.Repositories.Contracts
+@inject ITestHouseRepository testHouseRepo
+@inject IUserRepository userRepo
+@inject IOrdersRepository orderRepo
+@inject EmailControllerService emailControllerService
+@inject TENumberToStringService teStringService
+@inherits ViewBase
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h5">Submit Quote</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudStack>
+            @* <MudTextField T="string"
+            Label="Your Email Address"
+            @bind-Text="senderEmail"/> *@
+
+            @* <MudSelect T="string"
+            Label="Test House (Email)"
+            @bind-Value="selectedTestHouse"
+            Immediate="true">
+            @foreach (var testHouse in TestHouses)
+            {
+            <MudSelectItem T="string" Value="@testHouse.TestHouseName">@($"{testHouse.TestHouseName} ({testHouse.Email})")</MudSelectItem>
+            }
+            </MudSelect> *@
+
+            <MudAutocomplete T="TestHouse"
+                             ValueChanged="TestHouseChanged"
+                             Value="selectedTestHouse"
+                             SearchFunc="TestHouseSearchFunc"
+                             Margin="Margin.None"
+                             Variant="Variant.Filled"
+                             Immediate="true"
+                             ToStringFunc="@(x => x?.TestHouseName ?? string.Empty)"
+                             Dense="true"
+                             Label="Test House" />
+
+            <MudNumericField T="decimal"
+                             Class="mt-2"
+                             Min="0"
+                             HideSpinButtons="true"
+                             Label="Quote (£)"
+                             Immediate="true"
+                             Margin="Margin.Dense"
+                             ErrorText="@($"Must be positive")"
+                             @bind-Value="quote" />
+
+            <MudAutocomplete @ref="teAutocomplete"
+                             T="int?"
+                             ValueChanged="TENumberChanged"
+                             Label="TE Number"
+                             Variant="Variant.Filled"
+                             Dense="true"
+                             MaxItems="10"
+                             Margin="Margin.Dense"
+                             SearchFunc="SearchFunc" />
+            <div class="te-div">
+                <MudStack>
+                    @if (selectedTEs.Count > 0)
+                    {
+                        foreach (var te in selectedTEs)
+                        {
+                            <MudButton EndIcon="@Icons.Material.Filled.Delete"
+                                       Style="align-items:start; justify-content:start"
+                                       OnClick="@(() => RemoveTEClicked(te))"
+                                       IconSize="Size.Small"
+                                       IconClass="te-remove-icon"
+                                       Class="ml-2 small-text-size">
+                                @teStringService.GetTENumberString(te)
+                            </MudButton>
+                        }
+                    }
+                    else
+                    {
+                        <MudGrid>
+                            <MudItem xs="6">
+                                <MudButton Style="align-items:start; justify-content:start; font-size:18px"
+                                           Class="ml-2">
+                                    <MudText Style="font-size:18px;">None</MudText>
+                                </MudButton>
+                            </MudItem>
+                        </MudGrid>
+                    }
+                </MudStack>
+            </div>
+
+            <MudFileUpload T="IBrowserFile"
+                           FilesChanged="QuoteEmailChanged">
+                <ActivatorContent>
+                    <MudButton HtmlTag="label"
+                               Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.CloudUpload"
+                               Size="Size.Small">
+                        <MudText Style="font-size:12px">Attach Quote Email</MudText>
+                    </MudButton>
+                </ActivatorContent>
+            </MudFileUpload>
+
+            @if (!string.IsNullOrWhiteSpace(selectedEmailName))
+            {
+                <MudButton EndIcon="@Icons.Material.Filled.Delete"
+                           Style="align-items:start; justify-content:start; font-size:18px"
+                           OnClick="@(() => RemoveQuoteEmailClicked())"
+                           IconSize="Size.Large"
+                           IconClass="te-remove-icon"
+                           Class="ml-2">
+                    <MudText Class="default-text-size">@(selectedEmailName ?? string.Empty)</MudText>
+                </MudButton>
+            }
+
+            @* <MudSelect T="string"
+            Label="Approver"
+            @bind-Value="approver"
+            Immediate="true">
+            @foreach (var user in Users)
+            {
+            <MudSelectItem T="string" Value="@($"{user.FirstName}.{user.LastName}@tuvsud.com")">@($"{user.FirstName} {user.LastName} ({user.FirstName}.{user.LastName}@tuvsud.com)")</MudSelectItem>
+            }
+            </MudSelect> *@
+        </MudStack>
+
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Success"
+                   OnClick="Send"
+                   Variant="Variant.Filled">Send</MudButton>
+        <MudButton Color="Color.Error"
+                   OnClick="Cancel"
+                   Variant="Variant.Filled">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter] public ScheduleItem MyScheduleItem { get; set; }
+    [Parameter] public List<ScheduleItem> SubcontractScheduleItems { get; set; }
+
+    private List<TestEquipment> TestEquipmentList;
+    private List<int> TENumberList = new();
+    private List<int> selectedTEs = new();
+    private MudAutocomplete<int?> teAutocomplete;
+    public List<TestHouse> TestHouses { get; set; } = new();
+    public List<User> Users { get; set; } = new();
+    private TestHouse selectedTestHouse;
+    private string senderEmail;
+    private decimal quote = 0;
+    private string approver;
+    private byte[] selectedEmailBytes = null;
+    private string selectedEmailName;
+
+    protected override async Task OnInitializedAsync()
+    {
+        TestEquipmentList = SubcontractScheduleItems
+            .Select(x => x.TestEquipment)
+            .ToList();
+        TENumberList = TestEquipmentList
+            .Where(x => x.TENumber != null)
+            .Select(x => x.TENumber ?? -1)
+            .ToList();
+        Users = await userRepo.GetAllUsers();
+        var user = await GetUser();
+        senderEmail = $"{user.FirstName}.{user.LastName}@tuvsud.com";
+
+        TestHouses = await testHouseRepo.GetAllTestHouses();
+
+        await TENumberChanged(MyScheduleItem.TENumber);
+    }
+
+    private async Task TestHouseChanged(TestHouse testHouse)
+    {
+        selectedTestHouse = testHouse;
+    }
+
+    private async Task<IEnumerable<TestHouse>> TestHouseSearchFunc(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return TestHouses;
+
+        var startWith = TestHouses
+            .Where(x => x.TestHouseName.StartsWith(value, StringComparison.InvariantCultureIgnoreCase));
+
+        var contains = TestHouses
+            .Where(x => x.TestHouseName.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+
+        return startWith.Concat(contains).DistinctBy(x => x.TestHouseId);
+    }
+
+    public async Task QuoteEmailChanged(IBrowserFile file)
+    {
+        int maxSize = 5000000;
+        if (file.Size < maxSize)
+        {
+            try
+            {
+                var bytes = await emailControllerService.ReadBytes(file, maxSize);
+                selectedEmailBytes = bytes;
+                selectedEmailName = file.Name;
+            }
+            catch (Exception ex)
+            {
+                await ShowDialog("ERROR", ex.Message);
+            }
+        }
+        else await ShowDialog("Size Limit Exceeded", "Please ensure the size is less than 5 MB.");
+    }
+
+    public async Task RemoveQuoteEmailClicked()
+    {
+        selectedEmailName = string.Empty;
+    }
+
+    private async Task<IEnumerable<int?>> SearchFunc(string value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return TENumberList
+                .Where(x => !selectedTEs.Contains(x))
+                .Select(x => (int?)x);
+
+        return TENumberList
+            .Where(x => x.ToString().StartsWith(value, StringComparison.InvariantCultureIgnoreCase) &&
+                !selectedTEs.Contains(x))
+            .Select(x => (int?)x);
+    }
+
+    private async Task TENumberChanged(int? value)
+    {
+        if (value is null || value <= 0 || selectedTEs.Contains(value ?? 0))
+            return;
+
+        selectedTEs.Add((int)value);
+
+        await teAutocomplete.ClearAsync();
+
+        StateHasChanged();
+    }
+
+    private void RemoveTEClicked(int te)
+    {
+        selectedTEs.Remove(te);
+        StateHasChanged();
+    }
+
+    public async Task Send()
+    {
+        // List<string> recipients = Users
+        // .Where(x => selectedTestHouses
+        //     .Contains(x.TestHouseName)).Select(x => x.Email)
+        //     .ToList();
+
+        // if (selectedTestHouses.Count() > 0)
+        //     emailService.SendEmail("Request for Quote", "Template", senderEmail, recipients, false);
+
+        // var newOrder = new OrderItem()
+        // {
+        //     DateSent = DateTime.Now,
+        //     DepartmentId = 1,
+        //     Price = quote,
+        //     TestHouseId = selectedTestHouse.TestHouseId,
+        //     ScheduleItemId = MyScheduleItem.ScheduleItemId
+        // };
+
+        var selectedItemIds = SubcontractScheduleItems.Where(x => selectedTEs.Contains(x.TENumber ?? -1)).Select(x => x.ScheduleItemId).ToList();
+
+        var newQuote = new OrderPendingQuote()
+            {
+                QuoteEmail = selectedEmailBytes,
+                QuoteFileName = selectedEmailName,
+                DateSent = DateTime.Now,
+                QuotePrice = quote,
+                TestHouseId = selectedTestHouse.TestHouseId,
+                ScheduleItemIds = selectedItemIds
+            };
+
+        await orderRepo.CreatePendingQuote(newQuote);
+
+        ShowSnackbarSuccess();
+
+        MudDialog.Close();
+    }
+
+    public void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}
