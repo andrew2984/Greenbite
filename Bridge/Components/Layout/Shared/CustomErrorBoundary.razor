@@ -1,0 +1,20 @@
+﻿@using Bridge.Models
+@using Bridge.Repositories.Contracts
+@using Bridge.Services
+@inherits ErrorBoundary
+@inject ErrorLogService ErrorLogService
+@inject IActionLogRepository logRepo
+@inject IAuthorisationService authService
+
+@base.ChildContent
+
+@code {
+    protected override async Task OnErrorAsync(Exception exception)
+    {
+        await base.OnErrorAsync(exception);
+
+        var user = await authService.GetCurrentUser();
+
+        await ErrorLogService.CreateErrorLog(exception, user.UserId);
+    }
+}

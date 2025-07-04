@@ -1,7 +1,9 @@
-﻿@using Bridge.Components.Layout.Shared
+﻿@using BlazorContextMenu
+@using Bridge.Components.Layout.Shared
 @using Bridge.Models.Scheduler
 @using Bridge.ViewModels
 @implements IAsyncDisposable
+@inject IBlazorContextMenuService contextMenuService
 @inject SchedulerViewModel ViewModel
 @inherits ViewBase
 
@@ -22,7 +24,8 @@
                 @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
                 {
                     <MudItem xs="2">
-                        <div class="employee-div">
+                        <div class="employee-div"
+                             @oncontextmenu="EmployeeContextMenuClick">
                             <MudText Class="employee-text default-text-size">@employeeSchedule.DisplayName</MudText>
                         </div>
                     </MudItem>
@@ -209,5 +212,11 @@
     {
         int multiplier = ViewModel.CurrentViewModeDays / 7;
         return 246 * multiplier;
+    }
+
+    public async Task EmployeeContextMenuClick(MouseEventArgs e)
+    {
+        var currUsers = EmployeeSchedules.Select(x => x.Employee);
+        await contextMenuService.ShowMenu("employeeContextMenu", (int)e.ClientX, (int)e.ClientY, currUsers);
     }
 }
