@@ -10,6 +10,7 @@
         public float ExpectedEndHour { get; set; }
         public float Duration { get; set; }
         public bool IsDueToExceedDay { get; set; }
+        public ScheduleItem OldScheduleItem { get; set; }
 
         public override bool Equals(object? obj)
         {

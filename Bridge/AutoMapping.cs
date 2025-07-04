@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Bridge.Models;
 using Bridge.Models.Scheduler;
 
 namespace Bridge;

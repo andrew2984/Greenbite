@@ -26,5 +26,10 @@ namespace Bridge.Repositories
         {
             await actionLogRepo.CreateActionLog(actionLog);
         }
+
+        public async Task CreateActionLogs(List<ActionLog> actionLogs)
+        {
+            await actionLogRepo.CreateActionLogs(actionLogs);
+        }
     }
 }

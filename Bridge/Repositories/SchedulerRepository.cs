@@ -7,16 +7,17 @@ using Bridge.Services;
 using Insight.Database;
 using Microsoft.Data.SqlClient;
 using Microsoft.VisualBasic;
+using System.Security.Cryptography;
 
 namespace Bridge.Repositories
 {
     public class SchedulerRepository(ISchedulerData data, AuthorisationService authService, IActionLogRepository actionLogRepo, UndoService undoService, JsonSerialiseService jsonSerialiseService)
     : RepositoryBase(authService, actionLogRepo, undoService, jsonSerialiseService), ISchedulerRepository
     {
-        public async Task CreateScheduleItem(ScheduleItem scheduleItem)
+        public async Task CreateScheduleItem(ScheduleItem newItem, bool isUndo = false)
         {
             // Main function
-            var subject = await data.CreateScheduleItem(scheduleItem);
+            var newRecord = await data.CreateScheduleItem(newItem);
 
             // Setting up log
             var user = await authService.GetCurrentUser();
@@ -25,25 +26,28 @@ namespace Bridge.Repositories
             {
                 DateTime = dateTime,
                 UserId = user.UserId,
-                IsUndo = false,
+                IsUndo = isUndo,
                 ObjectName = nameof(ScheduleItem),
-                InnerObjectId = subject.ScheduleItemId,
+                InnerObjectId = newRecord.ScheduleItemId,
                 OldObjectJson = string.Empty,
-                NewObjectJson = jsonSerialiseService.SerialiseObject(subject)
+                NewObjectJson = jsonSerialiseService.SerialiseObject(newRecord)
             };
 
             // Creating log
             await CreateActionLog(newActionLog);
 
             // Setting up undo verification and function
-            var undoFunc = () => DeleteScheduleItem(subject.ScheduleItemId);
-            undoService.UpdateUndoLists(newActionLog, undoFunc);
+            if (!isUndo)
+            {
+                var undoFunc = () => DeleteScheduleItem(newRecord.ScheduleItemId);
+                undoService.UpdateUndoLists(newActionLog, undoFunc);
+            }
         }
 
-        public async Task UpdateScheduleItem(ScheduleItem scheduleItem)
+        public async Task UpdateScheduleItem(ScheduleItem newItem, ScheduleItem oldItem, bool isUndo = false)
         {
             // Main function
-            var subject = await data.UpdateScheduleItem(scheduleItem);
+            var newRecord = await data.UpdateScheduleItem(newItem);
 
             // Setting up log
             var user = await authService.GetCurrentUser();
@@ -52,23 +56,76 @@ namespace Bridge.Repositories
             {
                 DateTime = dateTime,
                 UserId = user.UserId,
-                IsUndo = false,
+                IsUndo = isUndo,
                 ObjectName = nameof(ScheduleItem),
-                InnerObjectId = subject.ScheduleItemId,
-                OldObjectJson = jsonSerialiseService.SerialiseObject(scheduleItem),
-                NewObjectJson = jsonSerialiseService.SerialiseObject(subject)
+                InnerObjectId = newRecord.ScheduleItemId,
+                OldObjectJson = jsonSerialiseService.SerialiseObject(oldItem),
+                NewObjectJson = jsonSerialiseService.SerialiseObject(newRecord)
             };
 
             // Creating log
             await CreateActionLog(newActionLog);
 
             // Setting up undo verification and function
-            var undoFunc = () => UpdateScheduleItem(scheduleItem);
-            undoService.UpdateUndoLists(newActionLog, undoFunc);
+            if (!isUndo)
+            {
+                var undoFunc = () => UpdateScheduleItem(oldItem, newRecord, true);
+                undoService.UpdateUndoLists(newActionLog, undoFunc);
+            }
         }
         public async Task UpdateScheduleItemDropped(int scheduleItemId, int? userId, float? startHour, DateTime? startDate, DateTime? expectedEndDate, float? expectedEndHour) => await data.UpdateScheduleItemDropped(scheduleItemId, userId, startHour, startDate, expectedEndDate, expectedEndHour);
         public async Task UpdateScheduleItemDuration(int scheduleItemId, float estimatedDuration, DateTime? expectedEndDate, float? expectedEndHour) => await data.UpdateScheduleItemDuration(scheduleItemId, estimatedDuration, expectedEndDate, expectedEndHour);
-        public async Task UpdateScheduleItemsShuffled(List<ShuffleResult> shuffleResults) => await data.UpdateScheduleItemsShuffled(shuffleResults);
+        public async Task UpdateScheduleItemsShuffled(List<ShuffleResult> shuffleResults, bool isUndo = false) 
+        {
+            // Main function
+            var newRecords = await data.UpdateScheduleItemsShuffled(shuffleResults);
+
+            // Setting up log
+            var user = await authService.GetCurrentUser();
+            var dateTime = DateTime.UtcNow;
+            var newActionLogs = shuffleResults
+                .Select(x => new ActionLog()
+                {
+                    DateTime = dateTime,
+                    UserId = user.UserId,
+                    IsUndo = isUndo,
+                    ObjectName = nameof(ScheduleItem),
+                    InnerObjectId = x.ScheduleItemId,
+                    OldObjectJson = jsonSerialiseService.SerialiseObject(x.OldScheduleItem),
+                    NewObjectJson = jsonSerialiseService.SerialiseObject(newRecords.FirstOrDefault(y => y.ScheduleItemId == x.ScheduleItemId))
+                })
+                .ToList();
+
+            // Creating log
+            await CreateActionLogs(newActionLogs);
+
+            // Setting up undo verification and function
+            if (!isUndo)
+            {
+                List<ShuffleResult> reverseShuffleResults = new List<ShuffleResult>();
+                foreach (var shuffleResult in shuffleResults)
+                {
+                    var oldScheduleItem = shuffleResult.OldScheduleItem;
+                    var updatedScheduleItem = newRecords.FirstOrDefault(x => x.ScheduleItemId == shuffleResult.ScheduleItemId);
+
+                    var reverseShuffle = new ShuffleResult()
+                    {
+                        ScheduleItemId = shuffleResult.ScheduleItemId,
+                        UserId = (int)oldScheduleItem.UserId,
+                        StartDate = (DateTime)oldScheduleItem.StartDate,
+                        ExpectedEndDate = (DateTime)oldScheduleItem.ExpectedEndDate,
+                        StartHour = (float)oldScheduleItem.StartHour,
+                        ExpectedEndHour = (float)oldScheduleItem.ExpectedEndHour,
+                        Duration = (float)oldScheduleItem.EstimatedDuration,
+                        OldScheduleItem = oldScheduleItem,
+                    };
+                    reverseShuffleResults.Add(reverseShuffle);
+                }
+
+                var undoFunc = () => UpdateScheduleItemsShuffled(reverseShuffleResults, true);
+                undoService.UpdateUndoLists(newActionLogs, undoFunc);
+            }
+        }
         public async Task UpdateScheduleItemsShuffledPlusCreate(List<ShuffleResult> shuffleResults, ScheduleItem scheduleItem) => await data.UpdateScheduleItemsShuffledPlusCreate(shuffleResults, scheduleItem);
         public async Task<List<ScheduleItem>> GetSchedulerConflicts(int userId, DateTime startDate, DateTime endDate, float startHour, float endHour, int scheduleItemId) => await data.GetSchedulerConflicts(userId, startDate, endDate, startHour, endHour, scheduleItemId);
         public async Task<List<ScheduleItem>> GetDropZoneScheduleItemsByDate(DateTime? date) => await data.GetScheduleItemsByStartDate(date);

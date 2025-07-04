@@ -27,6 +27,14 @@ namespace Bridge.Services
             UndoListChanged?.Invoke();
         }
 
+        public void UpdateUndoLists(List<ActionLog> checkUndoList, Func<Task> undoFunc)
+        {
+            CheckUndoableList = checkUndoList;
+            UndoList = new() { undoFunc };
+
+            UndoListChanged?.Invoke();
+        }
+
         public void UpdateUndoLists(List<ActionLog> checkUndoList, List<Func<Task>> undoList)
         {
             CheckUndoableList = checkUndoList;
@@ -50,9 +58,14 @@ namespace Bridge.Services
             {
                 shouldUndo = await actionLogRepo.CheckActionLog(CheckUndoableList.First());
                 await UndoList.First().Invoke();
-
-                ClearUndoLists();
             }
+            else
+            {
+                shouldUndo = await actionLogRepo.CheckActionLogs(CheckUndoableList);
+                UndoList.ForEach(async x => await x.Invoke());
+            }
+
+            ClearUndoLists();
 
             return shouldUndo;
         }

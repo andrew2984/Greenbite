@@ -508,7 +508,7 @@
 
         if (overrunningItem != null)
         {
-            await ViewModel.ScheduleItemDropped(overrunningItem.ScheduleItemId, (int)overrunningItem.UserId, (float)overrunningItem.StartHour, ViewModel.SelectedDate, overrunningItem.EstimatedDuration, addDays);
+            await ViewModel.ScheduleItemDropped(overrunningItem, (int)overrunningItem.UserId, (float)overrunningItem.StartHour, ViewModel.SelectedDate, overrunningItem.EstimatedDuration, addDays);
         }
 
         if (ViewModel.InvokeStateHasChanged != null)
