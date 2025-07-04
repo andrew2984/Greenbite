@@ -240,6 +240,7 @@ namespace Bridge.Services
                     StartHour = 0,
                     ExpectedEndHour = (float)prevExpectedEndDateHour.ExpectedEndHour,
                     Duration = duration,
+                    OldScheduleItem = scheduleItem
                 });
             }
             else
@@ -253,6 +254,7 @@ namespace Bridge.Services
                     StartHour = startHour,
                     ExpectedEndHour = (float)prevExpectedEndDateHour.ExpectedEndHour,
                     Duration = duration,
+                    OldScheduleItem = scheduleItem
                 });
             }
 
@@ -309,7 +311,8 @@ namespace Bridge.Services
                                 ExpectedEndDate = (DateTime)prevExpectedEndDateHour.ExpectedEndDate,
                                 ExpectedEndHour = (float)prevExpectedEndDateHour.ExpectedEndHour,
                                 Duration = futureItem.EstimatedDuration,
-                                IsDueToExceedDay = exceedsDay
+                                IsDueToExceedDay = exceedsDay,
+                                OldScheduleItem = futureItem
                             });
                     }
                 }

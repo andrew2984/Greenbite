@@ -4,15 +4,15 @@ namespace Bridge.Repositories.Contracts
 {
     public interface ISchedulerRepository
     {
-        public Task CreateScheduleItem(ScheduleItem scheduleItem);
-        public Task UpdateScheduleItem(ScheduleItem scheduleItem);
+        public Task CreateScheduleItem(ScheduleItem scheduleItem, bool isUndo = false);
+        public Task UpdateScheduleItem(ScheduleItem scheduleItem, ScheduleItem old, bool isUndo = false);
         public Task UpdateScheduleItemDropped(int scheduleItemId, int? userId, float? startHour, DateTime? startDate, DateTime? expectedEndDate, float? expectedEndHour);
         public Task UpdateScheduleItemDuration(int scheduleItemId, float estimatedDuration, DateTime? expectedEndDate, float? expectedEndHour);
         public Task UpdateScheduleItemRunDate(int scheduleItemId, DateTime runDate);
         public Task UpdateScheduleItemCompletionDate(int scheduleItemId, DateTime completionDate);
         public Task UpdateScheduleItemIsSubcontract(int scheduleItemId, bool isSubcontract);
         public Task UpdateScheduleItemIsLocked(int scheduleItemId, bool isLocked);
-        public Task UpdateScheduleItemsShuffled(List<ShuffleResult> shuffleResults);
+        public Task UpdateScheduleItemsShuffled(List<ShuffleResult> shuffleResults, bool isUndo = false);
         public Task UpdateScheduleItemsShuffledPlusCreate(List<ShuffleResult> shuffleResults, ScheduleItem scheduleItem);
         public Task UpsertSchedulerUserCellModeByUserId(SchedulerUserCellMode request);
         public Task<List<ScheduleItem>> GetSchedulerConflicts(int userId, DateTime startDate, DateTime endDate, float startHour, float endHour, int scheduleItemId);

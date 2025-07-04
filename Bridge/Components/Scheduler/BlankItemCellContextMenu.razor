@@ -325,7 +325,11 @@
 
     private async Task SubmitOvertime()
     {
+        await ShowLoadOverlay();
+
         bool success = await ConfirmOvertime();
+
+        await HideLoadOverlay();
 
         if (success)
         {
@@ -376,8 +380,6 @@
 
     private async Task<bool> ConfirmOvertime()
     {
-        await ShowLoadOverlay();
-
         int addDays = (startDate.Date - (ViewModel.SelectedDate?.Date ?? DateTime.Now.Date)).Days;
         float newTime = ViewModel.GetDayWorkPattern(employeeId, addDays).WorkHours + overtimeDuration;
 
@@ -506,13 +508,11 @@
 
         if (overrunningItem != null)
         {
-            await ViewModel.ScheduleItemDropped(overrunningItem.ScheduleItemId, (int)overrunningItem.UserId, (float)overrunningItem.StartHour, ViewModel.SelectedDate, overrunningItem.EstimatedDuration, addDays);
+            await ViewModel.ScheduleItemDropped(overrunningItem, (int)overrunningItem.UserId, (float)overrunningItem.StartHour, ViewModel.SelectedDate, overrunningItem.EstimatedDuration, addDays);
         }
 
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
-
-        await HideLoadOverlay();
 
         return true;
     }

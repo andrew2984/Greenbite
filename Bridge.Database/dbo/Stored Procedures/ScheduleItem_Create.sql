@@ -32,6 +32,5 @@ BEGIN
 	
 	SET @inserted_id = SCOPE_IDENTITY()
 
-	SELECT * FROM [dbo].[ScheduleItem]
-	WHERE [ScheduleItemId] = @inserted_id
+	EXEC [dbo].[ScheduleItem_Read_ByScheduleItemId] @ScheduleItemId = @inserted_id
 END

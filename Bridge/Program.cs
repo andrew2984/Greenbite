@@ -12,6 +12,7 @@ using Bridge.HaloRequests;
 using Bridge.Services.API.Interface;
 using Microsoft.Extensions.DependencyInjection;
 using Bridge.Services.API;
+using Bridge;
 
 const string BridgeKey = "Bridge";
 
@@ -20,16 +21,16 @@ var builder = WebApplication.CreateBuilder(args);
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 //var isDevEnv = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Local");
 
-/*var configuration = new ConfigurationBuilder()
+var configuration = new ConfigurationBuilder()
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
         .AddJsonFile($"appsettings.{environment ?? "DevServer"}.json", true, true)
-        .Build();*/
+        .Build();
 
-builder.Configuration
+/*builder.Configuration
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);
+        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);*/
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -55,6 +56,7 @@ builder.Services.AddScoped<EmailHandlerService>();
 builder.Services.AddScoped<SchedulerCalculationService>();
 builder.Services.AddScoped<PrivilegeHelperService>();
 builder.Services.AddScoped<UndoService>();
+builder.Services.AddScoped<JsonSerialiseService>();
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();
@@ -98,6 +100,9 @@ builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNe
 
 // API
 builder.Services.AddSingleton<ITestMeController, TestMeController>();
+
+// AutoMapper
+builder.Services.AddAutoMapper(x => x.AddProfile(typeof(AutoMapping)));
 
 //Halo
 builder.Services.AddScoped<HaloAuthorisation>();

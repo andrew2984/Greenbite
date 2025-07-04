@@ -1,4 +1,5 @@
-﻿using Bridge.Exceptions;
+﻿using AutoMapper;
+using Bridge.Exceptions;
 using Bridge.Models;
 using Bridge.Models.Scheduler;
 using Bridge.Models.Static;
@@ -71,7 +72,8 @@ namespace Bridge.ViewModels
             BusinessDayHelperService businessDayHelperService,
             TENumberToStringService teNumberService,
             SchedulerCalculationService schedulerCalculationService,
-            AuthorisationService authService)
+            AuthorisationService authService,
+            IMapper mapper) : base(mapper)
         {
             this.schedulerRepo = schedulerRepo;
             this.userRepo = userRepo;
@@ -470,7 +472,7 @@ namespace Bridge.ViewModels
             return result;
         }
 
-        public async Task ScheduleItemDropped(int itemId, int destinationEmployeeId, float destinationStartHour, DateTime? nullableDate, float? duration, int additionalDays, ScheduleItem newScheduleItem = null)
+        public async Task ScheduleItemDropped(ScheduleItem subject, int destinationEmployeeId, float destinationStartHour, DateTime? nullableDate, float? duration, int additionalDays, ScheduleItem newScheduleItem = null)
         {
             if (nullableDate is DateTime startDate)
             {
@@ -492,7 +494,18 @@ namespace Bridge.ViewModels
 
                     await schedulerRepo.CreateScheduleItem(newScheduleItem);
                 }
-                else await schedulerRepo.UpdateScheduleItemDropped(itemId, destinationEmployeeId, destinationStartHour, startDate, expectedEndDate, expectedEndHour);
+                else
+                {
+                    var copy = new ScheduleItem();
+                    copy = mapper.Map<ScheduleItem>(subject);
+                    copy.UserId = destinationEmployeeId;
+                    copy.StartHour = destinationStartHour;
+                    copy.StartDate = startDate;
+                    copy.ExpectedEndDate = expectedEndDate;
+                    copy.ExpectedEndHour = expectedEndHour;
+
+                    await schedulerRepo.UpdateScheduleItem(copy, subject);
+                }
 
                 DragPayload = null;
                 IsDragging = false;
@@ -564,13 +577,20 @@ namespace Bridge.ViewModels
             await PopulateSchedules();
         }
 
-        public async Task SaveChangedDuration(ScheduleItem scheduleItem, float duration)
+        public async Task SaveChangedDuration(ScheduleItem subject, float duration)
         {
-            var expectedEndDateHour = GetExpectedEndDateHour(scheduleItem.StartDate, scheduleItem.StartHour, duration, scheduleItem.UserId ?? 0);
+            var expectedEndDateHour = GetExpectedEndDateHour(subject.StartDate, subject.StartHour, duration, subject.UserId ?? 0);
 
             var expectedEndDate = expectedEndDateHour.ExpectedEndDate;
             var expectedEndHour = expectedEndDateHour.ExpectedEndHour;
-            await schedulerRepo.UpdateScheduleItemDuration(scheduleItem.ScheduleItemId, duration, expectedEndDate, expectedEndHour);
+
+            var copy = new ScheduleItem();
+            copy = mapper.Map<ScheduleItem>(subject);
+            copy.EstimatedDuration = duration;
+            copy.ExpectedEndDate = expectedEndDate;
+            copy.ExpectedEndHour = expectedEndHour;
+
+            await schedulerRepo.UpdateScheduleItem(copy, subject);
 
             await PopulateSchedules();
         }
@@ -613,18 +633,22 @@ namespace Bridge.ViewModels
             await PopulateSchedules();
         }
 
-        public async Task SetRunDate(ScheduleItem scheduleItem)
+        public async Task SetRunDate(ScheduleItem subject)
         {
-            await schedulerRepo.UpdateScheduleItemRunDate(scheduleItem.ScheduleItemId, DateTime.Now);
+            var copy = new ScheduleItem();
+            copy = mapper.Map<ScheduleItem>(subject);
+            copy.RunDate = DateTime.Now;
 
-            if (scheduleItem.TENumber != null &&
-                scheduleItem.UserId != null)
+            await schedulerRepo.UpdateScheduleItem(copy, subject);
+
+            if (subject.TENumber != null &&
+                subject.UserId != null)
             {
                 LoggerItem loggerItem = new()
                 {
-                    TENumber = (int)scheduleItem.TENumber,
-                    ScheduleItemId = scheduleItem.ScheduleItemId,
-                    UserId = (int)scheduleItem.UserId
+                    TENumber = (int)subject.TENumber,
+                    ScheduleItemId = subject.ScheduleItemId,
+                    UserId = (int)subject.UserId
                 };
 
                 await loggerRepo.CreateLoggerItem(loggerItem);
@@ -633,14 +657,18 @@ namespace Bridge.ViewModels
             await PopulateSchedules();
         }
 
-        public async Task SetCompletionDate(int scheduleItemId)
+        public async Task SetCompletionDate(ScheduleItem subject)
         {
-            await schedulerRepo.UpdateScheduleItemCompletionDate(scheduleItemId, DateTime.Now);
+            var copy = new ScheduleItem();
+            copy = mapper.Map<ScheduleItem>(subject);
+            copy.CompletionDate = DateTime.Now;
+
+            await schedulerRepo.UpdateScheduleItem(copy, subject);
 
             await PopulateSchedules();
         }
 
-        public async Task SetIsSubcontract(int scheduleItemId, bool isSubcontract)
+        public async Task SetIsSubcontract(ScheduleItem subject, bool isSubcontract)
         {
             if (IsNewScheduleItem && DragPayload != null)
             {
@@ -648,7 +676,14 @@ namespace Bridge.ViewModels
 
                 await schedulerRepo.CreateScheduleItem(DragPayload);
             }
-            else await schedulerRepo.UpdateScheduleItemIsSubcontract(scheduleItemId, isSubcontract);
+            else
+            {
+                var copy = new ScheduleItem();
+                copy = mapper.Map<ScheduleItem>(subject);
+                copy.IsSubcontract = isSubcontract;
+
+                await schedulerRepo.UpdateScheduleItem(copy, subject);
+            }
 
             DragPayload = null;
             IsDragging = false;
@@ -656,9 +691,13 @@ namespace Bridge.ViewModels
             await PopulateSchedules();
         }
 
-        public async Task SetIsLocked(int scheduleItemId, bool isLocked)
+        public async Task SetIsLocked(ScheduleItem subject, bool isLocked)
         {
-            await schedulerRepo.UpdateScheduleItemIsLocked(scheduleItemId, isLocked);
+            var copy = new ScheduleItem();
+            copy = mapper.Map<ScheduleItem>(subject);
+            copy.IsLocked = isLocked;
+
+            await schedulerRepo.UpdateScheduleItem(copy, subject);
 
             await PopulateSchedules();
         }

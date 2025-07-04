@@ -5,6 +5,7 @@ using Bridge.Components.Configurations;
 using Bridge.Models.Static;
 using Bridge.Components.Logger;
 using Bridge.Models.Logger;
+using AutoMapper;
 
 namespace Bridge.ViewModels
 {
@@ -22,7 +23,8 @@ namespace Bridge.ViewModels
             { LoggerStatic.Diary.Parameter, typeof(LoggerDiary) }
         };
 
-        public LoggerViewModel(ILoggerRepository loggerRepo)
+        public LoggerViewModel(ILoggerRepository loggerRepo,
+            IMapper mapper) : base(mapper)
         {
             this.loggerRepo = loggerRepo;
         }

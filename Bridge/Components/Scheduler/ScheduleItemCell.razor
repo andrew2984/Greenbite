@@ -431,7 +431,7 @@ else
         {
             if (await ShowConfirmation($"Do you want to mark <b>{TENumberService.GetTENumberString(MyScheduleItem.TENumber)}<b/> as complete?"))
             {
-                await ViewModel.SetCompletionDate((int)MyScheduleItem.ScheduleItemId);
+                await ViewModel.SetCompletionDate(MyScheduleItem);
                 ShowSnackbarSuccess("Test Completed");
             }
         }
@@ -549,7 +549,7 @@ else
                     if (performDrop)
                     {
                         if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
-                            await ViewModel.ScheduleItemDropped(scheduleItemId, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
+                            await ViewModel.ScheduleItemDropped(payload, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
                         else if (isNewItem)
                         {
                             await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
@@ -563,7 +563,7 @@ else
             }
             else if (IsSubcontractRow)
             {
-                await ViewModel.SetIsSubcontract(payload.ScheduleItemId, true);
+                await ViewModel.SetIsSubcontract(payload, true);
             }
             else if (payload.UserId != null)
             {
