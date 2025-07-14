@@ -7,18 +7,22 @@
 
 <MudText Typo="Typo.h3" GutterBottom="true">@($"Bridge - {Configuration.GetValue<string>("EnvironmentString")}")</MudText>
 
-@* <p style="font-size:18px"><b>Version @($"0.{version}") Changelog &#x1F389:</b></p>
+<p style="font-size:18px"><b>Version @($"0.{version}.{subVersion}") Changelog &#x1F389:</b></p>
 
 <ol style="margin-left: 44px; font-size:14px">
-    <li>Clicking Bridge icon navigates to home page</li>
-    <li>Added changelog and version number to home page</li>
-    <li>Removed nav link to Workload page</li>
-    <li>Tables in Configurations show number of associated test equipment and disables delete if any</li>
-    <li>Implemented amendment of overtime rather than continuously adding</li>
-</ol> *@
+    <li>Making database updates now shows a loading overlay in the interim, preventing further actions</li>
+    <li>Fixed issues with drag and drop location</li>
+    <li>Fixed issue with incorrect shuffling calculation</li>
+    <li>Configurations tables are now sortable</li>
+    <li>Added undo button for most Scheduler actions (found next to Configurations icon)</li>
+    <li>Request Subcontract Quote email can now iterate through Test Equipment using REPEAT function</li>
+    <li>Pending Subcontract Quotes can have an attachment</li>
+    <li>Approving a subcontract quote automatically removes other quotes that share a Test Equipment</li>
+</ol>
 
 @code {
-    private int version = 1;
+    private int version = 2;
+    private int subVersion = 0;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

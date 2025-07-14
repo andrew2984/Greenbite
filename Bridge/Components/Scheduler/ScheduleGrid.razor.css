@@ -69,7 +69,7 @@
 }
 
 .day-end-line {
-    border-left: 2px dashed rgb(222,222,222);
+    border-left: 2px dashed rgb(180,180,180);
     height: 100%;
     transform: scaleY(1.2);
 }

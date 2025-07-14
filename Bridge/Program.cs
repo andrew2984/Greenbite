@@ -63,6 +63,7 @@ builder.Services.AddScoped<PrivilegeHelperService>();
 builder.Services.AddScoped<UndoService>();
 builder.Services.AddScoped<JsonSerialiseService>();
 builder.Services.AddScoped<ErrorLogService>();
+builder.Services.AddScoped<LoadingOverlayService>();
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();

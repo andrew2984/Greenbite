@@ -42,6 +42,9 @@ namespace Bridge.InsightData
         [Sql("SchedulerUserCellMode_Read_ByUserId")]
         Task<SchedulerUserCellMode?> GetSchedulerUserCellModeByUserId(int userId);
 
+        [Sql("SchedulerTechnicianOrder_Read_ByUserId")]
+        Task<SchedulerTechnicianOrder> GetSchedulerTechnicianOrderByUserId(int userId);
+
         #endregion
 
         #region Update
@@ -84,7 +87,10 @@ namespace Bridge.InsightData
         [Sql("SchedulerUserCellMode_Upsert")]
         [Recordset(typeof(ScheduleItem), typeof(TestEquipment), typeof(User))]
         Task<int> UpsertSchedulerUserCellMode(SchedulerUserCellMode request);
-        
+
+        [Sql("SchedulerTechnicianOrder_Upsert")]
+        Task<int> UpsertSchedulerTechnicianOrder(SchedulerTechnicianOrder request);
+
         #endregion
 
         #region Delete

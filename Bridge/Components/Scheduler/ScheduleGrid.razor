@@ -25,7 +25,8 @@
                 {
                     <MudItem xs="2">
                         <div class="employee-div"
-                             @oncontextmenu="EmployeeContextMenuClick">
+                             oncontextmenu="event.preventDefault();"
+                             @onmouseup="EmployeeContextMenuClick">
                             <MudText Class="employee-text default-text-size">@employeeSchedule.DisplayName</MudText>
                         </div>
                     </MudItem>
@@ -49,7 +50,9 @@
                         {
                             <MudItem xs="12"
                                      Class="grid-item-height">
-                                <div class="employee-div">
+                                <div class="employee-div"
+                                     oncontextmenu="event.preventDefault();"
+                                     @onmouseup="EmployeeContextMenuClick">
                                     <MudText Class="employee-text default-text-size">@employeeSchedule.DisplayName</MudText>
                                 </div>
                             </MudItem>
@@ -122,6 +125,8 @@
         </MudGrid>
     </div>
 </div>
+
+<EmployeeContextMenu/>
 
 @code {
     [Parameter]
@@ -216,7 +221,13 @@
 
     public async Task EmployeeContextMenuClick(MouseEventArgs e)
     {
-        var currUsers = EmployeeSchedules.Select(x => x.Employee);
-        await contextMenuService.ShowMenu("employeeContextMenu", (int)e.ClientX, (int)e.ClientY, currUsers);
+        if (e.Button == 2)
+        {
+            Dictionary<string, object> attributes = new();
+            var currUsers = EmployeeSchedules.Select(x => x.Employee);
+            attributes.Add(nameof(currUsers), currUsers);
+
+            await contextMenuService.ShowMenu("employeeContextMenu", (int)e.ClientX, (int)e.ClientY, attributes);
+        }
     }
 }

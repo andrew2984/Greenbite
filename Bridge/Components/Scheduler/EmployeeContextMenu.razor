@@ -54,6 +54,9 @@
     }
     private async Task ReorderClicked()
     {
-
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, BackdropClick = false };
+        //var parameters = new DialogParameters<QuoteSubmissionDialog> { { x => x.MyScheduleItem, scheduleItem }, { x => x.SubcontractScheduleItems, ViewModel.SubcontractScheduleItems } };
+        var dialog = await DialogService.ShowAsync<ReorderEmployeesDialog>(string.Empty, format);
+        var result = await dialog.Result;
     }
 }

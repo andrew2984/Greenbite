@@ -1,3 +1,7 @@
 ﻿::deep .remove-cell-item {
     color: red;
 }
+
+.context-menu-main {
+    z-index: 1700;
+}

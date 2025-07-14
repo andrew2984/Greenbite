@@ -10,6 +10,7 @@
 @inject IJSRuntime JsRuntime
 @inject HaloAuthorisation haloAuth
 @inject HaloAccessTokenService haloService
+@inject LoadingOverlayService loadService
 
 @code {
     [CascadingParameter(Name = "InvokeShowLoadOverlay")]
@@ -50,7 +51,7 @@
         return user is null ? 0 : user.UserId;
     }
 
-    public async Task ShowDialog(string title, string text)
+    public async Task ShowDialog(string title, string text, bool shouldWait = true)
     {
         bool wasLoading = false;
         if (isLoading)
@@ -59,8 +60,14 @@
             wasLoading = true;
         }
 
+        DialogOptions format = new DialogOptions() { BackdropClick = false };
         var parameters = new DialogParameters<MultilineDialog> { { x => x.Content, text } };
-        var dialog = await DialogService.ShowAsync<MultilineDialog>(title, parameters);
+        IDialogReference dialog = await DialogService.ShowAsync<MultilineDialog>(title, parameters);
+
+        if (shouldWait)
+        {
+            var stopper = await dialog.Result;
+        }
 
         if (wasLoading)
             await ShowLoadOverlay();

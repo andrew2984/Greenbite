@@ -22,6 +22,7 @@
 
 <ContextMenu @ref="contextMenu"
              Id="scheduleContextMenu"
+             CssClass="context-menu-main"
              AutoHideEvent="AutoHideEvent.MouseUp"
              OnAppearing="OnMenuOpen"
              OnHiding="OnMenuHide">
@@ -82,6 +83,11 @@
         <b class="small-text-size">Instrument Stability Report</b>
         <Item CssClass="small-text-size shrink-menu-item" OnClick="CreateISRClicked">Create an I.S.R.</Item>
     }
+    <Restrict ToRole="PrivilegesStatic.TE_Db_Write_Access">
+        <Seperator CssClass="shrink-separator" />
+        <b class="small-text-size">Test Equipment Data</b>
+        <Item CssClass="small-text-size shrink-menu-item" OnClick="EditTestEquipmentDataClicked">Edit Test Equipment Data</Item>
+    </Restrict>
     <Seperator CssClass="shrink-separator" />
     <Item CssClass="default-text-size shrink-menu-item" OnClick="RemoveCellClicked"><p style="color:red; font-weight:bold">Remove Cell</p></Item>
 </ContextMenu>
@@ -340,6 +346,14 @@
 
     }
 
+    private async Task EditTestEquipmentDataClicked()
+    {
+        // DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
+        // var parameters = new DialogParameters<QuoteSubmissionDialog> { { x => x.MyScheduleItem, scheduleItem }, { x => x.SubcontractScheduleItems, ViewModel.SubcontractScheduleItems } };
+        // var dialog = await DialogService.ShowAsync<QuoteSubmissionDialog>(string.Empty, parameters, format);
+        // var result = await dialog.Result;
+    }
+
     private async Task RemoveCellClicked()
     {
         var cellToRemove = scheduleItem;
@@ -350,9 +364,9 @@
             {
                 if (cellToRemove.TENumber is null && cellToRemove.CustomName != "Annual Leave")
                 {
-                    await ViewModel.RemoveCustomCell(cellToRemove.ScheduleItemId);
+                    await ViewModel.RemoveCustomCell(cellToRemove);
                 }
-                else await ViewModel.ScheduleItemDroppedInDropZone(cellToRemove.ScheduleItemId);
+                else await ViewModel.ScheduleItemDroppedInDropZone(cellToRemove);
 
                 ShowSnackbarError("Cell Removed");
             }

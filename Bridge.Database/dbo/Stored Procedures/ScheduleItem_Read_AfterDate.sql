@@ -78,7 +78,8 @@ BEGIN
 	WHERE CASE
 			WHEN @StartDate IS NULL AND [StartDate] IS NULL THEN 1
 			WHEN t_equip_info.[TE Number] IS NULL AND @StartDate BETWEEN [StartDate] AND [CompletionDate] THEN 1
-			WHEN convert(date, @StartDate, 102) >= convert(date, [StartDate], 102) AND convert(date, @StartDate, 102) <= convert(date, [ExpectedEndDate], 102) THEN 1
+			WHEN convert(date, @StartDate, 102) <= convert(date, [StartDate], 102) THEN 1
+			WHEN convert(date, @StartDate, 102) <= convert(date, [StartDate], 102) AND convert(date, @StartDate, 102) <= convert(date, [ExpectedEndDate], 102) THEN 1
 			WHEN [StartDate] IS NULL AND s.[UserId] IS NULL THEN 1
 			ELSE 0
 		    END = 1
