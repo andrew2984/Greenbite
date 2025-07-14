@@ -14,33 +14,8 @@
             <MudLayout>
                 <NavMenu/>
 
-                @if (isLoading)
-                {
-                    <MudOverlay Absolute
-                                Visible
-                                ZIndex="2000"
-                                Style="background-image: radial-gradient(ellipse, rgba(0, 0, 0, 0.6) 10%, rgba(0, 0, 0, 0) 60%)">
-                        <MudStack AlignItems="AlignItems.Center"
-                                    Class="max-height"
-                                    Justify="Justify.Center">
-                            <MudProgressCircular Color="Color.Info"
-                                                    Indeterminate
-                                                    Size="Size.Large"
-                                                    StrokeWidth="4"
-                                                    Value="50" />
-                            <MudText Align="Align.Center"
-                                     Typo="Typo.h4"
-                                     Style="color:white">
-                                Loading...
-                            </MudText>
-                            <MudText Align="Align.Center"
-                                     Typo="Typo.h4"
-                                     Style="color:white">
-                                @isLoadingCount
-                            </MudText>
-                        </MudStack>
-                    </MudOverlay>
-                }
+                    <LoadingOverlay @ref="loadOverlay"
+                                    IsLoading="isLoading"/>
 
                 <MudMainContent Class="pa-4"
                                 Style="margin-top:calc(30px + 2.5vh)">
@@ -65,6 +40,7 @@
     private bool isLoading = false;
     private int isLoadingCount = 0;
     private bool _drawerOpen = true;
+    private LoadingOverlay loadOverlay;
 
     protected override async Task OnInitializedAsync()
     {
@@ -81,21 +57,24 @@
     {
         isLoading = true;
         isLoadingCount += 1;
-        StateHasChanged();
+        loadOverlay.IsLoading = isLoading;
+        loadOverlay.CallStateHasChanged();
     }
 
     private void HideLoadOverlay()
     {
         isLoadingCount -= 1;
 
-        if (isLoadingCount <= 0)
+        //if (isLoadingCount <= 0)
+        if (true)
         {
             // Contingency against any funky business
             isLoadingCount = 0;
 
             isLoading = false;
         }
-        StateHasChanged();
+        loadOverlay.IsLoading = isLoading;
+        loadOverlay.CallStateHasChanged();
     }
 
     public async ValueTask DisposeAsync()
