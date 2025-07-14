@@ -166,8 +166,9 @@ namespace Bridge.ViewModels
                 }
 
                 // Add rest of users if not in ordered list
-                orderedIds.Concat(Users.Select(x => x.UserId).Where(id => !orderedIds.Contains(id)));
             }
+            
+            orderedIds.Concat(Users.Select(x => x.UserId).Where(id => !orderedIds.Contains(id)));
 
             var startDate = SelectedDate ?? DateTime.Now;
             List<ScheduleItem> allScheduleItems = await schedulerRepo.GetScheduleItemsAfterDate(SelectedDate ?? DateTime.Now);
