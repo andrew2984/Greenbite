@@ -132,6 +132,8 @@ namespace Bridge.ViewModels
 
         public async Task PopulateSchedules()
         {
+            var currUser = await authService.GetCurrentUser();
+
             int days = CurrentViewModeDays;
 
             EmployeeSchedulesByDay.Clear();
@@ -145,6 +147,27 @@ namespace Bridge.ViewModels
 
             AllWorkPatterns = await workPatternRepo.GetAllWorkPatterns();
             DayWorkPatternDict = GetDayWorkPatternDict(AllWorkPatterns, Users, days);
+
+            SchedulerTechnicianOrder technicianOrder = null;
+            if (currUser != null)
+                technicianOrder = await schedulerRepo.GetTechnicianOrderByUserId(currUser.UserId);
+
+            // Get ordered technicians
+             List<int> orderedIds = new List<int>();
+            if (technicianOrder != null)
+            {
+                var orderedIdStrings = technicianOrder.TechnicianOrderCSV
+                    .Split(", ");
+                foreach (var idString in orderedIdStrings)
+                {
+                    bool success = int.TryParse(idString, out int id);
+                    if (success && Users.Any(x => x.UserId == id))
+                        orderedIds.Add(id);
+                }
+
+                // Add rest of users if not in ordered list
+                orderedIds.Concat(Users.Select(x => x.UserId).Where(id => !orderedIds.Contains(id)));
+            }
 
             var startDate = SelectedDate ?? DateTime.Now;
             List<ScheduleItem> allScheduleItems = await schedulerRepo.GetScheduleItemsAfterDate(SelectedDate ?? DateTime.Now);
@@ -168,7 +191,7 @@ namespace Bridge.ViewModels
                 /*if (scheduleItems.IsNullOrEmpty())
                     return;*/
 
-                Dictionary<int, List<ScheduleItem>> dict = Users.DistinctBy(x => x.UserId).ToDictionary(x => x.UserId, x => new List<ScheduleItem>());
+                Dictionary<int, List<ScheduleItem>> dict = orderedIds.ToDictionary(x => x, x => new List<ScheduleItem>());
                 foreach (var item in scheduleItems)
                 {
                     if (item.UserId != null &&
@@ -503,6 +526,7 @@ namespace Bridge.ViewModels
                     copy.StartDate = startDate;
                     copy.ExpectedEndDate = expectedEndDate;
                     copy.ExpectedEndHour = expectedEndHour;
+                    copy.IsSubcontract = false;
 
                     await schedulerRepo.UpdateScheduleItem(copy, subject);
                 }
@@ -547,11 +571,11 @@ namespace Bridge.ViewModels
             await PopulateSchedules();
         }
 
-        public async Task ScheduleItemDroppedInDropZone(int itemId)
+        public async Task ScheduleItemDroppedInDropZone(ScheduleItem scheduleItem)
         {
             /*if (IsNewScheduleItem || !IsDayMode)
             {*/
-                await schedulerRepo.DeleteScheduleItem(itemId);
+                await schedulerRepo.DeleteScheduleItem(scheduleItem);
                 IsNewScheduleItem = false;
             /*}
             else
@@ -567,9 +591,9 @@ namespace Bridge.ViewModels
             await PopulateSchedules();
         }
 
-        public async Task RemoveCustomCell(int itemId)
+        public async Task RemoveCustomCell(ScheduleItem scheduleItem)
         {
-            await schedulerRepo.DeleteScheduleItem(itemId);
+            await schedulerRepo.DeleteScheduleItem(scheduleItem);
 
             DragPayload = null;
             IsDragging = false;

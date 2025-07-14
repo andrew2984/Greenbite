@@ -38,13 +38,16 @@
                     </MudSelect>
                 </div> *@
                 <div style="width:200px">
-                    <MudTextField T="string"
-                                  Label="Filter"
-                                  ValueChanged="FilterValueChanged"
-                                  Immediate="true"
-                                  Margin="Margin.None"
-                                  Class="shrink-field"
-                                  Variant="Variant.Filled"/>
+                    @if (SchedulerViewModel.IsOverdueView)
+                    {
+                        <MudTextField T="string"
+                                      Label="Filter"
+                                      ValueChanged="FilterValueChanged"
+                                      Immediate="true"
+                                      Margin="Margin.None"
+                                      Class="shrink-field"
+                                      Variant="Variant.Filled"/>
+                    }
                 </div>
             </MudStack>
             @if (SelectedMode == "Day")
@@ -71,6 +74,7 @@
                         <MudPopover Open="SchedulerViewModel.IsOverdueView"
                                     Paper="true"
                                     AnchorOrigin="Origin.CenterRight"
+                                    Class="overdue-popover-main"
                                     TransformOrigin="Origin.CenterLeft">
                             <div class="flex-container overdue-popover"
                                  ondragover="event.preventDefault();"
@@ -103,7 +107,7 @@
                             </div>
                         </MudPopover>
                     </MudItem>
-                    <MudItem id="sync-scroll-drop-zone" xs="10" Class="drop-zone-grid-day-item">
+                    <MudItem id="sync-scroll-drop-zone" xs="10" Class="drop-zone-grid-day-item" Style="min-height:30vh">
                         <div class="pb-2">
                             <MudStack>
                                 <div style="height:14px"/>
@@ -741,11 +745,11 @@
             {
                 if (payload.TENumber is null && payload.CustomName != "Annual Leave")
                 {
-                    await SchedulerViewModel.RemoveCustomCell(payload.ScheduleItemId);
+                    await SchedulerViewModel.RemoveCustomCell(payload);
                     ShowSnackbarError("Cell Removed");
                 }
                 else
-                    await SchedulerViewModel.ScheduleItemDroppedInDropZone(payload.ScheduleItemId);
+                    await SchedulerViewModel.ScheduleItemDroppedInDropZone(payload);
             }
             else
             {

@@ -4,7 +4,7 @@ namespace Bridge.Services
 {
     public class JsonSerialiseService
     {
-        public string SerialiseObject(object obj)
+        public string SerialiseObject(object? obj)
         {
             if (obj is null)
                 return string.Empty;

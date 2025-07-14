@@ -7,6 +7,7 @@ using Bridge.Services;
 using Insight.Database;
 using Microsoft.Data.SqlClient;
 using Microsoft.VisualBasic;
+using MudBlazor;
 using System.Security.Cryptography;
 
 namespace Bridge.Repositories
@@ -29,7 +30,7 @@ namespace Bridge.Repositories
                 IsUndo = isUndo,
                 ObjectName = nameof(ScheduleItem),
                 InnerObjectId = newRecord.ScheduleItemId,
-                OldObjectJson = string.Empty,
+                OldObjectJson = jsonSerialiseService.SerialiseObject(null),
                 NewObjectJson = jsonSerialiseService.SerialiseObject(newRecord)
             };
 
@@ -39,7 +40,7 @@ namespace Bridge.Repositories
             // Setting up undo verification and function
             if (!isUndo)
             {
-                var undoFunc = () => DeleteScheduleItem(newRecord.ScheduleItemId);
+                var undoFunc = () => DeleteScheduleItem(newRecord, true);
                 undoService.UpdateUndoLists(newActionLog, undoFunc);
             }
         }
@@ -132,14 +133,45 @@ namespace Bridge.Repositories
         public async Task<List<ScheduleItem>> GetDropZoneScheduleItemsByTENumber(int teNumber) => await data.GetScheduleItemsByTENumber(teNumber);
         public async Task<List<ScheduleItem>> GetScheduleItemsAfterDate(DateTime date) => await data.GetScheduleItemsAfterDate(date);
         public async Task<List<ScheduleItem>> GetScheduleItemsAfterDateAndByUserId(DateTime date, int userId) => await data.GetScheduleItemsAfterDateAndByUserId(date, userId);
+        public async Task<SchedulerTechnicianOrder> GetTechnicianOrderByUserId(int userId) => await data.GetSchedulerTechnicianOrderByUserId(userId);
         public async Task UpdateScheduleItemRunDate(int scheduleItemId, DateTime runDate) => await data.UpdateScheduleItemRunDate(scheduleItemId, runDate);
         public async Task UpdateScheduleItemCompletionDate(int scheduleItemId, DateTime completionDate) => await data.UpdateScheduleItemCompletionDate(scheduleItemId, completionDate);
         public async Task UpdateScheduleItemIsSubcontract(int scheduleItemId, bool isSubcontract) => await data.UpdateScheduleItemIsSubcontract(scheduleItemId, isSubcontract);
         public async Task UpdateScheduleItemIsLocked(int scheduleItemId, bool isLocked) => await data.UpdateScheduleItemIsLocked(scheduleItemId, isLocked);
         public async Task UpsertSchedulerUserCellModeByUserId(SchedulerUserCellMode request) => await data.UpsertSchedulerUserCellMode(request);
+        public async Task UpsertSchedulerTechnicianOrder(SchedulerTechnicianOrder request) => await data.UpsertSchedulerTechnicianOrder(request);
         public async Task<List<ScheduleItem>> GetScheduleItemsStarted() => await data.GetScheduleItemsStarted();
         public async Task<int?> GetLoggerItemId(int scheduleItemId) => await data.GetLoggerItemId(scheduleItemId);
         public async Task<SchedulerUserCellMode?> GetSchedulerUserCellModeByUserId(int userId) => await data.GetSchedulerUserCellModeByUserId(userId);
         public async Task DeleteScheduleItem(int scheduleItemId) => await data.DeleteScheduleItem(scheduleItemId);
+        public async Task DeleteScheduleItem(ScheduleItem scheduleItem, bool isUndo = false)
+        {
+            // Main function
+            await data.DeleteScheduleItem(scheduleItem.ScheduleItemId);
+
+            // Setting up log
+            var user = await authService.GetCurrentUser();
+            var dateTime = DateTime.UtcNow;
+            var newActionLog = new ActionLog()
+            {
+                DateTime = dateTime,
+                UserId = user.UserId,
+                IsUndo = isUndo,
+                ObjectName = nameof(ScheduleItem),
+                InnerObjectId = scheduleItem.ScheduleItemId,
+                OldObjectJson = jsonSerialiseService.SerialiseObject(scheduleItem),
+                NewObjectJson = jsonSerialiseService.SerialiseObject(null)
+            }; ;
+
+            // Creating log
+            await CreateActionLog(newActionLog);
+
+            // Setting up undo verification and function
+            if (!isUndo)
+            {
+                var undoFunc = () => CreateScheduleItem(scheduleItem);
+                undoService.UpdateUndoLists(newActionLog, undoFunc);
+            }
+        }
     }
 }

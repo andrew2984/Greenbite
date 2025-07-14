@@ -15,14 +15,17 @@ namespace Bridge.Repositories.Contracts
         public Task UpdateScheduleItemsShuffled(List<ShuffleResult> shuffleResults, bool isUndo = false);
         public Task UpdateScheduleItemsShuffledPlusCreate(List<ShuffleResult> shuffleResults, ScheduleItem scheduleItem);
         public Task UpsertSchedulerUserCellModeByUserId(SchedulerUserCellMode request);
+        public Task UpsertSchedulerTechnicianOrder(SchedulerTechnicianOrder request);
         public Task<List<ScheduleItem>> GetSchedulerConflicts(int userId, DateTime startDate, DateTime endDate, float startHour, float endHour, int scheduleItemId);
         public Task<List<ScheduleItem>> GetDropZoneScheduleItemsByDate(DateTime? date);
         public Task<List<ScheduleItem>> GetDropZoneScheduleItemsByTENumber(int teNumber);
         public Task<List<ScheduleItem>> GetScheduleItemsAfterDate(DateTime date);
         public Task<List<ScheduleItem>> GetScheduleItemsAfterDateAndByUserId(DateTime date, int userId);
         public Task<List<ScheduleItem>> GetScheduleItemsStarted();
+        public Task<SchedulerTechnicianOrder> GetTechnicianOrderByUserId(int userId);
         public Task<int?> GetLoggerItemId(int scheduleItemId);
         public Task<SchedulerUserCellMode?> GetSchedulerUserCellModeByUserId(int userId);
         public Task DeleteScheduleItem(int scheduleItemId);
+        public Task DeleteScheduleItem(ScheduleItem scheduleItem, bool isUndo = false);
     }
 }
