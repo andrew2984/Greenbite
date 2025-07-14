@@ -447,7 +447,7 @@ else
         ViewModel.PayloadSourceEmployeeId = EmployeeId;
         ViewModel.IsDragging = true;
 
-        ViewModel.IsNewScheduleItem = !IsInGrid;
+        ViewModel.IsNewScheduleItem = !IsInGrid && !IsSubcontractRow;
 
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
@@ -569,10 +569,10 @@ else
             {
                 if (payload.TENumber is null && payload.CustomName != "Annual Leave")
                 {
-                    await ViewModel.RemoveCustomCell(payload.ScheduleItemId);
+                    await ViewModel.RemoveCustomCell(payload);
                     ShowSnackbarError("Cell Removed");
                 }
-                else await ViewModel.ScheduleItemDroppedInDropZone(payload.ScheduleItemId);
+                else await ViewModel.ScheduleItemDroppedInDropZone(payload);
             }
 
             if (ViewModel.InvokeStateHasChanged != null)

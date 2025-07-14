@@ -1,0 +1,14 @@
+﻿.inserting-above {
+    border-top: 1px solid red;
+    margin-top: 3px;
+}
+
+.inserting-below {
+    border-bottom: 1px solid red;
+    margin-bottom: 3px;
+}
+
+
+::deep .small-stack-gap {
+    gap: 4px !important;
+}

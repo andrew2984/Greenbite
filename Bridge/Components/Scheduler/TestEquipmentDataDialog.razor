@@ -1,0 +1,219 @@
+﻿@using System.Text.RegularExpressions
+@using System.Web
+@using Bridge.Services
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Repositories.Contracts
+@using Bridge.ViewModels
+@rendermode InteractiveServer
+@inject ITestHouseRepository testHouseRepo
+@inject IEmailTemplateRepository emailRepo
+@inject IJSRuntime JsRuntime
+@inject EmailHandlerService emailHandlerService
+@inject TENumberToStringService teStringService
+@inject SchedulerViewModel ViewModel
+@inherits ViewBase
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h5">Test Equipment Data</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudDataGrid T="TestEquipment">
+
+        </MudDataGrid>
+        @if (false)
+        {
+            <MudStack>
+                <MudTextField T="string"
+                              Label="Your Email Address"
+                              @bind-Text="senderEmail" />
+
+                <MudSelect T="string"
+                           Label="Test House (Email)"
+                           MultiSelection="true"
+                           @bind-SelectedValues="selectedTestHouses"
+                           @bind-Value="selectedTestHouse"
+                           Immediate="true">
+                    @foreach (var testHouse in TestHouses)
+                    {
+                        <MudSelectItem T="string" Value="@testHouse.TestHouseName">@($"{testHouse.TestHouseName} ({testHouse.Email})")</MudSelectItem>
+                    }
+                </MudSelect>
+
+                <MudSelect T="EmailTemplateModel"
+                           Label="Email Template"
+                           ValueChanged="EmailTemplateChanged"
+                           Value="selectedEmailTemplate"
+                           ToStringFunc="x => x?.TemplateName ?? string.Empty"
+                           Immediate="true">
+                    @foreach (var template in emailTemplates)
+                    {
+                        <MudSelectItem T="EmailTemplateModel" Value="template">@template.TemplateName</MudSelectItem>
+                    }
+                </MudSelect>
+
+                <MudAutocomplete @ref="teAutocomplete"
+                                 T="int?"
+                                 ValueChanged="TENumberChanged"
+                                 Label="TE Number"
+                                 Variant="Variant.Filled"
+                                 Dense="true"
+                                 MaxItems="10"
+                                 Margin="Margin.Dense"
+                                 SearchFunc="SearchFunc" />
+                <div class="te-div">
+                    <MudStack>
+                        @if (selectedTEs.Count > 0)
+                        {
+                            foreach (var te in selectedTEs)
+                            {
+                                <MudButton EndIcon="@Icons.Material.Filled.Delete"
+                                           Style="align-items:start; justify-content:start"
+                                           OnClick="@(() => RemoveTEClicked(te))"
+                                           IconSize="Size.Small"
+                                           IconClass="te-remove-icon"
+                                           Class="ml-2 small-text-size">
+                                    @teStringService.GetTENumberString(te)
+                                </MudButton>
+                            }
+                        }
+                        else
+                        {
+                            <MudGrid>
+                                <MudItem xs="6">
+                                    <MudButton Style="align-items:start; justify-content:start; font-size:18px"
+                                               Class="ml-2">
+                                        <MudText Style="font-size:18px;">None</MudText>
+                                    </MudButton>
+                                </MudItem>
+                            </MudGrid>
+                        }
+                    </MudStack>
+                </div>
+            </MudStack>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Success"
+                   OnClick="Send"
+                   Variant="Variant.Filled">Send</MudButton>
+        <MudButton Color="Color.Error"
+                   OnClick="Cancel"
+                   Variant="Variant.Filled">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter] public ScheduleItem MyScheduleItem { get; set; }
+    [Parameter] public List<ScheduleItem> SubcontractScheduleItems { get; set; }
+
+    private List<TestEquipment> TestEquipmentList;
+    private MudAutocomplete<int?> teAutocomplete;
+    private List<int> TENumberList = new();
+    private List<int> selectedTEs = new();
+    public List<TestHouse> TestHouses { get; set; } = new();
+    public List<EmailTemplateModel> emailTemplates = new();
+    public EmailTemplateModel selectedEmailTemplate;
+    private IEnumerable<string> selectedTestHouses;
+    private string selectedTestHouse;
+    private string senderEmail;
+
+    protected override async Task OnInitializedAsync()
+    {
+        TestEquipmentList = SubcontractScheduleItems
+            .Select(x => x.TestEquipment)
+            .ToList();
+        TENumberList = TestEquipmentList
+            .Where(x => x.TENumber != null)
+            .Select(x => x.TENumber ?? -1)
+            .ToList();
+        TestHouses = await testHouseRepo.GetAllTestHouses();
+        TestHouses = TestHouses
+            .Where(x => !string.IsNullOrWhiteSpace(x.Email))
+            .ToList();
+        var user = await GetUser();
+        senderEmail = $"{user.FirstName}.{user.LastName}@tuvsud.com";
+        emailTemplates = await emailRepo.GetEmailTemplates();
+        selectedEmailTemplate = emailTemplates.FirstOrDefault(x => x.EmailTemplateModelId == 1004) ?? new EmailTemplateModel();
+
+        await TENumberChanged(MyScheduleItem.TENumber);
+    }
+
+    public async Task Send()
+    {
+        List<string> recipients = TestHouses
+        .Where(x => selectedTestHouses
+            .Contains(x.TestHouseName)).Select(x => x.Email)
+            .ToList();
+
+        if (selectedTestHouses.Count() > 0)
+        {
+            var emailInfo = await GenerateEmail(selectedEmailTemplate, recipients, JsRuntime);
+            if (emailInfo.Error != null)
+            {
+                await ShowDialog("ERROR", emailInfo.Error);
+                return;
+            }
+        }
+        MudDialog.Close();
+    }
+
+    private async Task<IEnumerable<int?>> SearchFunc(string value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return TENumberList
+                .Where(x => !selectedTEs.Contains(x))
+                .Select(x => (int?)x);
+
+        return TENumberList
+            .Where(x => x.ToString().StartsWith(value, StringComparison.InvariantCultureIgnoreCase) &&
+                !selectedTEs.Contains(x))
+            .Select(x => (int?)x);
+    }
+
+    private async Task TENumberChanged(int? value)
+    {
+        if (value is null || value <= 0 || selectedTEs.Contains(value ?? 0))
+            return;
+
+        selectedTEs.Add((int)value);
+
+        await teAutocomplete.ClearAsync();
+
+        StateHasChanged();
+    }
+
+    private void RemoveTEClicked(int te)
+    {
+        selectedTEs.Remove(te);
+        StateHasChanged();
+    }
+
+    public async Task EmailTemplateChanged(EmailTemplateModel value)
+    {
+        selectedEmailTemplate = value;
+    }
+
+    public async Task<EmailInfo> GenerateEmail(EmailTemplateModel template, List<string> recipients, IJSRuntime Js)
+    {
+        var selectedTestEquip = TestEquipmentList
+            .Where(x => selectedTEs.Contains(x.TENumber ?? -1))
+            .ToList();
+        var emailInfo = new EmailInfo()
+            {
+                EmailTemplateModel = template,
+                FieldSubstitutionContext = new List<object>() { TestHouses.Last(x => x.TestHouseName == selectedTestHouse), selectedTestEquip },
+                Recipients = recipients
+            };
+        return await emailHandlerService.GenerateEmail(emailInfo, Js);
+    }
+
+    public void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}

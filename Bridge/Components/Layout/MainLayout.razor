@@ -33,6 +33,11 @@
                                      Style="color:white">
                                 Loading...
                             </MudText>
+                            <MudText Align="Align.Center"
+                                     Typo="Typo.h4"
+                                     Style="color:white">
+                                @isLoadingCount
+                            </MudText>
                         </MudStack>
                     </MudOverlay>
                 }
@@ -43,9 +48,6 @@
                         <ChildContent>
                             @Body
                         </ChildContent>
-                        <ErrorContent>
-                            <p>An error occurred. Please try again later.</p>
-                        </ErrorContent>
                     </CustomErrorBoundary>
                 </MudMainContent>
 
@@ -92,8 +94,8 @@
             isLoadingCount = 0;
 
             isLoading = false;
-            StateHasChanged();
         }
+        StateHasChanged();
     }
 
     public async ValueTask DisposeAsync()

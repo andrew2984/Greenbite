@@ -8,6 +8,7 @@ namespace Bridge.Models.Static
         public const int SubcontractAuthorised = 1;
         public const int Manager = 1002;
         public const int Technician = 1003;
+        public const int TE_Db_Write_Access = 2003;
 
         private static Dictionary<int, string> privilegesDictCache = new();
         public static string GetPrivilegeName(int roleId) => privilegesDictCache[roleId];

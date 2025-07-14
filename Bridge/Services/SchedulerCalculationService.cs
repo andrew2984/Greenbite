@@ -2,12 +2,14 @@
 using Bridge.Models;
 using Bridge.Models.Scheduler;
 using Bridge.Models.UI;
+using Bridge.Repositories.Contracts;
 
 namespace Bridge.Services
 {
     public class SchedulerCalculationService
     {
         BusinessDayHelperService businessDayHelperService;
+
         public SchedulerCalculationService(BusinessDayHelperService businessDayHelperService) 
         {
             this.businessDayHelperService = businessDayHelperService;
@@ -263,7 +265,18 @@ namespace Bridge.Services
                 if (futureItem.StartDate?.Date < startDate ||
                     (futureItem.StartDate?.Date == startDate && futureItem.StartHour <= startHour))
                 {
-                    continue;
+                    var futureEndDate = futureItem.ExpectedEndDate?.Date;
+                    var futureEndHour = futureItem.ExpectedEndHour;
+                    var prevEndDate = prevExpectedEndDateHour.ExpectedEndDate?.Date;
+                    var prevEndHour = prevExpectedEndDateHour.ExpectedEndHour;
+
+                    // If one item is somehow inside of another
+                    if (futureEndDate > prevEndDate ||
+                        futureEndDate == prevEndDate && futureEndHour > prevEndHour)
+                    {
+                        throw new ShuffleFailedException(ShuffleFailedReason.ConcurrentUserConflict);
+                    }
+                    else continue;
                 }
 
                 bool hasOverlap = futureItem.StartDate?.Date < prevExpectedEndDateHour.ExpectedEndDate?.Date ||
