@@ -9,12 +9,10 @@ namespace Bridge.Services
     public class SchedulerCalculationService
     {
         BusinessDayHelperService businessDayHelperService;
-        ISchedulerRepository repo;
 
-        public SchedulerCalculationService(BusinessDayHelperService businessDayHelperService, ISchedulerRepository repo) 
+        public SchedulerCalculationService(BusinessDayHelperService businessDayHelperService) 
         {
             this.businessDayHelperService = businessDayHelperService;
-            this.repo = repo;
         }
 
         // Returns most suitable start hour or -1 if not found
