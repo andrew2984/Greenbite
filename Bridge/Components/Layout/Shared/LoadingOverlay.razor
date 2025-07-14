@@ -3,7 +3,8 @@
     <MudOverlay Absolute
                 Visible
                 LightBackground="true"
-                ZIndex="2000">
+                ZIndex="2000"
+                Style="background-image: radial-gradient(ellipse, rgba(0, 0, 0, 0.6) 10%, rgba(0, 0, 0, 0) 60%)">
         <MudStack AlignItems="AlignItems.Center"
                   Class="max-height"
                   Justify="Justify.Center">
@@ -13,7 +14,8 @@
                                  StrokeWidth="4"
                                  Value="50" />
             <MudText Align="Align.Center"
-                     Typo="Typo.h4">
+                     Typo="Typo.h4"
+                     Style="color:white">
                 Loading...
             </MudText>
         </MudStack>
@@ -23,4 +25,9 @@
 @code {
     [Parameter]
     public bool IsLoading { get; set; }
+
+    public void CallStateHasChanged()
+    {
+        StateHasChanged();
+    }
 }
