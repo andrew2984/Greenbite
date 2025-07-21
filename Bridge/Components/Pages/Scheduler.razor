@@ -206,8 +206,7 @@
 
     <MudPaper>
         <div class="schedule-grid-div">
-            <ScheduleGrid EmployeeSchedules="ViewModel.EmployeeSchedules"
-                          SubcontractSchedule="ViewModel.SubcontractScheduleItems"/>
+            <ScheduleGrid />
         </div>
     </MudPaper>
 
@@ -267,39 +266,37 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await ShowLoadOverlay();
-
-        if (SchedulerViewMode != null)
+        await RunWithLoading(async () =>
         {
-            ViewModel.SelectedMode = SchedulerViewMode;
-        }
+            if (SchedulerViewMode != null)
+            {
+                ViewModel.SelectedMode = SchedulerViewMode;
+            }
 
-        if (SchedulerSelectedDate != null &&
-            DateTime.TryParse(SchedulerSelectedDate, out DateTime selectedDate))
-        {
-            ViewModel.SelectedDate = selectedDate;
-        }
+            if (SchedulerSelectedDate != null &&
+                DateTime.TryParse(SchedulerSelectedDate, out DateTime selectedDate))
+            {
+                ViewModel.SelectedDate = selectedDate;
+            }
 
-        ViewModel.InvokeStateHasChanged += StateHasChanged;
-        ViewModel.SelectedDateChanged += async (s,e) => await DateChangedEventHandler(s, e);
-        UndoService.UndoClicked += async (s, e) => await UndoClickedHandler();
-        await ViewModel.PopulateSchedules();
-        await ViewModel.SetSchedulerCellDisplayMode(await GetUserId());
-
-        await HideLoadOverlay();
+            ViewModel.InvokeStateHasChanged += StateHasChanged;
+            ViewModel.SelectedDateChanged += async (s,e) => await DateChangedEventHandler(s, e);
+            UndoService.UndoClicked += async (s, e) => await UndoClickedHandler();
+            await ViewModel.PopulateSchedules();
+            await ViewModel.SetSchedulerCellDisplayMode(await GetUserId());
+        });
     }
 
     private async Task UndoClickedHandler()
     {
-        await ShowLoadOverlay();
+        await RunWithLoading(async () =>
+        {
+            await ViewModel.PopulateSchedules();
+            await WorkloadViewModel.PopulateProperties();
 
-        await ViewModel.PopulateSchedules();
-        await WorkloadViewModel.PopulateProperties();
-
-        if (ViewModel.InvokeStateHasChanged != null)
-            await InvokeAsync(ViewModel.InvokeStateHasChanged);
-
-        await HideLoadOverlay();
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        });
     }
 
     private async Task DateChangedEventHandler(object sender, DateEventArgs e)
@@ -338,19 +335,18 @@
     {
         if (ViewModel.SelectedDate != dateTime)
         {
-            await ShowLoadOverlay();
+            await RunWithLoading(async () =>
+            {
+                ViewModel.SelectedDate = dateTime;
 
-            ViewModel.SelectedDate = dateTime;
+                await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
+                await ViewModel.PopulateSchedules();
 
-            await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
-            await ViewModel.PopulateSchedules();
+                SetAutoCalFilter(ViewModel.SelectedMode, ViewModel.SelectedDate);
 
-            SetAutoCalFilter(ViewModel.SelectedMode, ViewModel.SelectedDate);
-
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
-
-            await HideLoadOverlay();
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            });
         }
     }
 
@@ -378,16 +374,15 @@
         if (ViewModel.DragPayload != null &&
             !ViewModel.CheckDropInProgress(ViewModel.DragPayload.TENumber))
         {
-            await ShowLoadOverlay();
+            await RunWithLoading(async () =>
+            {
+                ViewModel.DragPayload = null;
+                ViewModel.IsDragging = false;
+                ShowSnackbarError("Drop Cancelled");
 
-            ViewModel.DragPayload = null;
-            ViewModel.IsDragging = false;
-            ShowSnackbarError("Drop Cancelled");
-
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
-
-            await HideLoadOverlay();
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            });
         }
     }
 
@@ -398,28 +393,27 @@
         if (payload != null &&
             !ViewModel.CheckDropInProgress(payload.TENumber))
         {
-            await ShowLoadOverlay();
-
-            if (payload.UserId != null || payload.IsSubcontract)
+            await RunWithLoading(async () =>
             {
-                if (payload.TENumber is null && payload.CustomName != "Annual Leave")
+                if (payload.UserId != null || payload.IsSubcontract)
                 {
-                    await ViewModel.RemoveCustomCell(payload);
+                    if (payload.TENumber is null && payload.CustomName != "Annual Leave")
+                    {
+                        await ViewModel.RemoveCustomCell(payload);
+                    }
+                    else await ViewModel.ScheduleItemDroppedInDropZone(payload);
+
+                    ShowSnackbarError("Cell Removed");
                 }
-                else await ViewModel.ScheduleItemDroppedInDropZone(payload);
+                else
+                {
+                    ViewModel.DragPayload = null;
+                    ViewModel.IsDragging = false;
+                }
 
-                ShowSnackbarError("Cell Removed");
-            }
-            else
-            {
-                ViewModel.DragPayload = null;
-                ViewModel.IsDragging = false;
-            }
-
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
-
-            await HideLoadOverlay();
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            });
         }
     }
 
@@ -444,25 +438,23 @@
     {
         if (ViewModeSelect != null)
         {
-            await ShowLoadOverlay();
+            await RunWithLoading(async () =>
+            {
+                ViewModel.SelectedMode = mode;
+                ViewModeSelect.Text = mode;
+                ViewModeSelect.Value = mode;
 
-            ViewModel.SelectedMode = mode;
-            ViewModeSelect.Text = mode;
-            ViewModeSelect.Value = mode;
+                await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
+                await ViewModel.PopulateSchedules();
 
-            await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
-            await ViewModel.PopulateSchedules();
+                await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
+                isSyncScrollsSet = false;
 
-            await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
-            isSyncScrollsSet = false;
+                SetAutoCalFilter(mode, ViewModel.SelectedDate);
 
-            SetAutoCalFilter(mode, ViewModel.SelectedDate);
-
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
-
-            await HideLoadOverlay();
-
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            });
         }
     }
 
