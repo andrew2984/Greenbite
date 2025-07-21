@@ -8,99 +8,32 @@
 <MudDialogProvider @rendermode="InteractiveServer" />
 <MudPopoverProvider @rendermode="InteractiveServer" />
 
-<CascadingValue Value="@InvokeShowLoadOverlay" Name="InvokeShowLoadOverlay">
-    <CascadingValue Value="@InvokeHideLoadOverlay" Name="InvokeHideLoadOverlay">
-        <CascadingValue Value="@isLoading">
-            <MudLayout>
-                <NavMenu/>
+<MudLayout>
+    <NavMenu/>
 
-                @if (isLoading)
-                {
-                    <MudOverlay Absolute
-                                Visible
-                                ZIndex="2000"
-                                Style="background-image: radial-gradient(ellipse, rgba(0, 0, 0, 0.6) 10%, rgba(0, 0, 0, 0) 60%)">
-                        <MudStack AlignItems="AlignItems.Center"
-                                    Class="max-height"
-                                    Justify="Justify.Center">
-                            <MudProgressCircular Color="Color.Info"
-                                                    Indeterminate
-                                                    Size="Size.Large"
-                                                    StrokeWidth="4"
-                                                    Value="50" />
-                            <MudText Align="Align.Center"
-                                     Typo="Typo.h4"
-                                     Style="color:white">
-                                Loading...
-                            </MudText>
-                            <MudText Align="Align.Center"
-                                     Typo="Typo.h4"
-                                     Style="color:white">
-                                @isLoadingCount
-                            </MudText>
-                        </MudStack>
-                    </MudOverlay>
-                }
+    <LoadingOverlay />
 
-                <MudMainContent Class="pa-4"
-                                Style="margin-top:calc(30px + 2.5vh)">
-                    <CustomErrorBoundary>
-                        <ChildContent>
-                            @Body
-                        </ChildContent>
-                    </CustomErrorBoundary>
-                </MudMainContent>
+    <MudMainContent Class="pa-4"
+                    Style="margin-top:calc(30px + 2.5vh)">
+        <CustomErrorBoundary>
+            <ChildContent>
+                @Body
+            </ChildContent>
+        </CustomErrorBoundary>
+    </MudMainContent>
 
-            </MudLayout>
-        </CascadingValue>
-    </CascadingValue>
-</CascadingValue>
+</MudLayout>
 
 @code {
-    [Parameter]
-    public Action? InvokeShowLoadOverlay { get; set; }
-    [Parameter]
-    public Action? InvokeHideLoadOverlay { get; set; }
-
-    private bool isLoading = false;
-    private int isLoadingCount = 0;
     private bool _drawerOpen = true;
-
-    protected override async Task OnInitializedAsync()
-    {
-        InvokeShowLoadOverlay += ShowLoadOverlay;
-        InvokeHideLoadOverlay += HideLoadOverlay;
-    }
 
     private void DrawerToggle()
     {
         _drawerOpen = !_drawerOpen;
     }
 
-    private void ShowLoadOverlay()
-    {
-        isLoading = true;
-        isLoadingCount += 1;
-        StateHasChanged();
-    }
-
-    private void HideLoadOverlay()
-    {
-        isLoadingCount -= 1;
-
-        if (isLoadingCount <= 0)
-        {
-            // Contingency against any funky business
-            isLoadingCount = 0;
-
-            isLoading = false;
-        }
-        StateHasChanged();
-    }
-
     public async ValueTask DisposeAsync()
     {
-        InvokeShowLoadOverlay -= ShowLoadOverlay;
-        InvokeHideLoadOverlay -= HideLoadOverlay;
+        
     }
 }

@@ -223,7 +223,7 @@
         {
             <div class="drop-overlay"
                  ondragover="event.preventDefault();"
-            @ondrop="HandleDropInDropDiv" />
+                 @ondrop="HandleDropInDropDiv" />
         }
     </MudPaper>
 </div>
@@ -231,6 +231,7 @@
 @if (ViewModel.IsDragging)
 {
     <div ondragover="event.preventDefault();"
+         @ondrop="HandleDropInDropDiv"
          class="cancel-div">
         <MudStack Class="cancel-content">
             <MudIcon Icon="@Icons.Material.Filled.Cancel"
@@ -390,7 +391,7 @@
         }
     }
 
-    public async Task HandleDropInDropDiv()
+    public async Task HandleDropInDropDiv(DragEventArgs e)
     {
         var payload = ViewModel.DragPayload;
 
@@ -404,9 +405,10 @@
                 if (payload.TENumber is null && payload.CustomName != "Annual Leave")
                 {
                     await ViewModel.RemoveCustomCell(payload);
-                    ShowSnackbarError("Cell Removed");
                 }
                 else await ViewModel.ScheduleItemDroppedInDropZone(payload);
+
+                ShowSnackbarError("Cell Removed");
             }
             else
             {

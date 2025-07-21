@@ -13,13 +13,6 @@
 @inject LoadingOverlayService loadService
 
 @code {
-    [CascadingParameter(Name = "InvokeShowLoadOverlay")]
-    private Action? invokeShowLoadOverlay { get; set; }
-    [CascadingParameter(Name = "InvokeHideLoadOverlay")]
-    private Action? invokeHideLoadOverlay { get; set; }
-    [CascadingParameter]
-    private bool isLoading { get; set; }
-
     private User currentUser;
 
     protected override async Task OnParametersSetAsync()
@@ -54,9 +47,9 @@
     public async Task ShowDialog(string title, string text, bool shouldWait = true)
     {
         bool wasLoading = false;
-        if (isLoading)
+        if (loadService.IsLoading)
         {
-            await HideLoadOverlay();
+            await PauseLoadOverlay();
             wasLoading = true;
         }
 
@@ -70,15 +63,15 @@
         }
 
         if (wasLoading)
-            await ShowLoadOverlay();
+            await ResumeLoadOverlay();
     }
 
     public async Task<bool> ShowConfirmation(string text)
     {
         bool wasLoading = false;
-        if (isLoading)
+        if (loadService.IsLoading)
         {
-            await HideLoadOverlay();
+            await PauseLoadOverlay();
             wasLoading = true;
 
         }
@@ -88,7 +81,7 @@
         var result = await dialog.Result;
 
         if (wasLoading)
-            await ShowLoadOverlay();
+            await ResumeLoadOverlay();
 
         return !result.Canceled;
     }
@@ -96,9 +89,9 @@
     public async Task<bool> ShowDeleteConfirmation(string text)
     {
         bool wasLoading = false;
-        if (isLoading)
+        if (loadService.IsLoading)
         {
-            await HideLoadOverlay();
+            await PauseLoadOverlay();
             wasLoading = true;
         }
 
@@ -107,7 +100,7 @@
         var result = await dialog.Result;
 
         if (wasLoading)
-            await ShowLoadOverlay();
+            await ResumeLoadOverlay();
 
         return !result.Canceled;
     }
@@ -115,9 +108,9 @@
     public async Task<string?> ShowTextFieldDialog(string title, string description, string fieldName)
     {
         bool wasLoading = false;
-        if (isLoading)
+        if (loadService.IsLoading)
         {
-            await HideLoadOverlay();
+            await PauseLoadOverlay();
             wasLoading = true;
         }
 
@@ -127,7 +120,7 @@
         var result = await dialog.Result;
 
         if (wasLoading)
-            await ShowLoadOverlay();
+            await ResumeLoadOverlay();
 
         return result.Canceled ?
             null : 
@@ -156,16 +149,13 @@
             });
     }
 
-    public async Task ShowLoadOverlay()
-    {
-        if (invokeShowLoadOverlay != null)
-            await InvokeAsync(invokeShowLoadOverlay);
-    }
+    public async Task RunWithLoading(Func<Task> operation) => await loadService.RunWithLoading(operation);
 
-    public async Task HideLoadOverlay()
-    {
-        if (invokeHideLoadOverlay != null)
-            await InvokeAsync(invokeHideLoadOverlay);
-    }
+    public async Task ShowLoadOverlay() => await loadService.DefaultShow();
 
+    public async Task HideLoadOverlay() => await loadService.DefaultHide();
+
+    public async Task ResumeLoadOverlay() => await loadService.ResumeShow();
+
+    public async Task PauseLoadOverlay() => await loadService.PauseHide();
 }
