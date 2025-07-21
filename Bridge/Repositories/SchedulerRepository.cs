@@ -65,7 +65,7 @@ namespace Bridge.Repositories
             };
 
             // Creating log
-            //await CreateActionLog(newActionLog);
+            await CreateActionLog(newActionLog);
 
             // Setting up undo verification and function
             if (!isUndo)
