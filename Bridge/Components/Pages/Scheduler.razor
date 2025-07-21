@@ -371,15 +371,15 @@
 
     public async Task HandleDropOutOfBounds()
     {
-        ViewModel.DragPayload = null;
-        ViewModel.IsDragging = false;
-
         if (ViewModel.DragPayload != null &&
             !ViewModel.CheckDropInProgress(ViewModel.DragPayload.TENumber))
         {
             await RunWithLoading(async () =>
             {
                 ShowSnackbarError("Drop Cancelled");
+
+                ViewModel.DragPayload = null;
+                ViewModel.IsDragging = false;
 
                 if (ViewModel.InvokeStateHasChanged != null)
                     await InvokeAsync(ViewModel.InvokeStateHasChanged);
