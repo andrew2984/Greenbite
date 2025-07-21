@@ -21,7 +21,7 @@
         {     
             <MudGrid Class="grid-less-padding" ondragover="event.preventDefault();"
                 @ondrop="HandleDropOutOfBounds">
-                @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
+                @foreach (var employeeSchedule in ViewModel.GetDistinctNames(ViewModel.EmployeeSchedules))
                 {
                     <MudItem xs="2">
                         <div class="employee-div"
@@ -46,7 +46,7 @@
                 <MudItem xs="2">
                     <MudGrid id="sync-scroll-namecol"
                              Class="shrink-names">
-                        @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
+                        @foreach (var employeeSchedule in ViewModel.GetDistinctNames(ViewModel.EmployeeSchedules))
                         {
                             <MudItem xs="12"
                                      Class="grid-item-height">
@@ -92,7 +92,7 @@
                 <MudGrid id="sync-scroll-namecol"
                          Class="shrink-names-no-scroll"
                          Style="visibility:hidden">
-                    @foreach (var employeeSchedule in ViewModel.GetDistinctNames(EmployeeSchedules))
+                    @foreach (var employeeSchedule in ViewModel.GetDistinctNames(ViewModel.EmployeeSchedules))
                     {
                         <MudItem xs="12"
                                  Class="grid-item-height">
@@ -120,7 +120,7 @@
 
             <MudItem xs="10"
                      Class="drop-zone-grid">
-                <SubcontractingRow ScheduleItems="SubcontractSchedule"/>
+                <SubcontractingRow ScheduleItems="ViewModel.SubcontractScheduleItems"/>
             </MudItem>
         </MudGrid>
     </div>
@@ -129,14 +129,11 @@
 <EmployeeContextMenu/>
 
 @code {
-    [Parameter]
-    public List<EmployeeSchedule> EmployeeSchedules { get; set; } = new();
-    [Parameter]
-    public List<ScheduleItem> SubcontractSchedule { get; set; } = new();
 
     protected override async Task OnInitializedAsync()
     {
         ViewModel.InvokeStateHasChanged += StateHasChanged;
+        ViewModel.SchedulesUpdated += StateHasChanged;
     }
 
     public string GetTimelinePosition()
@@ -223,7 +220,7 @@
         if (e.Button == 2)
         {
             Dictionary<string, object> attributes = new();
-            var currUsers = EmployeeSchedules.Select(x => x.Employee);
+            var currUsers = ViewModel.EmployeeSchedules.Select(x => x.Employee);
             attributes.Add(nameof(currUsers), currUsers);
 
             await contextMenuService.ShowMenu("employeeContextMenu", (int)e.ClientX, (int)e.ClientY, attributes);
