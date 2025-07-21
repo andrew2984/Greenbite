@@ -33,7 +33,7 @@
               Style="max-height:calc(13px + 3vh)">
         <MudText Style="font-weight:bold"
                  Class="mb-3 mr-8 large-text-size">
-                 Scheduler
+            Scheduler
         </MudText>
         <MudButtonGroup Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">
             @if (ViewModel.IsDayMode)
@@ -43,7 +43,7 @@
             <MudButton Size="Size.Small" OnClick="@(() => DropZoneModeChanged(DropZoneMode.CompactPills))"><MudText Class="default-text-size">@DropZoneMode.CompactPills</MudText></MudButton>
             <MudButton Size="Size.Small" OnClick="@(() => DropZoneModeChanged(DropZoneMode.ListView))"><MudText Class="default-text-size">@DropZoneMode.ListView</MudText></MudButton>
         </MudButtonGroup>
-        <MudSpacer/>
+        <MudSpacer />
         <div class="cal-filter-menu">
             @if (ViewModel.IsListView)
             {
@@ -61,20 +61,20 @@
                             <MudGrid Class="cal-filter-grid pt-6">
                                 <MudItem xs="7">
                                     <MudDatePicker PickerVariant="PickerVariant.Inline"
-                                                    @bind-Date="WorkloadViewModel.SelectedDate"
-                                                    Margin="Margin.Dense"
-                                                    Class="view-selector date-picker-disable-icon"
-                                                    IconSize="Size.Small"
-                                                    Label="Out of Calibration in the month"
-                                                    Variant="Variant.Filled" />
+                                                   @bind-Date="WorkloadViewModel.SelectedDate"
+                                                   Margin="Margin.Dense"
+                                                   Class="view-selector date-picker-disable-icon"
+                                                   IconSize="Size.Small"
+                                                   Label="Out of Calibration in the month"
+                                                   Variant="Variant.Filled" />
                                 </MudItem>
                                 <MudItem xs="5">
                                     <MudButton OnClick="SubmitMonthFilter"
-                                                Size="Size.Small"
-                                                Color="Color.Info"
-                                                Variant="Variant.Filled"
-                                                Style="max-height: 40px"
-                                                Class="mt-2">
+                                               Size="Size.Small"
+                                               Color="Color.Info"
+                                               Variant="Variant.Filled"
+                                               Style="max-height: 40px"
+                                               Class="mt-2">
                                         <MudText Class="default-text-size">Submit Filter</MudText>
                                     </MudButton>
                                 </MudItem>
@@ -92,11 +92,11 @@
                                 </MudItem>
                                 <MudItem xs="5">
                                     <MudButton OnClick="SubmitOutOfCalFilter"
-                                                Size="Size.Small"
-                                                Color="Color.Info"
-                                                Variant="Variant.Filled"
-                                                Style="max-height: 40px"
-                                                Class="mt-2">
+                                               Size="Size.Small"
+                                               Color="Color.Info"
+                                               Variant="Variant.Filled"
+                                               Style="max-height: 40px"
+                                               Class="mt-2">
                                         <MudText Class="default-text-size">Submit Filter</MudText>
                                     </MudButton>
                                 </MudItem>
@@ -128,7 +128,7 @@
                 </MudMenu>
             }
         </div>
-        <MudSpacer/>
+        <MudSpacer />
         <MudButton StartIcon="@Icons.Material.Filled.UTurnRight"
                    Variant="Variant.Filled"
                    Class="today-button"
@@ -136,7 +136,7 @@
                    OnClick="ReturnTodayClicked">
             <MudText Class="default-text-size">Back to Today</MudText>
         </MudButton>
-        <div style="width:10px"/>
+        <div style="width:10px" />
         <div style="width:40px; align-content:center">
             @if (!ViewModel.IsDayMode)
             {
@@ -174,7 +174,7 @@
                                OnClick="NextPeriodClick" />
             }
         </div>
-        <div style="width:10px"/>
+        <div style="width:10px" />
         <div class="select-date-div">
             <MudDatePicker @ref=selectedDatePicker
                            PickerVariant="PickerVariant.Dialog"
@@ -213,9 +213,9 @@
     <MudPaper Style="position:relative">
         <div class="list-drop-div">
             <ListDropZone ScheduleItems="ViewModel.DropZoneScheduleItems"
-                          SelectedMode="@ViewModel.SelectedMode" 
+                          SelectedMode="@ViewModel.SelectedMode"
                           SelectedDropZoneMode="@ViewModel.SelectedDropZoneMode"
-                          Days="ViewModel.CurrentViewModeDays"/>
+                          Days="ViewModel.CurrentViewModeDays" />
         </div>
 
         @if (ViewModel.IsDragging)
@@ -234,20 +234,20 @@
          class="cancel-div">
         <MudStack Class="cancel-content">
             <MudIcon Icon="@Icons.Material.Filled.Cancel"
-                     Size="Size.Large" 
+                     Size="Size.Large"
                      Style="color:whitesmoke"
-                     Class="ml-3 mb-n2"/>
+                     Class="ml-3 mb-n2" />
             <MudText Typo="Typo.button"
                      Style="color:whitesmoke;font-weight:bold">Cancel</MudText>
         </MudStack>
-         <div class="inner-cancel-div"
-              @ondrop="HandleDropOutOfBounds"/>
+        <div class="inner-cancel-div"
+             @ondrop="HandleDropOutOfBounds" />
     </div>
 }
 
-<ScheduleItemContextMenu/>
+<ScheduleItemContextMenu />
 
-<BlankItemCellContextMenu/>
+<BlankItemCellContextMenu />
 
 @code {
     [Parameter]
@@ -280,7 +280,7 @@
             }
 
             ViewModel.InvokeStateHasChanged += StateHasChanged;
-            ViewModel.SelectedDateChanged += async (s,e) => await DateChangedEventHandler(s, e);
+            ViewModel.SelectedDateChanged += async (s, e) => await DateChangedEventHandler(s, e);
             UndoService.UndoClicked += async (s, e) => await UndoClickedHandler();
             await ViewModel.PopulateSchedules();
             await ViewModel.SetSchedulerCellDisplayMode(await GetUserId());
@@ -371,6 +371,7 @@
 
     public async Task HandleDropOutOfBounds()
     {
+
         if (ViewModel.DragPayload != null &&
             !ViewModel.CheckDropInProgress(ViewModel.DragPayload.TENumber))
         {
@@ -627,6 +628,6 @@
             DateTime.TryParse(SchedulerSelectedDate, out DateTime selectedDate))
         {
             ViewModel.SelectedDate = selectedDate;
-        }        
+        }
     }
 }
