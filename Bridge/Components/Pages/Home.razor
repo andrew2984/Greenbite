@@ -1,11 +1,18 @@
 ﻿@page "/"
 @using Bridge.Components.Layout.Shared
+@using Bridge.Services
 @inherits ViewBase
 @inject IConfiguration Configuration
+@inject IAuthorisationService authService
 
 <PageTitle>Home</PageTitle>
 
-<MudText Typo="Typo.h3" GutterBottom="true">@($"Bridge - {Configuration.GetValue<string>("EnvironmentString")}")</MudText>
+<MudStack Row="true">
+    <MudText Typo="Typo.h3" GutterBottom="true">@($"Bridge - {Configuration.GetValue<string>("EnvironmentString")}")</MudText>
+    <MudSpacer/>
+    <span style="align-self:end"><b>@username</b></span>
+</MudStack>
+
 
 <p style="font-size:18px"><b>Version @($"0.{version}.{subVersion}") Changelog &#x1F389:</b></p>
 
@@ -23,6 +30,14 @@
 @code {
     private int version = 2;
     private int subVersion = 1;
+    private string username = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await GetUser();
+
+        username = user?.Username ?? "NULL USERNAME";
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
