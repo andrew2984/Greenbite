@@ -279,7 +279,7 @@
                 ViewModel.SelectedDate = selectedDate;
             }
 
-            ViewModel.InvokeStateHasChanged += StateHasChanged;
+            //ViewModel.InvokeStateHasChanged += StateHasChanged;
             ViewModel.SelectedDateChanged += async (s,e) => await DateChangedEventHandler(s, e);
             UndoService.UndoClicked += async (s, e) => await UndoClickedHandler();
             await ViewModel.PopulateSchedules();
