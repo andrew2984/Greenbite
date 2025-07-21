@@ -107,7 +107,9 @@
                             </div>
                         </MudPopover>
                     </MudItem>
-                    <MudItem id="sync-scroll-drop-zone" xs="10" Class="drop-zone-grid-day-item" Style="min-height:30vh">
+                    <MudItem id="sync-scroll-drop-zone" xs="10" Class="drop-zone-grid-day-item" Style="min-height:30vh"
+                             ondragover="event.preventDefault();"
+                             @ondrop="HandleDrop">
                         <div class="pb-2">
                             <MudStack>
                                 <div style="height:14px"/>
@@ -211,7 +213,9 @@
                             </div>
                         </MudPopover>
                     </MudItem>
-                    <MudItem id="sync-scroll-drop-zone" xs="10" Class="drop-zone-grid-item">
+                    <MudItem id="sync-scroll-drop-zone" xs="10" Class="drop-zone-grid-item"
+                             ondragover="event.preventDefault();"
+                             @ondrop="HandleDrop">
                         <div class="pb-2" style="width:fit-content; margin-right:1vw;">
                             <div class="flex-container">
                                 @for (int i = 0; i < Days; i++)
@@ -482,27 +486,24 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await ShowLoadOverlay();
+        await RunWithLoading(async () =>
+        {
+            await UpdateListDropZone();
 
-        await UpdateListDropZone();
-
-        SchedulerViewModel.InvokeStateHasChanged += StateHasChanged;
-        SchedulerViewModel.SchedulesUpdated += () => schedulesUpdated = true;
-        SchedulerViewModel.RemoveFromWorkload += RemoveFromWorkload;
-        SchedulerViewModel.InvokeUpdateListDropZone += async (s, e) => await UpdateListDropZone();
-
-        await HideLoadOverlay();
+            SchedulerViewModel.InvokeStateHasChanged += StateHasChanged;
+            SchedulerViewModel.SchedulesUpdated += () => schedulesUpdated = true;
+            SchedulerViewModel.RemoveFromWorkload += RemoveFromWorkload;
+            SchedulerViewModel.InvokeUpdateListDropZone += async (s, e) => await UpdateListDropZone();
+        });
     }
 
     public async Task UpdateListDropZone()
     {
-        await ShowLoadOverlay();
-
-        await WorkloadViewModel.PopulateProperties();
-
-        StateHasChanged();
-
-        await HideLoadOverlay();
+        await RunWithLoading(async () =>
+        {
+            await WorkloadViewModel.PopulateProperties();
+            StateHasChanged();
+        });
     }
 
     public void RemoveFromWorkload()
@@ -739,28 +740,28 @@
 
         if (payload != null)
         {
-            await ShowLoadOverlay();
 
-            if (payload.UserId != null || payload.IsSubcontract)
+            await RunWithLoading(async () =>
             {
-                if (payload.TENumber is null && payload.CustomName != "Annual Leave")
+                if (payload.UserId != null || payload.IsSubcontract)
                 {
-                    await SchedulerViewModel.RemoveCustomCell(payload);
-                    ShowSnackbarError("Cell Removed");
+                    if (payload.TENumber is null && payload.CustomName != "Annual Leave")
+                    {
+                        await SchedulerViewModel.RemoveCustomCell(payload);
+                        ShowSnackbarError("Cell Removed");
+                    }
+                    else
+                        await SchedulerViewModel.ScheduleItemDroppedInDropZone(payload);
                 }
                 else
-                    await SchedulerViewModel.ScheduleItemDroppedInDropZone(payload);
-            }
-            else
-            {
-                SchedulerViewModel.DragPayload = null;
-                SchedulerViewModel.IsDragging = false;
-            }
+                {
+                    SchedulerViewModel.DragPayload = null;
+                    SchedulerViewModel.IsDragging = false;
+                }
 
-            if (SchedulerViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(SchedulerViewModel.InvokeStateHasChanged);
-
-            await HideLoadOverlay();
+                if (SchedulerViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(SchedulerViewModel.InvokeStateHasChanged);
+            });
         }
     }
 

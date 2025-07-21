@@ -8,78 +8,32 @@
 <MudDialogProvider @rendermode="InteractiveServer" />
 <MudPopoverProvider @rendermode="InteractiveServer" />
 
-<CascadingValue Value="@InvokeShowLoadOverlay" Name="InvokeShowLoadOverlay">
-    <CascadingValue Value="@InvokeHideLoadOverlay" Name="InvokeHideLoadOverlay">
-        <CascadingValue Value="@isLoading">
-            <MudLayout>
-                <NavMenu/>
+<MudLayout>
+    <NavMenu/>
 
-                    <LoadingOverlay @ref="loadOverlay"
-                                    IsLoading="isLoading"/>
+    <LoadingOverlay />
 
-                <MudMainContent Class="pa-4"
-                                Style="margin-top:calc(30px + 2.5vh)">
-                    <CustomErrorBoundary>
-                        <ChildContent>
-                            @Body
-                        </ChildContent>
-                    </CustomErrorBoundary>
-                </MudMainContent>
+    <MudMainContent Class="pa-4"
+                    Style="margin-top:calc(30px + 2.5vh)">
+        <CustomErrorBoundary>
+            <ChildContent>
+                @Body
+            </ChildContent>
+        </CustomErrorBoundary>
+    </MudMainContent>
 
-            </MudLayout>
-        </CascadingValue>
-    </CascadingValue>
-</CascadingValue>
+</MudLayout>
 
 @code {
-    [Parameter]
-    public Action? InvokeShowLoadOverlay { get; set; }
-    [Parameter]
-    public Action? InvokeHideLoadOverlay { get; set; }
-
-    private bool isLoading = false;
-    private int isLoadingCount = 0;
     private bool _drawerOpen = true;
-    private LoadingOverlay loadOverlay;
-
-    protected override async Task OnInitializedAsync()
-    {
-        InvokeShowLoadOverlay += ShowLoadOverlay;
-        InvokeHideLoadOverlay += HideLoadOverlay;
-    }
 
     private void DrawerToggle()
     {
         _drawerOpen = !_drawerOpen;
     }
 
-    private void ShowLoadOverlay()
-    {
-        isLoading = true;
-        isLoadingCount += 1;
-        loadOverlay.IsLoading = isLoading;
-        loadOverlay.CallStateHasChanged();
-    }
-
-    private void HideLoadOverlay()
-    {
-        isLoadingCount -= 1;
-
-        //if (isLoadingCount <= 0)
-        if (true)
-        {
-            // Contingency against any funky business
-            isLoadingCount = 0;
-
-            isLoading = false;
-        }
-        loadOverlay.IsLoading = isLoading;
-        loadOverlay.CallStateHasChanged();
-    }
-
     public async ValueTask DisposeAsync()
     {
-        InvokeShowLoadOverlay -= ShowLoadOverlay;
-        InvokeHideLoadOverlay -= HideLoadOverlay;
+        
     }
 }

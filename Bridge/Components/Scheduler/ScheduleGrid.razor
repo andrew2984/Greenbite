@@ -190,26 +190,25 @@
 
         if (payload != null)
         {
-            await ShowLoadOverlay();
-
-            ViewModel.AddDropInProgress(payload.TENumber);
-
-            await ViewModel.SetIsSubcontract(payload, true);
-
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
-
-            if (ViewModel.IsNewScheduleItem && ViewModel.RemoveFromWorkload != null)
+            await RunWithLoading(async () =>
             {
-                ViewModel.TENumberToRemove = payload.TENumber ?? 0;
-                await InvokeAsync(ViewModel.RemoveFromWorkload);
-            }
+                ViewModel.AddDropInProgress(payload.TENumber);
 
-            ShowSnackbarSuccess();
+                await ViewModel.SetIsSubcontract(payload, true);
 
-            ViewModel.RemoveDropInProgress(payload.TENumber);
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
 
-            await HideLoadOverlay();
+                if (ViewModel.IsNewScheduleItem && ViewModel.RemoveFromWorkload != null)
+                {
+                    ViewModel.TENumberToRemove = payload.TENumber ?? 0;
+                    await InvokeAsync(ViewModel.RemoveFromWorkload);
+                }
+
+                ShowSnackbarSuccess();
+
+                ViewModel.RemoveDropInProgress(payload.TENumber);
+            });
         }
     }
 

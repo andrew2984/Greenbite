@@ -325,11 +325,13 @@
 
     private async Task SubmitOvertime()
     {
-        await ShowLoadOverlay();
+        bool success = false;
 
-        bool success = await ConfirmOvertime();
+        await RunWithLoading(async () =>
+        {
+            success = await ConfirmOvertime();
+        });
 
-        await HideLoadOverlay();
 
         if (success)
         {
@@ -340,8 +342,6 @@
 
     private async Task<bool> ConfirmNewCell()
     {
-        await ShowLoadOverlay();
-
         endDuration = GetValidDuration(endDuration);
         if (endDuration == -1)
         {
@@ -349,23 +349,26 @@
             return false;
         }
 
-        ScheduleItem newScheduleItem = new ScheduleItem()
+        await RunWithLoading(async () =>
         {
-            UserId = employeeId,
-            StartHour = startHour,
-            StartDate = startDate,
-            EstimatedDuration = endDuration,
-            CustomName = newName ?? string.Empty,
-            CellRGB = GetRGBString()
-        };
 
-        await ViewModel.AddNewCell(newScheduleItem);
+            ScheduleItem newScheduleItem = new ScheduleItem()
+            {
+                UserId = employeeId,
+                StartHour = startHour,
+                StartDate = startDate,
+                EstimatedDuration = endDuration,
+                CustomName = newName ?? string.Empty,
+                CellRGB = GetRGBString()
+            };
 
-        initialDuration = endDuration;
-        if (ViewModel.InvokeStateHasChanged != null)
-            await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            await ViewModel.AddNewCell(newScheduleItem);
 
-        await HideLoadOverlay();
+            initialDuration = endDuration;
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+        });
 
         return true;
     }
@@ -528,69 +531,68 @@
 
         if (employeeSchedule != null && employeeSchedule.Count > addDays)
         {
-            await ShowLoadOverlay();
-
-            ConflictState conflictState;
-            bool shouldRemove = false;
-
-            var daySchedule = employeeSchedule.ElementAt(addDays).OrderBy(x => x.StartHour);
-            var work = daySchedule.FirstOrDefault();
-            if (work != null)
+            await RunWithLoading(async () =>
             {
-                var newWorkPatterns = ViewModel.AllWorkPatterns
-                    .Where(x => x.UserId == employeeId && (!x.IsOvertime || (x.StartDate.Date != startDate.Date && x.EndDate?.Date != startDate.Date)))
-                    .ToList();
-                conflictState = await ViewModel.ScheduleConflictState(employeeId, ViewModel.SelectedDate?.Date, work.StartHour, work.EstimatedDuration, work.ScheduleItemId, addDays, work, newWorkPatterns);
-            }
-            else
-            {
-                conflictState = new ConflictState(SchedulerConflictEnum.NoIssue);
-                shouldRemove = true;
-            }
+                ConflictState conflictState;
+                bool shouldRemove = false;
 
-            switch (conflictState.Result)
-            {
-                case SchedulerConflictEnum.NoIssue:
-                    shouldRemove = true;
-                    break;
-                case SchedulerConflictEnum.HasConflict:
-                    shouldRemove = await ShowConfirmation($"This will auto-shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
-                    break;
-                case SchedulerConflictEnum.ExceedsAndShowConfirmation:
-                    //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
-                    shouldRemove = true;
-                    break;
-                case SchedulerConflictEnum.HasConflictWithLocked:
-                    var conflict = conflictState.Conflicts.First();
-
-                    if (conflict.IsAnnualLeave)
-                    {
-                        var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
-                        await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with annual leave:\n{name}");
-                    }
-                    else
-                    {
-                        var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
-                        var date = conflict.StartDate?.ToString("dd/MM/yy");
-                        await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
-                    }
-                    break;
-            }
-
-            if (shouldRemove)
-            {
-                await ViewModel.RemoveOvertimeOnUserDate(employeeId, startDate);
-
-                if (conflictState.ShuffledItems != null && conflictState.ShuffledItems.Any())
+                var daySchedule = employeeSchedule.ElementAt(addDays).OrderBy(x => x.StartHour);
+                var work = daySchedule.FirstOrDefault();
+                if (work != null)
                 {
-                    await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+                    var newWorkPatterns = ViewModel.AllWorkPatterns
+                        .Where(x => x.UserId == employeeId && (!x.IsOvertime || (x.StartDate.Date != startDate.Date && x.EndDate?.Date != startDate.Date)))
+                        .ToList();
+                    conflictState = await ViewModel.ScheduleConflictState(employeeId, ViewModel.SelectedDate?.Date, work.StartHour, work.EstimatedDuration, work.ScheduleItemId, addDays, work, newWorkPatterns);
+                }
+                else
+                {
+                    conflictState = new ConflictState(SchedulerConflictEnum.NoIssue);
+                    shouldRemove = true;
                 }
 
-                if (ViewModel.InvokeStateHasChanged != null)
-                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
-            }
+                switch (conflictState.Result)
+                {
+                    case SchedulerConflictEnum.NoIssue:
+                        shouldRemove = true;
+                        break;
+                    case SchedulerConflictEnum.HasConflict:
+                        shouldRemove = await ShowConfirmation($"This will auto-shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
+                        break;
+                    case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                        //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                        shouldRemove = true;
+                        break;
+                    case SchedulerConflictEnum.HasConflictWithLocked:
+                        var conflict = conflictState.Conflicts.First();
 
-            await HideLoadOverlay();
+                        if (conflict.IsAnnualLeave)
+                        {
+                            var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                            await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with annual leave:\n{name}");
+                        }
+                        else
+                        {
+                            var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                            var date = conflict.StartDate?.ToString("dd/MM/yy");
+                            await ShowDialog("Scheduling Conflict", $"The auto-shuffle will result in a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                        }
+                        break;
+                }
+
+                if (shouldRemove)
+                {
+                    await ViewModel.RemoveOvertimeOnUserDate(employeeId, startDate);
+
+                    if (conflictState.ShuffledItems != null && conflictState.ShuffledItems.Any())
+                    {
+                        await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+                    }
+
+                    if (ViewModel.InvokeStateHasChanged != null)
+                        await InvokeAsync(ViewModel.InvokeStateHasChanged);
+                }
+            });
         }
     }
 

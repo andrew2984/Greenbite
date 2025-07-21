@@ -228,68 +228,67 @@
             return false;
         }
 
-        await ShowLoadOverlay();
-
-        var additionalDays = scheduleItem.StartDate?.Date.Subtract(ViewModel.SelectedDate ?? DateTime.MinValue).TotalDays;
-        var conflictState = await ViewModel.ScheduleConflictState((int)scheduleItem.UserId, ViewModel.SelectedDate, scheduleItem.StartHour, endDuration, scheduleItem.ScheduleItemId, (int)additionalDays, scheduleItem);
-
-        bool performUpdate = false;
-        switch (conflictState.Result)
+        await RunWithLoading(async () =>
         {
-            case SchedulerConflictEnum.NoIssue:
-                performUpdate = true;
-                break;
-            case SchedulerConflictEnum.HasConflict:
-                performUpdate = await ShowConfirmation($"This will shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
-                break;
-            case SchedulerConflictEnum.ExceedsAndShowConfirmation:
-                performUpdate = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
-                break;
-            case SchedulerConflictEnum.HasConflictWithLocked:
-                var conflict = conflictState.Conflicts.First();
+            var additionalDays = scheduleItem.StartDate?.Date.Subtract(ViewModel.SelectedDate ?? DateTime.MinValue).TotalDays;
+            var conflictState = await ViewModel.ScheduleConflictState((int)scheduleItem.UserId, ViewModel.SelectedDate, scheduleItem.StartHour, endDuration, scheduleItem.ScheduleItemId, (int)additionalDays, scheduleItem);
 
-                if (conflict.IsAnnualLeave)
+            bool performUpdate = false;
+            switch (conflictState.Result)
+            {
+                case SchedulerConflictEnum.NoIssue:
+                    performUpdate = true;
+                    break;
+                case SchedulerConflictEnum.HasConflict:
+                    performUpdate = await ShowConfirmation($"This will shuffle {conflictState.Conflicts.Count} {(conflictState.Conflicts.Count == 1 ? "task" : "tasks")}.\nDo you want to continue?");
+                    break;
+                case SchedulerConflictEnum.ExceedsAndShowConfirmation:
+                    performUpdate = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
+                    break;
+                case SchedulerConflictEnum.HasConflictWithLocked:
+                    var conflict = conflictState.Conflicts.First();
+
+                    if (conflict.IsAnnualLeave)
+                    {
+                        var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                        await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with annual leave:\n{name}");
+                    }
+                    else
+                    {
+                        var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
+                        var date = conflict.StartDate?.ToString("dd/MM/yy");
+                        await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                    }
+                    break;
+            }
+
+            if (performUpdate)
+            {
+                if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
                 {
-                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
-                    await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with annual leave:\n{name}");
+                    await ViewModel.SaveChangedDuration(scheduleItem, endDuration);
+
+                }
+                else if (ViewModel.IsNewScheduleItem)
+                {
+                    await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
                 }
                 else
                 {
-                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
-                    var date = conflict.StartDate?.ToString("dd/MM/yy");
-                    await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
+                    await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
                 }
-                break;
-        }
 
-        if (performUpdate)
-        {
-            if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
-            {
-                await ViewModel.SaveChangedDuration(scheduleItem, endDuration);
-
-            }
-            else if (ViewModel.IsNewScheduleItem)
-            {
-                await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
+                ShowSnackbarSuccess();
             }
             else
             {
-                await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
+                ShowSnackbarError("Canceled");
             }
 
-            ShowSnackbarSuccess();
-        }
-        else
-        {
-            ShowSnackbarError("Canceled");
-        }
-
-        initialDuration = endDuration;
-        if (ViewModel.InvokeStateHasChanged != null)
-            await InvokeAsync(ViewModel.InvokeStateHasChanged);
-
-        await HideLoadOverlay();
+            initialDuration = endDuration;
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        });
 
         isSaving = false;
         return true;
