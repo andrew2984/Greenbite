@@ -1,4 +1,7 @@
-﻿@if (IsLoading)
+﻿@using Bridge.Services
+@inject LoadingOverlayService loadOverlayService
+
+@if (isLoading)
 {
     <MudOverlay Absolute
                 Visible
@@ -23,11 +26,33 @@
 }
 
 @code {
-    [Parameter]
-    public bool IsLoading { get; set; }
-
-    public void CallStateHasChanged()
+    private bool isLoading
     {
-        StateHasChanged();
+        get { return loadOverlayService.IsLoading; } 
+        set { loadOverlayService.IsLoading = value; } 
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        loadOverlayService.InvokeShowLoadOverlay += ShowLoadOverlay;
+        loadOverlayService.InvokeHideLoadOverlay += HideLoadOverlay;
+    }
+
+    private void ShowLoadOverlay()
+    {
+        if (!isLoading)
+        {
+            isLoading = true;
+            StateHasChanged();
+        }
+    }
+
+    private void HideLoadOverlay()
+    {
+        if (isLoading)
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
     }
 }

@@ -67,9 +67,10 @@
 
     private async Task Confirm()
     {
-        await ShowLoadOverlay();
-        await ViewModel.AddAnnualLeave(selectedUser.UserId, dateRange);
-        await HideLoadOverlay();
+        await RunWithLoading(async () =>
+        {
+            await ViewModel.AddAnnualLeave(selectedUser.UserId, dateRange);
+        });
 
         MudDialog.Close();
     }

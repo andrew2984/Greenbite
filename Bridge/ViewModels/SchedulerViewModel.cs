@@ -576,6 +576,8 @@ namespace Bridge.ViewModels
 
         public async Task ScheduleItemDroppedInDropZone(ScheduleItem scheduleItem)
         {
+            AddDropInProgress(scheduleItem.TENumber);
+
             /*if (IsNewScheduleItem || !IsDayMode)
             {*/
                 await schedulerRepo.DeleteScheduleItem(scheduleItem);
@@ -585,6 +587,8 @@ namespace Bridge.ViewModels
             {
                 await schedulerRepo.UpdateScheduleItemDropped(itemId, null, null, null, null, null);
             }*/
+
+            RemoveDropInProgress(scheduleItem.TENumber);
 
             DragPayload = null;
             IsDragging = false;
