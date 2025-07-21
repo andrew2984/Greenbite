@@ -279,7 +279,7 @@
                 ViewModel.SelectedDate = selectedDate;
             }
 
-            //ViewModel.InvokeStateHasChanged += StateHasChanged;
+            ViewModel.InvokeStateHasChanged += StateHasChanged;
             ViewModel.SelectedDateChanged += async (s,e) => await DateChangedEventHandler(s, e);
             UndoService.UndoClicked += async (s, e) => await UndoClickedHandler();
             await ViewModel.PopulateSchedules();
@@ -371,13 +371,14 @@
 
     public async Task HandleDropOutOfBounds()
     {
+        ViewModel.DragPayload = null;
+        ViewModel.IsDragging = false;
+
         if (ViewModel.DragPayload != null &&
             !ViewModel.CheckDropInProgress(ViewModel.DragPayload.TENumber))
         {
             await RunWithLoading(async () =>
             {
-                ViewModel.DragPayload = null;
-                ViewModel.IsDragging = false;
                 ShowSnackbarError("Drop Cancelled");
 
                 if (ViewModel.InvokeStateHasChanged != null)
