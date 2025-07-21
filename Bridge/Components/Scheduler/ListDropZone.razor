@@ -491,7 +491,7 @@
             await UpdateListDropZone();
 
             SchedulerViewModel.InvokeStateHasChanged += StateHasChanged;
-            SchedulerViewModel.SchedulesUpdated += () => schedulesUpdated = true;
+            SchedulerViewModel.SchedulesUpdated += () => { schedulesUpdated = true; StateHasChanged(); };
             SchedulerViewModel.RemoveFromWorkload += RemoveFromWorkload;
             SchedulerViewModel.InvokeUpdateListDropZone += async (s, e) => await UpdateListDropZone();
         });
