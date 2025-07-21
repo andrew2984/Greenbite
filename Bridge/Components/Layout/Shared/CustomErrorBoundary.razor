@@ -15,6 +15,8 @@
 
         var user = await authService.GetCurrentUser();
 
+        int userId = user?.UserId ?? 0;
+
         await ErrorLogService.CreateErrorLog(exception, user.UserId);
     }
 }
