@@ -26,39 +26,43 @@
              AutoHideEvent="AutoHideEvent.MouseUp"
              OnAppearing="OnMenuOpen"
              OnHiding="OnMenuHide">
-    <MudStack Row="true">
-        <MudNumericField T="float"
-                         Class="mb-2 shrink-field"
-                         Min="0.5f"
-                         HideSpinButtons="true"
-                         Label="Duration (Hours)"
-                         Adornment="Adornment.End"
-                         IconSize="Size.Small"
-                         AdornmentIcon="@Icons.Material.Filled.Clear"
-                         OnAdornmentClick="ClearClicked"
-                         @onfocus="@(() => SetDurationFieldFocus(true))"
-                         @onfocusout="@(() => SetDurationFieldFocus(false))"
-                         OnKeyDown="OnDurationFieldKeyPressed"
-                         @bind-Value="endDuration"
-                         Immediate="true"
-                         Variant="Variant.Filled"
-                         Margin="Margin.Dense"
-                         Error="isErroneous"
-                         Disabled="!durationChangeEnabled"/>
-        <MudButton Color="Color.Success"
-                   Variant="Variant.Filled"
-                   OnClick="SubmitDurationAndClose"
-                   Size="Size.Small"
-                   Class="mt-1 mb-1">
-            <MudText Class="default-text-size">Submit</MudText>
-        </MudButton>
-    </MudStack>
+    @if (CheckSchedulerIsEditMode(ViewModel))
+    {
+        <MudStack Row="true">
+            <MudNumericField T="float"
+                             Class="mb-2 shrink-field"
+                             Min="0.5f"
+                             HideSpinButtons="true"
+                             Label="Duration (Hours)"
+                             Adornment="Adornment.End"
+                             IconSize="Size.Small"
+                             AdornmentIcon="@Icons.Material.Filled.Clear"
+                             OnAdornmentClick="ClearClicked"
+                             @onfocus="@(() => SetDurationFieldFocus(true))"
+                             @onfocusout="@(() => SetDurationFieldFocus(false))"
+                             OnKeyDown="OnDurationFieldKeyPressed"
+                             @bind-Value="endDuration"
+                             Immediate="true"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense"
+                             Error="isErroneous"
+                             Disabled="!durationChangeEnabled"/>
+            <MudButton Color="Color.Success"
+                       Variant="Variant.Filled"
+                       OnClick="SubmitDurationAndClose"
+                       Size="Size.Small"
+                       Class="mt-1 mb-1">
+                <MudText Class="default-text-size">Submit</MudText>
+            </MudButton>
+        </MudStack>
+
+        <Seperator CssClass="shrink-separator" />
+    }
     
     @if (scheduleItem.TENumber != null)
     {
         if (scheduleItem.UserId != null)
         {
-            <Seperator CssClass="shrink-separator" />
             <b class="small-text-size">Lock</b>
             <Item CssClass="small-text-size shrink-menu-item" OnClick="LockClicked">@(scheduleItem.IsLocked ? "Unlock This Cell" : "Lock This Cell")</Item>
         }
@@ -347,14 +351,24 @@
 
     private async Task EditTestEquipmentDataClicked()
     {
-        // DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
-        // var parameters = new DialogParameters<QuoteSubmissionDialog> { { x => x.MyScheduleItem, scheduleItem }, { x => x.SubcontractScheduleItems, ViewModel.SubcontractScheduleItems } };
-        // var dialog = await DialogService.ShowAsync<QuoteSubmissionDialog>(string.Empty, parameters, format);
-        // var result = await dialog.Result;
+        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel, true);
+
+        if (!canEdit)
+            return;
+
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
+        var parameters = new DialogParameters<TestEquipmentDataDialog> { { x => x.MyScheduleItem, scheduleItem } };
+        var dialog = await DialogService.ShowAsync<TestEquipmentDataDialog>(string.Empty, parameters, format);
+        var result = await dialog.Result;
     }
 
     private async Task RemoveCellClicked()
     {
+        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel, true);
+
+        if (!canEdit)
+            return;
+
         var cellToRemove = scheduleItem;
 
         if (cellToRemove != null)
@@ -377,6 +391,11 @@
 
     private async Task LockClicked()
     {
+        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel);
+
+        if (!canEdit)
+            return;
+
         await ViewModel.SetIsLocked(scheduleItem, !scheduleItem.IsLocked);
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);

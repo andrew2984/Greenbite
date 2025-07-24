@@ -12,7 +12,7 @@ using System.Security.Cryptography;
 
 namespace Bridge.Repositories
 {
-    public class SchedulerRepository(ISchedulerData data, AuthorisationService authService, IActionLogRepository actionLogRepo, UndoService undoService, JsonSerialiseService jsonSerialiseService)
+    public class SchedulerRepository(ISchedulerData data, IAuthorisationService authService, IActionLogRepository actionLogRepo, UndoService undoService, JsonSerialiseService jsonSerialiseService)
     : RepositoryBase(authService, actionLogRepo, undoService, jsonSerialiseService), ISchedulerRepository
     {
         public async Task CreateScheduleItem(ScheduleItem newItem, bool isUndo = false)

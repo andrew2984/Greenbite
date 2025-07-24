@@ -2,6 +2,7 @@
 @attribute [Route(PageRouteSchedulerStatic.SchedulerSections)]
 @using Bridge.Components.Layout.Shared
 @using Bridge.Components.Scheduler
+@using Bridge.Models
 @using Bridge.Models.Scheduler
 @using Bridge.Models.Static
 @using Bridge.Models.UI
@@ -31,10 +32,30 @@
     <MudStack Row="true"
               Class="mb-3 mt-n1"
               Style="max-height:calc(13px + 3vh)">
-        <MudText Style="font-weight:bold"
-                 Class="mb-3 mr-8 large-text-size">
-            Scheduler
-        </MudText>
+        <MudTooltip Text="@(GetTooltipText())"
+                    Delay="400"
+                    Placement="Placement.Bottom"
+                    Class="small-text-size tooltip">
+            <div class="flex-container"
+                 style="cursor:pointer"
+                 @onclick="SchedulerTitleClicked">
+                <MudText Style="font-weight:bold"
+                         Class="mb-3 large-text-size">
+                    Scheduler
+                </MudText>
+
+                @if (ViewModel.IsEditMode(user))
+                {
+                    <MudIcon Icon="@editIcon"
+                             Class="mr-2 read-edit-icon edit-icon" />
+                }
+                else
+                {
+                    <MudIcon Icon="@readIcon"
+                             Class="mr-2 read-edit-icon read-icon" />
+                }
+            </div>
+        </MudTooltip>
         <MudButtonGroup Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">
             @if (ViewModel.IsDayMode)
             {
@@ -263,11 +284,16 @@
     private bool showOutOfCal = false;
     private string modeString = "Show All";
     private bool shouldAutoCalFilter = true;
+    private string readIcon = Icons.Material.Filled.RemoveRedEye;
+    private string editIcon = Icons.Material.Filled.Edit;
+    private User? user;
 
     protected override async Task OnInitializedAsync()
     {
         await RunWithLoading(async () =>
         {
+            user = await GetUser();
+
             if (SchedulerViewMode != null)
             {
                 ViewModel.SelectedMode = SchedulerViewMode;
@@ -421,6 +447,11 @@
 
     public async Task OnAnnualLeaveClick()
     {
+        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel);
+
+        if (!canEdit)
+            return;
+
         DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, BackdropClick = false };
         var parameters = new DialogParameters<AnnualLeaveDialog> { { x => x.Users, ViewModel.Users.Where(x => x != null) } };
 
@@ -589,6 +620,19 @@
         StateHasChanged();
     }
 
+    private string GetTooltipText()
+    {
+        string result = string.Empty;
+
+        if (ViewModel.IsAnyUserEditing() && !ViewModel.IsEditMode(user))
+        {
+            var editingUser = ViewModel.GetCurrentEditingUser();
+            result = $"The Scheduler is currently being edited by\r\n{editingUser?.Username ?? "NULL"}";
+        }
+
+        return result;
+    }
+
     private async Task ViewModeDateChanged(string viewMode, DateTime? selectedDateNull, bool forceReload = false)
     {
         if (selectedDateNull is DateTime selectedDate)
@@ -602,6 +646,27 @@
 
             // if (ViewModel.InvokeStateHasChanged != null)
             //     await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
+    }
+
+    private async Task SchedulerTitleMouseOver(MouseEventArgs e)
+    {
+        if (ViewModel.IsEditMode(user))
+        {
+            Task<TooltipProperties> executionProps = new(() =>
+            {
+                var placementTuple = GetDefaultTooltipPlacement(e);
+
+                string style = string.Empty;
+                Placement placement = placementTuple.Item1;
+                string rootStyle = placementTuple.Item2;
+                string text = GetTooltipText();
+                bool isVisible = true;
+
+                return new TooltipProperties(style, rootStyle, isVisible, text, placement);
+            });
+
+            await ReadyTooltip(executionProps);
         }
     }
 
@@ -628,6 +693,22 @@
             DateTime.TryParse(SchedulerSelectedDate, out DateTime selectedDate))
         {
             ViewModel.SelectedDate = selectedDate;
+        }
+    }
+
+    private async Task SchedulerTitleClicked()
+    {
+        var isEditing = ViewModel.IsEditMode(user);
+
+        if (ViewModel.CheckNoOneEditingOrCurrentlyEditing(user))
+        {
+            ViewModel.SetIsEditMode(user);
+
+            StateHasChanged();
+        }
+        else
+        {
+            await ShouldContinueTechnicianAuthorisedEdit(ViewModel);
         }
     }
 }

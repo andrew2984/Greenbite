@@ -18,6 +18,7 @@ using Microsoft.JSInterop;
 using System.Text;
 using System.Web;
 using Microsoft.Extensions.Hosting;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 
 const string BridgeKey = "Bridge";
 
@@ -26,16 +27,16 @@ var builder = WebApplication.CreateBuilder(args);
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 //var isDevEnv = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Local");
 
-/*var configuration = new ConfigurationBuilder()
+var configuration = new ConfigurationBuilder()
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
         .AddJsonFile($"appsettings.{environment ?? "DevServer"}.json", true, true)
-        .Build();*/
+        .Build();
 
-builder.Configuration
+/*builder.Configuration
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);
+        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);*/
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -47,7 +48,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
 // Services
-builder.Services.AddScoped<AuthorisationService>();
+builder.Services.AddScoped<IAuthorisationService, AuthorisationService>();
 builder.Services.AddScoped<StatusMonitorFunctionsService>();
 builder.Services.AddScoped<NavigationHelperService>();
 builder.Services.AddScoped<RgbHelperService>();
@@ -55,6 +56,7 @@ builder.Services.AddScoped<CloneService>();
 builder.Services.AddScoped<HaloAccessTokenService>();
 builder.Services.AddSingleton<TENumberToStringService>();
 builder.Services.AddSingleton<BusinessDayHelperService>();
+builder.Services.AddSingleton<IUserOnlineService, UserOnlineService>();
 builder.Services.AddScoped<PropertyRetrieverService>();
 builder.Services.AddScoped<EmailControllerService>();
 builder.Services.AddScoped<EmailHandlerService>();
@@ -62,8 +64,12 @@ builder.Services.AddScoped<SchedulerCalculationService>();
 builder.Services.AddScoped<PrivilegeHelperService>();
 builder.Services.AddScoped<UndoService>();
 builder.Services.AddScoped<JsonSerialiseService>();
+builder.Services.AddSingleton<SchedulerEditModeService>();
 builder.Services.AddScoped<ErrorLogService>();
 builder.Services.AddScoped<LoadingOverlayService>();
+builder.Services.AddScoped<TooltipService>();
+builder.Services.AddScoped<CircuitHandler>((sp)
+    => new CircuitHandlerService(sp.GetRequiredService<IUserOnlineService>(), sp.GetRequiredService<IAuthorisationService>()));
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();

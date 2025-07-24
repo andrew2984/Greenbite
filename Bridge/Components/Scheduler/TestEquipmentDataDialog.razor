@@ -8,7 +8,7 @@
 @using Bridge.ViewModels
 @rendermode InteractiveServer
 @inject ITestHouseRepository testHouseRepo
-@inject IEmailTemplateRepository emailRepo
+@inject IManufacturerRepository manuRepo
 @inject IJSRuntime JsRuntime
 @inject EmailHandlerService emailHandlerService
 @inject TENumberToStringService teStringService
@@ -17,83 +17,14 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h5">Test Equipment Data</MudText>
+        <MudText Class="large-text-size">Test Equipment Data</MudText>
     </TitleContent>
     <DialogContent>
-        <MudDataGrid T="TestEquipment">
+        <MudStack>
+            <MudText Class="default-text-size" Style="font-weight:bold">General Information</MudText>
 
-        </MudDataGrid>
-        @if (false)
-        {
-            <MudStack>
-                <MudTextField T="string"
-                              Label="Your Email Address"
-                              @bind-Text="senderEmail" />
 
-                <MudSelect T="string"
-                           Label="Test House (Email)"
-                           MultiSelection="true"
-                           @bind-SelectedValues="selectedTestHouses"
-                           @bind-Value="selectedTestHouse"
-                           Immediate="true">
-                    @foreach (var testHouse in TestHouses)
-                    {
-                        <MudSelectItem T="string" Value="@testHouse.TestHouseName">@($"{testHouse.TestHouseName} ({testHouse.Email})")</MudSelectItem>
-                    }
-                </MudSelect>
-
-                <MudSelect T="EmailTemplateModel"
-                           Label="Email Template"
-                           ValueChanged="EmailTemplateChanged"
-                           Value="selectedEmailTemplate"
-                           ToStringFunc="x => x?.TemplateName ?? string.Empty"
-                           Immediate="true">
-                    @foreach (var template in emailTemplates)
-                    {
-                        <MudSelectItem T="EmailTemplateModel" Value="template">@template.TemplateName</MudSelectItem>
-                    }
-                </MudSelect>
-
-                <MudAutocomplete @ref="teAutocomplete"
-                                 T="int?"
-                                 ValueChanged="TENumberChanged"
-                                 Label="TE Number"
-                                 Variant="Variant.Filled"
-                                 Dense="true"
-                                 MaxItems="10"
-                                 Margin="Margin.Dense"
-                                 SearchFunc="SearchFunc" />
-                <div class="te-div">
-                    <MudStack>
-                        @if (selectedTEs.Count > 0)
-                        {
-                            foreach (var te in selectedTEs)
-                            {
-                                <MudButton EndIcon="@Icons.Material.Filled.Delete"
-                                           Style="align-items:start; justify-content:start"
-                                           OnClick="@(() => RemoveTEClicked(te))"
-                                           IconSize="Size.Small"
-                                           IconClass="te-remove-icon"
-                                           Class="ml-2 small-text-size">
-                                    @teStringService.GetTENumberString(te)
-                                </MudButton>
-                            }
-                        }
-                        else
-                        {
-                            <MudGrid>
-                                <MudItem xs="6">
-                                    <MudButton Style="align-items:start; justify-content:start; font-size:18px"
-                                               Class="ml-2">
-                                        <MudText Style="font-size:18px;">None</MudText>
-                                    </MudButton>
-                                </MudItem>
-                            </MudGrid>
-                        }
-                    </MudStack>
-                </div>
-            </MudStack>
-        }
+        </MudStack>
     </DialogContent>
     <DialogActions>
         <MudButton Color="Color.Success"
@@ -109,7 +40,38 @@
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
 
     [Parameter] public ScheduleItem MyScheduleItem { get; set; }
-    [Parameter] public List<ScheduleItem> SubcontractScheduleItems { get; set; }
+
+    private string manufacturer = string.Empty;
+    private string equipmentCategory = string.Empty;
+    private string serialNumber = string.Empty;
+    private string versionNumber = string.Empty;
+    private string model = string.Empty;
+    private string description = string.Empty;
+    private string firmware = string.Empty;
+    private string generalComments = string.Empty;
+    private string department = string.Empty;
+    private int emcNum = 0;
+    private int invNum = 0;
+    private string calType = string.Empty;
+    private string calStatus = string.Empty;
+    private string calBy = string.Empty;
+    private DateTime? calOn;
+    private float hours = 0;
+    private float engHours = 0;
+    private decimal cost = 0;
+    private int calPeriodMonths = 0;
+    private int calExtensionPeriodDays = 0;
+    private bool acPowered = false;
+    private string patTestedBy = string.Empty;
+    private DateTime? patTestDate;
+    private string calProcedure = string.Empty;
+    private string calRange = string.Empty;
+    private string calComments = string.Empty;
+    private decimal purchaseCost = 0;
+    private DateTime? purchaseDate;
+    private DateTime? warrantyExpiryDate;
+    private string r3AssetNum = string.Empty;
+    private decimal replacementCost = 0;
 
     private List<TestEquipment> TestEquipmentList;
     private MudAutocomplete<int?> teAutocomplete;
@@ -124,9 +86,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        TestEquipmentList = SubcontractScheduleItems
-            .Select(x => x.TestEquipment)
-            .ToList();
         TENumberList = TestEquipmentList
             .Where(x => x.TENumber != null)
             .Select(x => x.TENumber ?? -1)
@@ -137,7 +96,7 @@
             .ToList();
         var user = await GetUser();
         senderEmail = $"{user.FirstName}.{user.LastName}@tuvsud.com";
-        emailTemplates = await emailRepo.GetEmailTemplates();
+        //emailTemplates = await emailRepo.GetEmailTemplates();
         selectedEmailTemplate = emailTemplates.FirstOrDefault(x => x.EmailTemplateModelId == 1004) ?? new EmailTemplateModel();
 
         await TENumberChanged(MyScheduleItem.TENumber);
