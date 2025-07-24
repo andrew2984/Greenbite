@@ -7,6 +7,7 @@
 @inject NavigationManager NavigationManager
 @inject NavigationHelperService NavigationHelper
 @inject UndoService UndoService
+@inject IConfiguration Configuration
 @inherits ViewBase
 @implements IAsyncDisposable
 @rendermode InteractiveServer
@@ -44,11 +45,14 @@
             </MudStack>
             <MudSpacer/>
 
-            <MudButton OnClick="SwitchClicked"
-                       Variant="Variant.Filled"
-                       Color="Color.Success">
-                Switch
-            </MudButton>
+            @if (Configuration.GetValue<string>("EnvironmentString") == "Development")
+            {
+                <MudButton OnClick="SwitchClicked"
+                           Variant="Variant.Filled"
+                           Color="Color.Success">
+                    Switch
+                </MudButton>
+            }
 
             <MudIconButton Icon="@Icons.Material.Filled.Undo"
                            Disabled="undoDisabled"
