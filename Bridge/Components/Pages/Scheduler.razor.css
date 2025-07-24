@@ -22,6 +22,14 @@
     flex-wrap: nowrap;
 }
 
+::deep .read-edit-icon {
+    max-height: calc(1.2vh + 6px);
+}
+
+::deep .edit-icon {
+    color: red;
+}
+
 .cancel-div {
     position: absolute;
     top: calc(74vh - 36px);

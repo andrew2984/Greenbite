@@ -1,6 +1,12 @@
-﻿.grid-tooltip {
+﻿.tooltip {
     white-space: pre-line;
     font-size: 15px;
     text-align: left;
     line-height: 15px;
+    user-select: none;
+    pointer-events: none;
+}
+
+.tooltip-root {
+    position: fixed;
 }

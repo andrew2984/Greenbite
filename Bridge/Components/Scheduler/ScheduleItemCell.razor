@@ -50,7 +50,7 @@ else
                 @ondragstart="@(() => HandleDragStart(MyScheduleItem))"
                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))"
                 @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))"
-                @onmouseenter="@(e => QueueTooltip(ViewModel.GetSchedulerTooltipText(MyScheduleItem), e))"
+                @onmouseenter="@(e => QueueTooltip(MyScheduleItem, e))"
                 @onmouseleave="CancelTooltip">
             <div class="flex-container" style="width:100%; justify-content:center">
                 @if (MyScheduleItem.IsLocked && !IsSubcontractRow && !MyScheduleItem.IsAnnualLeave && MyScheduleItem.EstimatedDuration > 0.5f)
@@ -95,7 +95,7 @@ else
                 @ondragenter="@(() => HandleDragEnter(EmployeeId, MyScheduleItem.StartHour ?? 0))"
                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))"
                 @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))"
-                @onmouseenter="@(e => QueueTooltip(ViewModel.GetSchedulerTooltipText(MyScheduleItem), e))"
+                @onmouseenter="@(e => QueueTooltip(MyScheduleItem, e))"
                 @onmouseleave="CancelTooltip">
             <div class="flex-container" style="width:100%; justify-content:center">
                 @if (!shouldHideText)
@@ -128,18 +128,9 @@ else
     }
 }
 
-<MudTooltip @ref="tooltip"
-            Class="grid-tooltip"
-            Delay="0"
-            Style="user-select: none; pointer-events: none;"
-            RootStyle="@tooltipRootStyle"
-            Visible="@tooltipIsVisible"
-            Text="@tooltipText"
-            Placement="@tooltipPlacement">
-</MudTooltip>
-
-
 @code {
+    [CascadingParameter]
+    public TooltipProperties TooltipProperties { get; set; }
     [Parameter]
     public int EmployeeId { get; set; }
     [Parameter]
@@ -170,13 +161,6 @@ else
     private float width = 0;
     private float shortenedWidth = 0;
     private float maxHours = 0;
-
-    MudTooltip tooltip;
-    private string tooltipText = "";
-    private bool tooltipIsVisible = false;
-    private Placement tooltipPlacement = Placement.Bottom;
-    private string tooltipRootStyle = "";
-    private CancellationTokenSource cancellationTokenTooltip;
 
 
     protected override async Task OnInitializedAsync()
@@ -419,6 +403,11 @@ else
 
     private async Task OnRunClick()
     {
+        bool canEdit = await ShouldContinueTechnicianAuthorisedEdit(ViewModel);
+
+        if (!canEdit)
+            return;
+
         if (MyScheduleItem.RunDate is null)
         {
             if (await ShowConfirmation($"Do you want to start testing <b>{TENumberService.GetTENumberString(MyScheduleItem.TENumber)}<b/>?"))
@@ -443,11 +432,18 @@ else
 
     private async Task HandleDragStart(ScheduleItem scheduleItem)
     {
+        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel, true);
+
+        if (!canEdit)
+            return;
+
         ViewModel.DragPayload = scheduleItem;
         ViewModel.PayloadSourceEmployeeId = EmployeeId;
         ViewModel.IsDragging = true;
 
         ViewModel.IsNewScheduleItem = !IsInGrid && !IsSubcontractRow;
+
+        CancelTooltip();
 
         if (ViewModel.InvokeStateHasChanged != null)
             await InvokeAsync(ViewModel.InvokeStateHasChanged);
@@ -616,59 +612,24 @@ else
 
     private bool IsDurationChangeable() => isDraggable;
 
-    public async Task QueueTooltip(string content, MouseEventArgs e)
+    public async Task QueueTooltip(ScheduleItem scheduleItem, MouseEventArgs e)
     {
-        tooltipIsVisible = false;
-
-        if (cancellationTokenTooltip == null) cancellationTokenTooltip = new CancellationTokenSource();
-        try
+        Task<TooltipProperties> executionProps = new(() =>
         {
-            int executionDelay = 200;
-            int visibilityDelay = 400;
+            var placementTuple = GetDefaultTooltipPlacement(e);
+            var prelimText = ViewModel.GetSchedulerTooltipText(scheduleItem);
 
-            // Wait 200 ms first and cancel if mouse has left
-            await Task.Delay(executionDelay, cancellationTokenTooltip.Token);
+            string style = string.Empty;
+            Placement placement = placementTuple.Item1;
+            string rootStyle = placementTuple.Item2;
+            string text = !String.IsNullOrWhiteSpace(prelimText) ? prelimText : "No content";
+            bool isVisible = true;
 
-            // Cancel again if mouse leaves in within 400 ms
-            var delay = Task.Delay(visibilityDelay, cancellationTokenTooltip.Token);
+            return new TooltipProperties(style, rootStyle, isVisible, text, placement);
+        });
 
-            var placementTuple = GetTooltipPlacement(e);
-
-            tooltipPlacement = placementTuple.Item1;
-            tooltipRootStyle = placementTuple.Item2;
-            tooltipText = !String.IsNullOrWhiteSpace(content) ? content : "No content";
-
-            // Wait remaining time
-            await delay.WaitAsync(cancellationTokenTooltip.Token);
-
-            tooltipIsVisible = true;
-        }
-        catch (TaskCanceledException)
-        {
-        }
+        await ReadyTooltip(executionProps);
     }
-
-    public void CancelTooltip()
-    {
-        // Cancel the previous tooltip token if it exists and create new
-        if (cancellationTokenTooltip != null)
-        {
-            cancellationTokenTooltip.Cancel();
-            cancellationTokenTooltip.Dispose();
-
-            cancellationTokenTooltip = new CancellationTokenSource();
-        }
-
-        tooltipIsVisible = false;
-    }
-
-    public Tuple<MudBlazor.Placement, string> GetTooltipPlacement(MouseEventArgs e)
-    {
-        var placement = Placement.Bottom;
-        var style = $"position: fixed; left: {e.PageX}px; top: {e.PageY}px; visibility: visible;";
-        return new Tuple<Placement, string>(placement, style);
-    }
-
 
     public string GetDraggableItemCellClass()
     {

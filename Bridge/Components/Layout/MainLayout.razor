@@ -1,6 +1,9 @@
 ﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models.UI
+@using Bridge.Services
 @inherits LayoutComponentBase
 @rendermode InteractiveServer
+@inject TooltipService tooltipService
 @implements IAsyncDisposable
 
 <MudThemeProvider @rendermode="InteractiveServer" />
@@ -9,6 +12,7 @@
 <MudPopoverProvider @rendermode="InteractiveServer" />
 
 <MudLayout>
+
     <NavMenu/>
 
     <LoadingOverlay />
@@ -24,8 +28,41 @@
 
 </MudLayout>
 
+<MudTooltip @ref="tooltip"
+            RootClass="tooltip-root"
+            Class="tooltip"
+            Delay="0"
+            Style="@tooltipStyle"
+            RootStyle="@tooltipRootStyle"
+            Visible="tooltipVisible"
+            Text="@tooltipText"
+            Placement="@tooltipPlacement">
+</MudTooltip>
+
 @code {
+    private MudTooltip tooltip;
+    private string tooltipStyle;
+    private string tooltipRootStyle;
+    private bool tooltipVisible;
+    private string tooltipText;
+    private Placement tooltipPlacement;
     private bool _drawerOpen = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        tooltipService.TooltipChanged += TooltipChanged;
+    }
+
+    private void TooltipChanged()
+    {
+        tooltipStyle = tooltipService.Style;
+        tooltipRootStyle = tooltipService.RootStyle;
+        tooltipVisible = tooltipService.Visible;
+        tooltipText = tooltipService.Text;
+        tooltipPlacement = tooltipService.Placement;
+
+        StateHasChanged();
+    }
 
     private void DrawerToggle()
     {

@@ -12,6 +12,18 @@ namespace Bridge.ViewModels
 {
     public class SchedulerViewModel : ViewModelBase
     {
+        private ISchedulerRepository schedulerRepo;
+        private IUserRepository userRepo;
+        private ICustomScheduleCellRepository customCellRepo;
+        private ILoggerRepository loggerRepo;
+        private IWorkPatternRepository workPatternRepo;
+        private BusinessDayHelperService businessDayHelperService;
+        private TENumberToStringService teNumberService;
+        private SchedulerCalculationService schedulerCalculationService;
+        private IAuthorisationService authService;
+        private SchedulerEditModeService schedulerEditModeService;
+
+
         public int RenderCount = 0;
         public int NoRenderCount = 0;
         public bool IsOverdueView = false;
@@ -34,15 +46,6 @@ namespace Bridge.ViewModels
         public Action? SchedulesUpdated { get; set; }
         public Action? RemoveFromWorkload { get; set; }
         public int TENumberToRemove { get; set; }
-        public ISchedulerRepository schedulerRepo { get; set; }
-        public IUserRepository userRepo { get; set; }
-        public ICustomScheduleCellRepository customCellRepo { get; set; }
-        public ILoggerRepository loggerRepo { get; set; }
-        public IWorkPatternRepository workPatternRepo { get; set; }
-        public BusinessDayHelperService businessDayHelperService { get; set; }
-        public TENumberToStringService teNumberService { get; set; }
-        public SchedulerCalculationService schedulerCalculationService { get; set; }
-        public AuthorisationService authService { get; set; }
         public DateTime? SelectedDate { get; set; } = DateTime.Today;
         public List<ScheduleItem> RecentConflicts;
         public string SelectedMode { get; set; } = "Day";
@@ -63,7 +66,6 @@ namespace Bridge.ViewModels
         public event EventHandler InvokeUpdateListDropZone;
         public EventHandler<DateEventArgs> SelectedDateChanged;
 
-
         public SchedulerViewModel(ISchedulerRepository schedulerRepo,
             IUserRepository userRepo,
             ICustomScheduleCellRepository customCellRepo,
@@ -72,7 +74,8 @@ namespace Bridge.ViewModels
             BusinessDayHelperService businessDayHelperService,
             TENumberToStringService teNumberService,
             SchedulerCalculationService schedulerCalculationService,
-            AuthorisationService authService,
+            IAuthorisationService authService,
+            SchedulerEditModeService schedulerEditModeService,
             IMapper mapper) : base(mapper)
         {
             this.schedulerRepo = schedulerRepo;
@@ -84,6 +87,7 @@ namespace Bridge.ViewModels
             this.workPatternRepo = workPatternRepo;
             this.schedulerCalculationService = schedulerCalculationService;
             this.authService = authService;
+            this.schedulerEditModeService = schedulerEditModeService;
         }
 
         public float GetLargestDayWorkingHours(int additionalDays = 0, float? minimum = null)
@@ -816,6 +820,58 @@ namespace Bridge.ViewModels
             }
 
             return GetDistinctName(subject, matchingEmployees, surnameCharacters + 1);
+        }
+
+        // Start/Run tests and some context menu functions
+        public bool CheckNoOneEditingOrCurrentlyEditing(User? user)
+        {
+            var isEditing = IsEditMode(user);
+
+            var canPerform = !IsAnyUserEditing() || isEditing;
+
+            return canPerform;
+        }
+
+        public bool IsEditMode(User? user)
+        {
+            if (user is null)
+                return false;
+
+            var isEdit = schedulerEditModeService.MatchesCurrentEditingUser(user);
+
+            return isEdit;
+        }
+
+        public User? GetCurrentEditingUser()
+        {
+            return schedulerEditModeService.GetCurrentEditingUser();
+        }
+
+        public bool IsAnyUserEditing()
+        {
+            return schedulerEditModeService.GetCurrentEditingUser() != null;
+        }
+
+        public bool CheckCurrentUserIsEditing(User? user)
+        {
+            return schedulerEditModeService.MatchesCurrentEditingUser(user);
+        }
+
+        public void SetIsEditMode(User? user)
+        {
+            if (user is null)
+                return;
+
+            var isEdit = schedulerEditModeService.MatchesCurrentEditingUser(user);
+
+            if (isEdit)
+            {
+                schedulerEditModeService.RemoveCurrentEditingUser();
+            }
+            else
+            {
+                schedulerEditModeService.SetCurrentEditingUser(user);
+            }
         }
     }
 }

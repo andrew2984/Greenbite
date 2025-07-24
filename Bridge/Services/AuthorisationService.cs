@@ -13,6 +13,7 @@ namespace Bridge.Services
         public Task<User?> GetCurrentUser();
         public Task<bool> QueryUserHasRole(int role);
         public Task<bool> QueryUserHasOneOfRoles(List<int> roles);
+        public void SwitchUser();
     }
 
     public class AuthorisationService : IAuthorisationService
@@ -46,6 +47,14 @@ namespace Bridge.Services
 
             _user = user;
         }
+
+        public string GetWindowsUserPrincipleName()
+        {
+            var userPrincipleName = _userClaim?.FindFirst(ClaimTypes.Name)?.Value;
+            
+            return userPrincipleName ?? string.Empty;
+        }
+
         public async Task<User?> GetCurrentUser()
         {
             await _initializing;
@@ -88,6 +97,19 @@ namespace Bridge.Services
         {
             await _initializing;
             return _userClaim?.Identity?.Name ?? "Unknown user";
+        }
+
+        public void SwitchUser()
+        {
+            var user = new User();
+
+            user.UserId = 0;
+            user.Username = "switched";
+            user.FirstName = _user.FirstName;
+            user.LastName = _user.LastName;
+            user.Privileges = _user.Privileges;
+
+            _user = user;
         }
     }
 }
