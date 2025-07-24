@@ -17,19 +17,16 @@
 <p style="font-size:18px"><b>Version @($"0.{version}.{subVersion}") Changelog &#x1F389:</b></p>
 
 <ol style="margin-left: 44px; font-size:14px">
-    <li>Making database updates now shows a loading overlay in the interim, preventing further actions</li>
-    <li>Fixed issues with drag and drop location</li>
-    <li>Fixed issue with incorrect shuffling calculation</li>
-    <li>Configurations tables are now sortable</li>
-    <li>Added undo button for most Scheduler actions (found next to Configurations icon)</li>
-    <li>Request Subcontract Quote email can now iterate through Test Equipment using REPEAT function</li>
-    <li>Pending Subcontract Quotes can have an attachment</li>
-    <li>Approving a subcontract quote automatically removes other quotes that share a Test Equipment</li>
+    <li>Added in Edit Mode which is activated by clicking the eye icon in the Scheduler title</li>
+    <li>Edit Mode should only be set for one user at a time</li>
+    <li>While a user is in Edit Mode, other users are unable to make changes</li>
+    <li>Refreshing the Scheduler should now retain the currently selected date and view mode</li>
+    <li>Fixed bug where Scheduler would sometimes refresh itself when moving pills around</li>
 </ol>
 
 @code {
-    private int version = 2;
-    private int subVersion = 1;
+    private int version = 3;
+    private int subVersion = 0;
     private string username = "";
 
     protected override async Task OnInitializedAsync()
