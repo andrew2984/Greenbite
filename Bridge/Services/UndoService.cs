@@ -10,10 +10,10 @@ namespace Bridge.Services
         public List<Func<Task>> UndoList { get; set; } = new();
         public Action? UndoListChanged { get; set; }
         public EventHandler? UndoClicked;
-        private AuthorisationService authService { get; set; }
+        private IAuthorisationService authService { get; set; }
         private IActionLogRepository actionLogRepo { get; set; }
 
-        public UndoService(AuthorisationService authService, IActionLogRepository actionLogRepo)
+        public UndoService(IAuthorisationService authService, IActionLogRepository actionLogRepo)
         {
             this.authService = authService;
             this.actionLogRepo = actionLogRepo;

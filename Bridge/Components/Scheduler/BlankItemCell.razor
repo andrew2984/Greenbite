@@ -213,7 +213,14 @@ else
     public async Task OpenContextMenu(MouseEventArgs e, Dictionary<string, object> attributes)
     {
         if (e.Button == 2)
+        {
+            bool canEdit = await ShouldContinueSchedulerEdit(ViewModel);
+
+            if (!canEdit)
+                return;
+            
             await contextMenuService.ShowMenu("blankItemContextMenu", (int)e.ClientX, (int)e.ClientY, attributes);
+        }
     }
 
     public Dictionary<string, object> GetContextMenuAttributes()

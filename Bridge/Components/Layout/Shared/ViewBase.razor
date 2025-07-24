@@ -1,6 +1,7 @@
 ﻿@using Bridge.Models
 @using Bridge.Models.UI
 @using Bridge.Services
+@using Bridge.ViewModels
 @using Bridge.HaloRequests
 @using Bridge.Services.API
 @inject IDialogService DialogService
@@ -11,6 +12,7 @@
 @inject HaloAuthorisation haloAuth
 @inject HaloAccessTokenService haloService
 @inject LoadingOverlayService loadService
+@inject TooltipService tooltipService
 
 @code {
     private User currentUser;
@@ -105,6 +107,55 @@
         return !result.Canceled;
     }
 
+    public async Task<bool> ShouldContinueSchedulerEdit(SchedulerViewModel viewModel, bool failEnter = false)
+    {
+        bool result = false;
+
+        var editingUser = viewModel.GetCurrentEditingUser();
+
+        if (editingUser != null && !viewModel.IsEditMode(currentUser))
+        {
+            await ShowDialog("Scheduler Under Edit", $"The Scheduler is currently being edited by\r\n{editingUser?.Username ?? "NULL"}");
+        }
+        else if (viewModel.IsEditMode(currentUser))
+        {
+            result = true;
+        }
+        else
+        {
+            bool shouldSetEdit = await ShowConfirmation($"You are not in edit mode.\r\nWould you like to enter edit mode?");
+
+            if (shouldSetEdit)
+            {
+                result = !failEnter;
+                viewModel.SetIsEditMode(currentUser);
+
+                if (viewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(viewModel.InvokeStateHasChanged);
+            }
+        }
+
+        return result;
+    }
+
+    public async Task<bool> ShouldContinueTechnicianAuthorisedEdit(SchedulerViewModel viewModel)
+    {
+        bool result = false;
+
+        var editingUser = viewModel.GetCurrentEditingUser();
+
+        if (editingUser != null && !viewModel.IsEditMode(currentUser))
+        {
+            await ShowDialog("Scheduler Under Edit", $"The Scheduler is currently being edited by\r\n{editingUser?.Username ?? "NULL"}");
+        }
+        else
+        {
+            result = true;
+        }
+
+        return result;
+    }
+
     public async Task<string?> ShowTextFieldDialog(string title, string description, string fieldName)
     {
         bool wasLoading = false;
@@ -125,6 +176,23 @@
         return result.Canceled ?
             null : 
             (string?)result.Data;
+    }
+
+    public async Task ReadyTooltip(Task<TooltipProperties> executionProps)
+    {
+        await tooltipService.ReadyTooltip(executionProps);
+    }
+
+    public void CancelTooltip()
+    {
+        tooltipService.CancelTooltip();
+    }
+
+    public Tuple<MudBlazor.Placement, string> GetDefaultTooltipPlacement(MouseEventArgs e)
+    {
+        var placement = Placement.Bottom;
+        var style = TooltipProperties.GetLocationStyle(e);
+        return new Tuple<Placement, string>(placement, style);
     }
 
     public void ShowSnackbarSuccess(string title = "Success")
@@ -148,6 +216,17 @@
                 config.SnackbarVariant = Variant.Filled;
             });
     }
+
+    public void SwitchClicked()
+    {
+        AuthService.SwitchUser();
+    }
+
+    public bool CheckSchedulerIsEditMode(SchedulerViewModel viewModel)
+    {
+        return viewModel.IsEditMode(currentUser);
+    }
+
 
     public async Task RunWithLoading(Func<Task> operation) => await loadService.RunWithLoading(operation);
 

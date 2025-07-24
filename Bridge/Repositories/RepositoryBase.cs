@@ -6,12 +6,12 @@ namespace Bridge.Repositories
 {
     public class RepositoryBase
     {
-        protected AuthorisationService authService;
+        protected IAuthorisationService authService;
         protected UndoService undoService;
         protected JsonSerialiseService jsonSerialiseService;
         IActionLogRepository actionLogRepo;
 
-        public RepositoryBase(AuthorisationService authService,
+        public RepositoryBase(IAuthorisationService authService,
             IActionLogRepository actionLogRepo,
             UndoService undoService,
             JsonSerialiseService jsonSerialiseService)
