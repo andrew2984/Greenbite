@@ -36,7 +36,7 @@ var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 builder.Configuration
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);
+        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true); 
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
