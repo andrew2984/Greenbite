@@ -13,24 +13,27 @@ namespace Bridge.ViewModels
     public class OrdersViewModel : ViewModelBase
     {
         public List<OrderItem> OrderItems { get; set; } = new();
-        public List<OrderPendingQuote> PendingQuotes { get; set; } = new();
+        public List<OrderInProgress> OrdersInProgress { get; set; } = new();
         public Dictionary<string, decimal> TestHouseDict { get; set; } = new();
         public Dictionary<string, ProgressBar> ExpenditureBarDict { get; set; } = new();
         public DateTime SelectedDate { get; set; }
         public IOrdersRepository ordersRepo { get; set; }
+        public ISchedulerRepository schedulerRepo { get; set; }
         public string GetRouteName(string route) => OrdersStatic.RouteNameDict[route];
 
         public readonly Dictionary<string, Type> ComponentMap = new Dictionary<string, Type>
         {
             { OrdersStatic.History.Parameter, typeof(OrdersTable) },
-            { OrdersStatic.PendingQuotes.Parameter, typeof(OrdersPendingQuotes) },
+            { OrdersStatic.OrdersInProgress.Parameter, typeof(OrdersInProgress) },
             /*{ OrdersStatic.PendingPurchaseOrders.Parameter, typeof(OrdersPendingPurchaseOrders) }*/
         };
 
         public OrdersViewModel(IOrdersRepository ordersRepo,
+            ISchedulerRepository schedulerRepo,
             IMapper mapper) : base(mapper)
         {
             this.ordersRepo = ordersRepo;
+            this.schedulerRepo = schedulerRepo;
 
             SelectedDate = DateTime.Now.AddDays(-14);
         }
@@ -61,7 +64,12 @@ namespace Bridge.ViewModels
                     .ToDictionary();
             }
 
-            PendingQuotes = await ordersRepo.GetAllPendingQuotes();
+            OrdersInProgress = await ordersRepo.GetAllOrdersInProgress();
+
+            foreach (var quote in OrdersInProgress)
+            {
+                quote.ScheduleItems = await schedulerRepo.GetDropZoneScheduleItemsByTENumber((int)quote.ScheduleItems.First().TENumber);
+            }
         }
 
         private ProgressBar GetTestHouseExpenditureBar(string testHouse)
@@ -74,6 +82,11 @@ namespace Bridge.ViewModels
             float progress = (float)((testHouseExpenditure * 100) / topExpenditure);
 
             return new ProgressBar(progress, MudBlazor.Color.Info);
+        }
+
+        public async Task UpdateOrderInProgress(OrderInProgress orderInProgress)
+        {
+            await ordersRepo.UpdateOrderInProgress(orderInProgress);
         }
     }
 }

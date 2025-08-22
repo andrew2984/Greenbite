@@ -17,15 +17,13 @@
 <p style="font-size:18px"><b>Version @($"0.{version}.{subVersion}") Changelog &#x1F389:</b></p>
 
 <ol style="margin-left: 44px; font-size:14px">
-    <li>Added in Edit Mode which is activated by clicking the eye icon in the Scheduler title</li>
-    <li>Edit Mode should only be set for one user at a time</li>
-    <li>While a user is in Edit Mode, other users are unable to make changes</li>
-    <li>Refreshing the Scheduler should now retain the currently selected date and view mode</li>
-    <li>Fixed bug where Scheduler would sometimes refresh itself when moving pills around</li>
+    <li>When Scheduler is being edited by a user, it now shows their full name instead of their username</li>
+    <li>Dropping a pill in the white spaces around a blank cell now drops it at the last calculated location instead of canceling</li>
+    <li>Scheduler page should no longer be 'stuck' in drag mode sometimes</li>
 </ol>
 
 @code {
-    private int version = 3;
+    private int version = 4;
     private int subVersion = 0;
     private string username = "";
 

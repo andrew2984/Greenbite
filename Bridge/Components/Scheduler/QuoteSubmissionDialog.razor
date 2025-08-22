@@ -1,5 +1,6 @@
 ﻿@using System.Text.RegularExpressions
 @using System.Web
+@using Bridge.Components.Layout.Shared.SubViewBase
 @using Bridge.Models.Orders
 @using Bridge.Services
 @using Bridge.Components.Layout.Shared
@@ -12,7 +13,7 @@
 @inject IOrdersRepository orderRepo
 @inject EmailControllerService emailControllerService
 @inject TENumberToStringService teStringService
-@inherits ViewBase
+@inherits SchedulerViewBase
 
 <MudDialog>
     <TitleContent>
@@ -273,17 +274,17 @@
 
         var selectedItemIds = SubcontractScheduleItems.Where(x => selectedTEs.Contains(x.TENumber ?? -1)).Select(x => x.ScheduleItemId).ToList();
 
-        var newQuote = new OrderPendingQuote()
+        var newQuote = new OrderInProgress()
             {
-                QuoteEmail = selectedEmailBytes,
+                QuoteFile = selectedEmailBytes,
                 QuoteFileName = selectedEmailName,
-                DateSent = DateTime.Now,
+                DateStarted = DateTime.Now,
                 QuotePrice = quote,
                 TestHouseId = selectedTestHouse.TestHouseId,
                 ScheduleItemIds = selectedItemIds
             };
 
-        await orderRepo.CreatePendingQuote(newQuote);
+        await orderRepo.CreateOrderInProgress(newQuote);
 
         ShowSnackbarSuccess();
 

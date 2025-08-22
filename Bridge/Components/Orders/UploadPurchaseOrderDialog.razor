@@ -1,0 +1,91 @@
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models.Orders
+@using Bridge.Services
+@inject TENumberToStringService teStringService
+@inject FileHandlerService fileHandlerService
+@inherits ViewBase
+
+<MudDialog>
+    <TitleContent>
+        <MudText Class="large-text-size bold-text">Upload Purchase Order - @(teStringService.GetTENumberString(OrderInProgress.ScheduleItems.First().TENumber))</MudText>
+    </TitleContent>
+    <DialogContent>
+        <div>
+            <MudStack>
+                <MudFileUpload T="IBrowserFile"
+                               FilesChanged="FilesChanged">
+                    <ActivatorContent>
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.CloudUpload">
+                            <MudText Class="default-text-size">Upload Purchase Order</MudText>
+                        </MudButton>
+                    </ActivatorContent>
+                </MudFileUpload>
+                
+                @if (!string.IsNullOrWhiteSpace(purchaseOrderFileName))
+                {
+                    <MudText Class="small-text-size bold-text">@purchaseOrderFileName</MudText>
+                }
+            </MudStack>
+
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Success"
+                   OnClick="Submit_Clicked"
+                   Variant="Variant.Filled">Submit</MudButton>
+        <MudButton Color="Color.Warning"
+                   OnClick="Skip_Clicked"
+                   Variant="Variant.Filled">Skip</MudButton>
+        <MudButton Color="Color.Error"
+                   OnClick="Close_Clicked"
+                   Variant="Variant.Filled">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] public IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter] public OrderInProgress OrderInProgress { get; set; }
+
+    private byte[] purchaseOrderFileBytes;
+    private string purchaseOrderFileName;
+
+    // 5MB
+    private long maxFileSize = 1024 * 1024 * 5;
+
+    public async Task FilesChanged(IBrowserFile file)
+    {
+        if (file.Size > maxFileSize)
+        {
+            await ShowDialog("Max Size Exceeded", "Please ensure that the file is less than 5MB");
+            return;
+        }
+
+        var fileBytes = await fileHandlerService.ReadBytes(file, maxFileSize);
+
+        purchaseOrderFileBytes = fileBytes;
+        purchaseOrderFileName = file.Name;
+
+        StateHasChanged();
+    }
+
+    public void Submit_Clicked()
+    {
+        OrderInProgress.PurchaseOrderFile = purchaseOrderFileBytes;
+        OrderInProgress.PurchaseOrderFileName = purchaseOrderFileName;
+
+        MudDialog.Close();
+    }
+
+    public void Skip_Clicked()
+    {
+        MudDialog.Close();
+    }
+
+    public void Close_Clicked()
+    {
+        MudDialog.Cancel();
+    }
+}

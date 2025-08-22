@@ -194,7 +194,7 @@
     [Parameter]
     public List<TestHouse> TestHouses { get; set; }
 
-    private List<OrderPendingQuote> pendingQuotes;
+    private List<OrderInProgress> pendingQuotes;
     private TestHouse selectedTestHouse;
     private string testHouseName;
     private string address;
@@ -217,7 +217,7 @@
     {
         TestHouses = await ViewModel.GetTestHouses();
 
-        pendingQuotes = await ordersRepo.GetAllPendingQuotes();
+        pendingQuotes = await ordersRepo.GetAllOrdersInProgress();
     }
 
     private void RowClicked(DataGridRowClickEventArgs<TestHouse> e)

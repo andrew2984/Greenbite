@@ -118,7 +118,10 @@ namespace Bridge.ViewModels
 
         public void AddDropInProgress(int? teNumber)
         {
-            DropInProgressTEs.Add(teNumber);
+            if (!CheckDropInProgress(teNumber))
+            {
+                DropInProgressTEs.Add(teNumber);
+            }
         }
 
         public void RemoveDropInProgress(int? teNumber)
@@ -129,8 +132,11 @@ namespace Bridge.ViewModels
             }
         }
 
-        public bool CheckDropInProgress(int? teNumber)
+        public bool CheckDropInProgress(int? teNumber = null)
         {
+            if (teNumber is null && DragPayload != null)
+                teNumber = DragPayload.TENumber;
+
             return DropInProgressTEs.Contains(teNumber);
         }
 
@@ -600,6 +606,11 @@ namespace Bridge.ViewModels
             InvokeUpdateListDropZone.Invoke(null, null);
 
             await PopulateSchedules();
+        }
+
+        public void UpdateListDropZone()
+        {
+            InvokeUpdateListDropZone.Invoke(null, null);
         }
 
         public async Task RemoveCustomCell(ScheduleItem scheduleItem)

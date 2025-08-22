@@ -3,34 +3,45 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h5">Confirmation</MudText>
+        <MudText Class="large-text-size bold-text" Typo="Typo.h5">@Title</MudText>
     </TitleContent>
     <DialogContent>
         <MudText>
             <div>
-                @(GetHTMLText())
+                <MudText Class="default-text-size">@(GetHTMLText())</MudText>
             </div>
         </MudText>
     </DialogContent>
     <DialogActions>
         <MudButton Color="Color.Success"
-                   OnClick="Yes"
-                   Variant="Variant.Filled">Yes</MudButton>
+                   OnClick="YesClicked"
+                   Variant="Variant.Filled">
+            <MudText Class="default-text-size">@Yes</MudText>
+            </MudButton>
         <MudButton Color="Color.Error"
-                   OnClick="No"
-                   Variant="Variant.Filled">No</MudButton>
+                   OnClick="NoClicked"
+                   Variant="Variant.Filled">
+            <MudText Class="default-text-size">@No</MudText>
+            </MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
 
-    public void Yes()
+    [Parameter]
+    public string Title { get; set; } = "Confirmation";
+    [Parameter]
+    public string Yes { get; set; } = "Yes";
+    [Parameter]
+    public string No { get; set; } = "No";
+
+    public void YesClicked()
     {
         MudDialog.Close();
     }
 
-    public void No()
+    public void NoClicked()
     {
         MudDialog.Cancel();
     }

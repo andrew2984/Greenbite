@@ -14,7 +14,7 @@
 @inherits ViewBase
 
 <ContextMenu @ref="contextMenu"
-             Id="ordersPendingQuoteContextMenu"
+             Id="ordersInProgressContextMenu"
              AutoHideEvent="AutoHideEvent.MouseUp"
              OnAppearing="OnMenuOpen"
              OnHiding="OnMenuHide">
@@ -24,7 +24,7 @@
 @code {
     public List<WorkloadItem> WorkloadItems { get; set; }
 
-    public OrderPendingQuote PendingQuote { get; set; }
+    public OrderInProgress OrderInProgress { get; set; }
 
     private ContextMenu contextMenu;
 
@@ -35,11 +35,11 @@
         if (e.ContextMenuTrigger is null)
         {
             var data = (Dictionary<string, object>)e.Data;
-            PendingQuote = (OrderPendingQuote)data["PendingQuote"];
+            OrderInProgress = (OrderInProgress)data["OrderInProgress"];
         }
         else
         {
-            PendingQuote = (OrderPendingQuote)e.ContextMenuTrigger.Attributes["PendingQuote"];
+            OrderInProgress = (OrderInProgress)e.ContextMenuTrigger.Attributes["OrderInProgress"];
         }
     }
 
@@ -49,21 +49,21 @@
 
     public async Task AcceptedClicked()
     {
-        PendingQuote.ScheduleItemIds = PendingQuote.ScheduleItems.Select(x => x.ScheduleItemId).ToList();
+        OrderInProgress.ScheduleItemIds = OrderInProgress.ScheduleItems.Select(x => x.ScheduleItemId).ToList();
         var deps = await depRepo.GetAllDepartments();
 
-        List<ScheduleItem> items = await repo.GetDropZoneScheduleItemsByTENumber(PendingQuote.ScheduleItems.First().TENumber ?? 0);
+        List<ScheduleItem> items = await repo.GetDropZoneScheduleItemsByTENumber(OrderInProgress.ScheduleItems.First().TENumber ?? 0);
 
         var newOrderItem = new OrderItem()
         {
             DateSent = DateTime.Now,
             DepartmentId = deps.First(x => x.DepartmentNumber == items.Last().TestEquipment.DepartmentNumber).DepartmentId,
-            Price = PendingQuote.QuotePrice ?? 0,
-            TestHouseId = PendingQuote.TestHouseId,
-            ScheduleItemId = PendingQuote.ScheduleItems.Last().ScheduleItemId
+            Price = OrderInProgress.QuotePrice ?? 0,
+            TestHouseId = OrderInProgress.TestHouseId,
+            ScheduleItemId = OrderInProgress.ScheduleItems.Last().ScheduleItemId
         };
         await ordersRepo.CreateOrderItem(newOrderItem);
-        await ordersRepo.DeletePendingQuote(PendingQuote);
+        await ordersRepo.DeleteOrderInProgress(OrderInProgress);
 
         ShowSnackbarSuccess("Success");
 

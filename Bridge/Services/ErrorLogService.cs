@@ -7,27 +7,36 @@ namespace Bridge.Services
     public class ErrorLogService(IActionLogRepository logRepo)
     {
         private bool isErrorLogged = false;
-        private int charLimit = 250;
+        private int charLimit = 500;
 
-        public async Task CreateErrorLog(Exception exception, int userId)
+        public async Task<ActionLog> CreateErrorLog(Exception exception, int userId)
         {
+            var objName = exception.GetType().Name;
+            var oldJson = exception.Message;
+            var newJson = exception.StackTrace ?? "Missing Stack Trace";
+
+            var newLog = new ActionLog()
+            {
+                DateTime = DateTime.Now,
+                InnerObjectId = -1,
+                ObjectName = objName,
+                OldObjectJson = oldJson.Substring(0, Math.Min(oldJson.Length, charLimit)),
+                NewObjectJson = newJson.Substring(0, Math.Min(newJson.Length, charLimit)),
+                IsUndo = false,
+                UserId = userId
+            };
+
             if (!isErrorLogged)
             {
                 isErrorLogged = true;
 
-                var newLog = new ActionLog()
-                {
-                    DateTime = DateTime.Now,
-                    InnerObjectId = -1,
-                    ObjectName = exception.GetType().Name,
-                    OldObjectJson = exception.Message.Substring(0, charLimit),
-                    NewObjectJson = exception.StackTrace?.Substring(0, charLimit) ?? "Missing Stack Trace",
-                    IsUndo = false,
-                    UserId = userId
-                };
-
                 await logRepo.CreateActionLog(newLog);
             }
+
+            newLog.OldObjectJson = oldJson;
+            newLog.NewObjectJson = newJson;
+
+            return newLog;
         }
     }
 }

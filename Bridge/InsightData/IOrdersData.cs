@@ -11,8 +11,8 @@ namespace Bridge.InsightData
         [Sql("Order_Create")]
         Task<int> CreateOrderItem(OrderItem orderItem);
 
-        [Sql("PendingQuote_Create")]
-        Task<int> CreatePendingQuote(OrderPendingQuote quote);
+        [Sql("OrderInProgress_Create")]
+        Task<int> CreateOrderInProgress(OrderInProgress quote);
         #endregion
 
         #region Read
@@ -20,10 +20,10 @@ namespace Bridge.InsightData
         [Recordset(typeof(OrderItem), typeof(Department), typeof(TestHouse))]
         Task<List<OrderItem>> GetAllOrderItems();
 
-        [Sql("PendingQuote_Read_All")]
-        [Recordset(0, typeof(OrderPendingQuote), typeof(TestHouse), Id = "PendingQuoteId")]
-        [Recordset(1, typeof(ScheduleItem), IsChild = true, Into = "ScheduleItems", Id = "PendingQuoteId")]
-        Task<List<OrderPendingQuote>> GetAllPendingQuotes();
+        [Sql("OrderInProgress_Read_All")]
+        [Recordset(0, typeof(OrderInProgress), typeof(TestHouse), Id = "OrderInProgressId")]
+        [Recordset(1, typeof(ScheduleItem), IsChild = true, Into = "ScheduleItems", Id = "OrderInProgressId")]
+        Task<List<OrderInProgress>> GetAllOrdersInProgress();
 
         [Sql("Order_Read_ByDate")]
         [Recordset(typeof(OrderItem), typeof(Department), typeof(TestHouse))]
@@ -33,14 +33,17 @@ namespace Bridge.InsightData
         #region Update
         [Sql("Order_Update")]
         Task<List<OrderItem>> UpdateOrderItem(OrderItem orderItem);
+
+        [Sql("OrderInProgress_Update")]
+        Task<OrderInProgress> UpdateOrderInProgress(OrderInProgress orderInProgress);
         #endregion
 
         #region Delete
         [Sql("Order_Delete")]
         Task DeleteOrderItem(int orderItemId);
 
-        [Sql("PendingQuote_Delete")]
-        Task DeletePendingQuote(OrderPendingQuote quote);
+        [Sql("OrderInProgress_Delete")]
+        Task DeleteOrderInProgress(OrderInProgress quote);
         #endregion
     }
 }

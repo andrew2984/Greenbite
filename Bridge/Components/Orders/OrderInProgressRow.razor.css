@@ -1,0 +1,48 @@
+﻿::deep .row-stack {
+    padding: 8px 14px 12px 14px;
+}
+
+::deep .main-stack {
+    width: 100%;
+    align-items: center;
+}
+
+::deep .sub-stack {
+    width: 2%;
+    align-items: center;
+}
+
+::deep .status-name {
+    color: darkgray;
+    overflow: visible;
+    line-height: 1.2em;
+    white-space: nowrap;
+    text-align: center;
+    transform: translateY(-4px);
+}
+
+::deep .stack-one-line-status {
+    transform: translateY(4px);
+}
+
+::deep .stack-two-line-status {
+    transform: translateY(8px);
+}
+
+.title-min-width {
+    min-width: 8vh;
+    padding-right: 2vh;
+}
+
+.dep-no-min-width {
+    min-width: 12vh;
+    padding-right: 2vh;
+}
+
+::deep .progress-bar:not(.mud-progress-linear-buffer)::before {
+    background-color: gray; /* Off colour */
+}
+
+::deep .view-docs-button {
+    background-color: rgb(0,40,80);
+}

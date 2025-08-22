@@ -1,5 +1,6 @@
 ﻿@using Bridge.Components.Interfaces
 @using Bridge.Components.Layout.Shared
+@using Bridge.Components.Layout.Shared.SubViewBase
 @using Bridge.Models.Scheduler
 @using Bridge.Models.Static
 @using Bridge.Models.UI
@@ -11,7 +12,7 @@
 @inject TENumberToStringService TENumberService
 @inject IJSRuntime JsRuntime
 @implements IScheduleDragDrop
-@inherits ViewBase
+@inherits SchedulerViewBase
 @rendermode InteractiveServer
 
 @if (isPreview)
@@ -403,7 +404,7 @@ else
 
     private async Task OnRunClick()
     {
-        bool canEdit = await ShouldContinueTechnicianAuthorisedEdit(ViewModel);
+        bool canEdit = await ShouldContinueTechnicianAuthorisedEdit();
 
         if (!canEdit)
             return;
@@ -432,7 +433,7 @@ else
 
     private async Task HandleDragStart(ScheduleItem scheduleItem)
     {
-        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel, true);
+        bool canEdit = await ShouldContinueSchedulerEdit(true);
 
         if (!canEdit)
             return;
@@ -476,15 +477,6 @@ else
         }
     }
 
-    // public async Task HandleDragLeave(int destinationEmployeeId, float destinationStartHour)
-    // {
-    //     if (ViewModel.DragPayload != null && IsInGrid)
-    //     {
-    //         if (ViewModel.InvokeStateHasChanged != null)
-    //             await InvokeAsync(ViewModel.InvokeStateHasChanged);
-    //     }
-    // }
-
     public async Task HandleDrop(int destinationEmployeeId, float destinationStartHour)
     {
         var payload = ViewModel.DragPayload;
@@ -498,64 +490,7 @@ else
 
                 if (IsInGrid)
                 {
-                    var bundles = ViewModel.GetBundledBlankItemCellStartHours(EmployeeId, AdditionalDays);
-                    var correctedStartHour = ViewModel.SetMostSuitableScheduleDrop(bundles, destinationStartHour, payload.EstimatedDuration, destinationEmployeeId, AdditionalDays);
-                    if (correctedStartHour < 0)
-                    {
-                        payload = null;
-                        ViewModel.IsDragging = false;
-                        ShowSnackbarError("Invalid Drop");
-                    }
-                    else
-                    {
-                        var scheduleItem = ViewModel.DragPayload;
-                        int scheduleItemId = ViewModel.DragPayload.ScheduleItemId;
-                        float? duration = ViewModel.DragPayload.EstimatedDuration;
-                        var conflictState = await ViewModel.ScheduleConflictState(destinationEmployeeId, ViewModel.SelectedDate, correctedStartHour, duration, scheduleItemId, AdditionalDays, scheduleItem);
-                        bool performDrop = false;
-                        switch (conflictState.Result)
-                        {
-                            case SchedulerConflictEnum.NoIssue:
-                                performDrop = true;
-                                break;
-                            case SchedulerConflictEnum.HasConflict:
-                                performDrop = await ShowConfirmation($"This will shuffle {conflictState.Conflicts.Count} tasks.\nDo you want to continue?");
-                                break;
-                            case SchedulerConflictEnum.ExceedsAndShowConfirmation:
-                                //performDrop = await ShowConfirmation("This will exceed the daily calendar limit.\nDo you want this job to continue into the following days?");
-                                performDrop = true;
-                                break;
-                            case SchedulerConflictEnum.HasConflictWithLocked:
-                                var conflict = conflictState.Conflicts.First();
-
-                                if (conflict.IsAnnualLeave)
-                                {
-                                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
-                                    await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with annual leave:\n{name}");
-                                }
-                                else
-                                {
-                                    var name = TENumberService.GetTENumberString(conflict.TENumber, conflict.CustomName);
-                                    var date = conflict.StartDate?.ToString("dd/MM/yy");
-                                    await ShowDialog("Scheduling Conflict", $"There is a scheduling conflict with a locked task:\n{name} on {date} at {conflict.StartHour}h");
-                                }
-                                break;
-                        }
-
-                        if (performDrop)
-                        {
-                            if (conflictState.Result == SchedulerConflictEnum.NoIssue || conflictState.ShuffledItems.Count == 1)
-                                await ViewModel.ScheduleItemDropped(payload, destinationEmployeeId, correctedStartHour, ViewModel.SelectedDate, duration, AdditionalDays, scheduleItem);
-                            else if (isNewItem)
-                            {
-                                await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems, scheduleItem);
-                            }
-                            else
-                            {
-                                await ViewModel.ScheduleItemsShuffled(conflictState.ShuffledItems);
-                            }
-                        }
-                    }
+                    await HandleDropInGrid(payload, isNewItem, AdditionalDays, destinationStartHour, destinationEmployeeId);
                 }
                 else if (IsSubcontractRow)
                 {
@@ -579,8 +514,6 @@ else
                     ViewModel.TENumberToRemove = payload.TENumber ?? 0;
                     await InvokeAsync(ViewModel.RemoveFromWorkload);
                 }
-
-                ViewModel.RemoveDropInProgress(payload.TENumber);
             });
         }
     }

@@ -8,7 +8,7 @@
 @inject NavigationManager NavigationManager
 @inject ISnackbar Snackbar
 @inject IAuthorisationService AuthService
-@inject IJSRuntime JsRuntime
+@inject IJSRuntime JSRuntime
 @inject HaloAuthorisation haloAuth
 @inject HaloAccessTokenService haloService
 @inject LoadingOverlayService loadService
@@ -24,9 +24,9 @@
 
     public async Task AuthenticateHalo(bool firstRender)
     {
-        bool hasToken = await haloService.HasAccessTaken(JsRuntime);
+        bool hasToken = await haloService.HasAccessTaken(JSRuntime);
         if (firstRender && !hasToken)
-            await haloAuth.AuthenticateUser(JsRuntime, NavigationManager);
+            await haloAuth.AuthenticateUser(JSRuntime, NavigationManager);
     }
 
     public async Task<User> GetUser()
@@ -44,6 +44,29 @@
         var user = await GetUser();
 
         return user is null ? 0 : user.UserId;
+    }
+
+    public async Task<bool> CheckUserHasRole(User user, int role)
+    {
+        var hasRole = await AuthService.QueryUserHasRole(role);
+
+        return hasRole;
+    }
+
+    public async Task<bool> CheckUserHasRole(User user, IEnumerable<int> roles, bool requiresAll = false)
+    {
+        bool result = false;
+
+        if (requiresAll)
+        {
+            result = await AuthService.QueryUserHasGivenRoles(roles.ToList());
+        }
+        else
+        {
+            result = await AuthService.QueryUserHasOneOfRoles(roles.ToList());
+        }
+
+        return result;
     }
 
     public async Task ShowDialog(string title, string text, bool shouldWait = true)
@@ -68,18 +91,18 @@
             await ResumeLoadOverlay();
     }
 
-    public async Task<bool> ShowConfirmation(string text)
+    public async Task<bool> ShowConfirmation(string text, string title = "Confirmation", string yes = "Yes", string no = "No")
     {
         bool wasLoading = false;
         if (loadService.IsLoading)
         {
             await PauseLoadOverlay();
             wasLoading = true;
-
         }
 
         DialogOptions format = new DialogOptions() { BackdropClick = false };
-        var dialog = await DialogService.ShowAsync<YesNoDialog>(text);
+        var parameters = new DialogParameters<YesNoDialog> { { x => x.Title, title }, { x => x.Yes, yes }, { x => x.No, no } };
+        var dialog = await DialogService.ShowAsync<YesNoDialog>(text, parameters, format);
         var result = await dialog.Result;
 
         if (wasLoading)
@@ -105,55 +128,6 @@
             await ResumeLoadOverlay();
 
         return !result.Canceled;
-    }
-
-    public async Task<bool> ShouldContinueSchedulerEdit(SchedulerViewModel viewModel, bool failEnter = false)
-    {
-        bool result = false;
-
-        var editingUser = viewModel.GetCurrentEditingUser();
-
-        if (editingUser != null && !viewModel.IsEditMode(currentUser))
-        {
-            await ShowDialog("Scheduler Under Edit", $"The Scheduler is currently being edited by\r\n{editingUser?.Username ?? "NULL"}");
-        }
-        else if (viewModel.IsEditMode(currentUser))
-        {
-            result = true;
-        }
-        else
-        {
-            bool shouldSetEdit = await ShowConfirmation($"You are not in edit mode.\r\nWould you like to enter edit mode?");
-
-            if (shouldSetEdit)
-            {
-                result = !failEnter;
-                viewModel.SetIsEditMode(currentUser);
-
-                if (viewModel.InvokeStateHasChanged != null)
-                    await InvokeAsync(viewModel.InvokeStateHasChanged);
-            }
-        }
-
-        return result;
-    }
-
-    public async Task<bool> ShouldContinueTechnicianAuthorisedEdit(SchedulerViewModel viewModel)
-    {
-        bool result = false;
-
-        var editingUser = viewModel.GetCurrentEditingUser();
-
-        if (editingUser != null && !viewModel.IsEditMode(currentUser))
-        {
-            await ShowDialog("Scheduler Under Edit", $"The Scheduler is currently being edited by\r\n{editingUser?.Username ?? "NULL"}");
-        }
-        else
-        {
-            result = true;
-        }
-
-        return result;
     }
 
     public async Task<string?> ShowTextFieldDialog(string title, string description, string fieldName)
@@ -222,11 +196,26 @@
         AuthService.SwitchUser();
     }
 
-    public bool CheckSchedulerIsEditMode(SchedulerViewModel viewModel)
+    public async Task DownloadFile(string fileName, byte[] byteArray)
     {
-        return viewModel.IsEditMode(currentUser);
+        await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Path.GetExtension(fileName), byteArray);
     }
 
+    public async Task DownloadFileOrOpenPDF(string fileName, byte[] byteArray)
+    {
+        if (Path.GetExtension(fileName).ToLower() == ".pdf")
+        {
+            // string base64 = Convert.ToBase64String(byteArray);
+            // string url = $"data:application/pdf;base64,{base64}";
+            // await JSRuntime.InvokeVoidAsync("open", url, "_blank");
+
+            await DownloadFile(fileName, byteArray);
+        }
+        else
+        {
+            await DownloadFile(fileName, byteArray);
+        }
+    }
 
     public async Task RunWithLoading(Func<Task> operation) => await loadService.RunWithLoading(operation);
 

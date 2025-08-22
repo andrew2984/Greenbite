@@ -1,10 +1,12 @@
 ﻿
+
+
 -- =============================================
 -- Author:		<Author,,Name>
 -- Create date: <Create Date,,>
 -- Description:	<Description,,>
 -- =============================================
-CREATE PROCEDURE [dbo].[PendingQuote_Read_All]
+CREATE PROCEDURE [dbo].[TEDb_CalibrationTypes_Read_All]
 	-- Add the parameters for the stored procedure here
 AS
 BEGIN
@@ -13,16 +15,5 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	SELECT * FROM [dbo].[PendingQuote] p
-	LEFT JOIN [TestHouse] t
-	ON p.TestHouseId = t.TestHouseId
-	WHERE p.[IsDeleted] = 0
-
-	SELECT p.[PendingQuoteId], s.* FROM [dbo].[PendingQuote] p
-	LEFT JOIN [ScheduleItemPendingQuote] sp
-	ON p.PendingQuoteId = sp.PendingQuoteId
-	LEFT JOIN [ScheduleItem] s
-	ON s.ScheduleItemId = sp.ScheduleItemId
-	WHERE p.[IsDeleted] = 0
-
+	SELECT [Cal ID] AS 'CalibrationTypeId', [CalTypeDesc] AS 'CalibrationTypeDescription' FROM [TE-Dev].[dbo].[Calibration_Types]
 END

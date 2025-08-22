@@ -1,22 +1,51 @@
 ﻿@using Bridge.Models
 @using Bridge.Repositories.Contracts
 @using Bridge.Services
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@using System.Web
 @inherits ErrorBoundary
 @inject ErrorLogService ErrorLogService
 @inject IActionLogRepository logRepo
 @inject IAuthorisationService authService
 
-@base.ChildContent
+@if (!showError)
+{
+    @base.ChildContent
+}
+else
+{
+    <p style="font-size:18px"><b>ERROR:</b></p>
+
+    <ol style="margin-left: 44px; font-size:14px">
+        <li>DateTime: @(actionLog?.DateTime)</li>
+        <li>
+            @(actionLog?.ObjectName):
+            @((MarkupString)Regex.Replace(
+                HttpUtility.HtmlEncode(actionLog?.OldObjectJson), "\r?\n|\r", "<br />"))
+            @((MarkupString)Regex.Replace(
+                HttpUtility.HtmlEncode(actionLog?.NewObjectJson), "\r?\n|\r", "<br />"))
+        </li>
+        <li>UserId: @(actionLog?.UserId)</li>
+    </ol>
+}
 
 @code {
+    protected private bool showError = false;
+    protected ActionLog? actionLog = null;
+
     protected override async Task OnErrorAsync(Exception exception)
     {
+        showError = true;
+
         await base.OnErrorAsync(exception);
 
         var user = await authService.GetCurrentUser();
 
         int userId = user?.UserId ?? 0;
 
-        await ErrorLogService.CreateErrorLog(exception, user.UserId);
+        actionLog = await ErrorLogService.CreateErrorLog(exception, user.UserId);
+
+        StateHasChanged();
     }
 }

@@ -1,11 +1,15 @@
 ﻿@attribute [Route(PageRoutesMain.FOR)]
 @using Bridge.Components.Layout.Shared
 @using Bridge.Models.Static
+@inject IJSRuntime JSRuntime
 @inherits ViewBase
 
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await AuthenticateHalo(firstRender);
+        string url = $"https://roxtra.tuev-sued.com/Roxtra/index.aspx?FileID=116670";
+        await JSRuntime.InvokeVoidAsync("open", url, "_blank");
+
+        //await AuthenticateHalo(firstRender);
     }
 }

@@ -1,12 +1,15 @@
-﻿@using Bridge.Models.Scheduler
+﻿@using Bridge.Components.Layout.Shared.SubViewBase
+@using Bridge.Models.Scheduler
 @using Bridge.ViewModels
 @inject SchedulerViewModel ViewModel
+@inherits SchedulerViewBase
 @implements IAsyncDisposable
 @rendermode InteractiveServer
 
 <div class="@GetClasses()"
      style="@ViewModel.GetCustomDayWidth(AdditionalDays)"
-     ondragover="event.preventDefault();">
+     ondragover="event.preventDefault();"
+     @ondrop=HandleDropOutOfBounds>
     @foreach (var work in ScheduleItems.OrderBy(x => x.StartHour))
     {
         if (ShouldShowByPayload(work))
@@ -130,6 +133,30 @@
             result += " not-day";
 
         return result;
+    }
+
+    public async Task HandleDropOutOfBounds()
+    {
+        var payload = ViewModel.DragPayload;
+        bool isNewItem = ViewModel.IsNewScheduleItem;
+
+        if (payload != null &&
+            !ViewModel.CheckDropInProgress(payload.TENumber))
+        {
+            await RunWithLoading(async () =>
+            {
+                await HandleDropInGrid(payload, isNewItem, ViewModel.PayloadDestinationAdditionalDays, ViewModel.PayloadDestinationStartHour, ViewModel.PayloadDestinationEmployeeId);
+
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+                if (isNewItem && ViewModel.RemoveFromWorkload != null)
+                {
+                    ViewModel.TENumberToRemove = payload.TENumber ?? 0;
+                    await InvokeAsync(ViewModel.RemoveFromWorkload);
+                }
+            });
+        }
     }
 
     public async ValueTask DisposeAsync()
