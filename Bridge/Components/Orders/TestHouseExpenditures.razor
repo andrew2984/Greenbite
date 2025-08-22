@@ -11,7 +11,7 @@
 
 <MudStack>
     <MudStack Row="true">
-        <MudText Typo="Typo.h5" Style="font-weight:bold;">Test House Expenditures</MudText>
+        <MudText Class="larger-text-size" Style="font-weight:bold;">Test House Expenditures</MudText>
         @* <MudTextField T="string"
                       Label="Filter"
                       ValueChanged="FilterValueChanged"
@@ -25,7 +25,7 @@
     {
         <MudGrid>
             <MudItem xs="4">
-                <MudText Style="font-weight:bold; font-size: 14px">@pair.Key</MudText>
+                <MudText Class="default-text-size" Style="font-weight:bold;">@pair.Key</MudText>
             </MudItem>
             <MudItem xs="6">
                 <MudProgressLinear Color="pair.Value.Colour"
@@ -35,7 +35,7 @@
                                    Class="mt-1"/>
             </MudItem>
             <MudItem xs="2">
-                <MudText Style="font-weight:bold;">@($"£{ViewModel.TestHouseDict[pair.Key].ToString("0.00")}")</MudText>
+                <MudText Class="default-text-size" Style="font-weight:bold;">@($"£{ViewModel.TestHouseDict[pair.Key].ToString("0.00")}")</MudText>
             </MudItem>
         </MudGrid>
     }

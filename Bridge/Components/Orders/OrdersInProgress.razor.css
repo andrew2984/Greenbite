@@ -1,0 +1,4 @@
+﻿::deep .quotes-stack {
+    overflow: auto;
+    height: calc(90vh - 100px);
+}

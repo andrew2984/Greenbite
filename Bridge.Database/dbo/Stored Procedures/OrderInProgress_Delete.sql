@@ -5,13 +5,12 @@
 -- Create date: <Create Date,,>
 -- Description:	<Description,,>
 -- =============================================
-CREATE PROCEDURE [dbo].[PendingQuote_Delete]
+CREATE PROCEDURE [dbo].[OrderInProgress_Delete]
 	-- Add the parameters for the stored procedure here
-	@TestHouseId int,
-	@QuotePrice money,
-	@QuoteEmail varbinary(MAX),
-	@QuoteFileName nvarchar(MAX),
-	@DateSent datetime,
+	@TestHouseId int NULL,
+	@QuotePrice money NULL,
+	@QuoteFileName nvarchar(MAX) NULL,
+	@DateSent datetime NULL,
 	@ScheduleItemIds ScheduleItemIdList READONLY
 AS
 BEGIN
@@ -20,12 +19,12 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	UPDATE pq
-	SET pq.[IsDeleted] = 1
-	FROM [dbo].[PendingQuote] pq
-	INNER JOIN [ScheduleItemPendingQuote] sipq
-	ON pq.[PendingQuoteId] = sipq.[PendingQuoteId]
-	WHERE sipq.[ScheduleItemId] IN (
+	UPDATE oip
+	SET oip.[IsDeleted] = 1
+	FROM [dbo].[OrderInProgress] oip
+	INNER JOIN [ScheduleItemOrderInProgress] si
+	ON oip.[OrderInProgressId] = si.[OrderInProgressId]
+	WHERE si.[ScheduleItemId] IN (
 		SELECT [ScheduleItemId] FROM @ScheduleItemIds
 	)
 END

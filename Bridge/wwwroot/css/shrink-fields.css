@@ -21,6 +21,48 @@
     transform: translate(12px, 4px) scale(0.75) !important;
 }
 
+.shrink-field .mud-input-adornment {
+    margin: 0px !important;
+    margin-inline-start: 0px !important;
+}
+
+.shrink-field .mud-input-adorned-start {
+    padding-left: 4px !important;
+    padding-inline-start: 4px !important;
+}
+
+.shrink-field .mud-input-adornment .mud-typography {
+    font-size: calc(4px + 1vh) !important;
+    transform: translateY(calc(4px + 0.1vh)) !important;
+}
+
+.dense-field .mud-input-control-input-container .mud-input .mud-input-root {
+    padding: 6px !important;
+    mask-image: none !important;
+}
+
+.dense-field .mud-input-control-input-container .mud-input-underline {
+    margin-top: 0px !important;
+}
+
+.dense-field .mud-input-label {
+    font-size: calc(4px + 1vh) !important;
+}
+
+.dense-field .mud-input-slot {
+    font-size: calc(5px + 1vh) !important;
+}
+
+.dense-field .mud-input-adornment {
+    margin: 0px !important;
+    margin-inline-start: 0px !important;
+}
+
+.dense-field .mud-input-adorned-start {
+    padding-left: 4px !important;
+    padding-inline-start: 4px !important;
+}
+
 .disable-field-buttons .mud-button-root {
     pointer-events: none;
 }

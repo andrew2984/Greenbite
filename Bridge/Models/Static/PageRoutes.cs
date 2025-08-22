@@ -30,6 +30,11 @@ namespace Bridge.Models.Static
         public const string SchedulerSections = "scheduler/{SchedulerViewMode}/{SchedulerSelectedDate}";
     }
 
+    public static class PageRouteAssetsStatic
+    {
+        public const string AssetsSections = "asset/{TENumber}";
+    }
+
     // Buttons on left of bar
     public static class PageRoutesMain
     {
@@ -45,6 +50,7 @@ namespace Bridge.Models.Static
         public const string Labels = "labels";
         public const string ExtensionRequests = "extension-requests";
         public const string Commissioning = "commissioning";
+        public const string Assets = "assets";
     }
 
     public static class PageRoutesHidden

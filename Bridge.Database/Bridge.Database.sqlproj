@@ -150,9 +150,7 @@
     <Build Include="dbo\User Defined Types\TENumberArea.sql" />
     <Build Include="dbo\Tables\UserPrivilege.sql" />
     <Build Include="dbo\Tables\SchedulerUserCellMode.sql" />
-    <Build Include="dbo\Tables\ScheduleItemPendingQuote.sql" />
     <Build Include="dbo\Tables\Privilege.sql" />
-    <Build Include="dbo\Tables\PendingQuote.sql" />
     <Build Include="dbo\Stored Procedures\WorkPattern_Update.sql" />
     <Build Include="dbo\Stored Procedures\WorkPattern_Delete_OvertimeOnUserDate.sql" />
     <Build Include="dbo\Stored Procedures\WorkPattern_Delete_OvertimeOnUserAfterDate.sql" />
@@ -162,14 +160,11 @@
     <Build Include="dbo\Stored Procedures\ScheduleItem_Update_ItemsShuffled.sql" />
     <Build Include="dbo\Stored Procedures\ScheduleItem_Read_AfterDateAndByUserId.sql" />
     <Build Include="dbo\Stored Procedures\Privilege_Read_All.sql" />
-    <Build Include="dbo\Stored Procedures\PendingQuote_Read_All.sql" />
-    <Build Include="dbo\Stored Procedures\PendingQuote_Create.sql" />
     <Build Include="dbo\User Defined Types\ShuffleResultsTable.sql" />
     <Build Include="dbo\User Defined Types\ScheduleItemIdList.sql" />
     <Build Include="dbo\User Defined Types\PrivilegeIdTable.sql" />
     <Build Include="dbo\Tables\ActionLog.sql" />
     <Build Include="dbo\Stored Procedures\ScheduleItem_Read_ByTENumber.sql" />
-    <Build Include="dbo\Stored Procedures\PendingQuote_Delete.sql" />
     <Build Include="dbo\Stored Procedures\ActionLog_Create.sql" />
     <Build Include="dbo\Stored Procedures\ActionLog_CheckLastActionOnObject.sql" />
     <Build Include="dbo\Stored Procedures\ScheduleItem_Read_ByScheduleItemId.sql" />
@@ -180,5 +175,15 @@
     <Build Include="dbo\Tables\SchedulerTechnicianOrder.sql" />
     <Build Include="dbo\Stored Procedures\SchedulerTechnicianOrder_Upsert.sql" />
     <Build Include="dbo\Stored Procedures\SchedulerTechnicianOrder_Read_ByUserId.sql" />
+    <Build Include="dbo\Tables\ScheduleItemOrderInProgress.sql" />
+    <Build Include="dbo\Tables\OrderInProgress.sql" />
+    <Build Include="dbo\Stored Procedures\TEDb_TestEquipment_Update.sql" />
+    <Build Include="dbo\Stored Procedures\TEDb_TestEquipment_Read_ByTENumber.sql" />
+    <Build Include="dbo\Stored Procedures\TEDb_CalibrationTypes_Read_All.sql" />
+    <Build Include="dbo\Stored Procedures\TEDb_CalibrationProcedures_Read_All.sql" />
+    <Build Include="dbo\Stored Procedures\OrderInProgress_Update.sql" />
+    <Build Include="dbo\Stored Procedures\OrderInProgress_Read_All.sql" />
+    <Build Include="dbo\Stored Procedures\OrderInProgress_Delete.sql" />
+    <Build Include="dbo\Stored Procedures\OrderInProgress_Create.sql" />
   </ItemGroup>
 </Project>

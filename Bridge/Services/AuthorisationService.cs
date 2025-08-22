@@ -13,6 +13,7 @@ namespace Bridge.Services
         public Task<User?> GetCurrentUser();
         public Task<bool> QueryUserHasRole(int role);
         public Task<bool> QueryUserHasOneOfRoles(List<int> roles);
+        public Task<bool> QueryUserHasGivenRoles(List<int> roles);
         public void SwitchUser();
     }
 
@@ -85,6 +86,20 @@ namespace Bridge.Services
                 }
             }
             return false;
+        }
+
+        public async Task<bool> QueryUserHasGivenRoles(List<int> roleIds)
+        {
+            await _initializing;
+            foreach (var role in roleIds)
+            {
+                bool hasRole = await QueryUserHasRole(role);
+                if (!hasRole)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         public async Task<bool> IsAuthorized()

@@ -1,5 +1,6 @@
 ﻿@using BlazorContextMenu
 @using Bridge.Components.Layout.Shared
+@using Bridge.Components.Layout.Shared.SubViewBase
 @using Bridge.Models.Scheduler
 @using Bridge.Models.Static
 @using Bridge.Repositories
@@ -12,7 +13,7 @@
 @inject ISchedulerRepository repo
 @inject IBlazorContextMenuService contextMenuService
 @inject TENumberToStringService TENumberService
-@inherits ViewBase
+@inherits SchedulerViewBase
 
 <style>
     li {
@@ -26,7 +27,7 @@
              AutoHideEvent="AutoHideEvent.MouseUp"
              OnAppearing="OnMenuOpen"
              OnHiding="OnMenuHide">
-    @if (CheckSchedulerIsEditMode(ViewModel))
+    @if (CheckSchedulerIsEditMode())
     {
         <MudStack Row="true">
             <MudNumericField T="float"
@@ -65,15 +66,15 @@
         {
             <b class="small-text-size">Lock</b>
             <Item CssClass="small-text-size shrink-menu-item" OnClick="LockClicked">@(scheduleItem.IsLocked ? "Unlock This Cell" : "Lock This Cell")</Item>
+            <Seperator CssClass="shrink-separator" />
         }
         if (scheduleItem.IsSubcontract)
         {
-            <Seperator CssClass="shrink-separator" />
             <b class="small-text-size">Subcontract</b>
             <Item CssClass="small-text-size shrink-menu-item" OnClick="RequestSubcontractQuoteClicked">Request Subcontract Quote</Item>
             <Item CssClass="small-text-size shrink-menu-item" OnClick="SubmitSubcontractQuoteClicked">Submit Subcontract Quote</Item>
+            <Seperator CssClass="shrink-separator" />
         }
-        <Seperator CssClass="shrink-separator" />
         <b class="small-text-size">Missing Test Equipment</b>
         <Item CssClass="small-text-size shrink-menu-item" OnClick="MissingTEClicked">Missing T.E.</Item>
         <Item CssClass="small-text-size shrink-menu-item" OnClick="FollowUpReminderClicked">Follow Up Reminder</Item>
@@ -86,14 +87,17 @@
         <Seperator CssClass="shrink-separator" />
         <b class="small-text-size">Instrument Stability Report</b>
         <Item CssClass="small-text-size shrink-menu-item" OnClick="CreateISRClicked">Create an I.S.R.</Item>
+        <Seperator CssClass="shrink-separator" />
     }
     <Restrict ToRole="PrivilegesStatic.TE_Db_Write_Access">
-        <Seperator CssClass="shrink-separator" />
         <b class="small-text-size">Test Equipment Data</b>
         <Item CssClass="small-text-size shrink-menu-item" OnClick="EditTestEquipmentDataClicked">Edit Test Equipment Data</Item>
     </Restrict>
-    <Seperator CssClass="shrink-separator" />
-    <Item CssClass="default-text-size shrink-menu-item" OnClick="RemoveCellClicked"><p style="color:red; font-weight:bold">Remove Cell</p></Item>
+    @if (scheduleItem.User != null || scheduleItem.IsSubcontract)
+    {
+        <Seperator CssClass="shrink-separator" />
+        <Item CssClass="default-text-size shrink-menu-item" OnClick="RemoveCellClicked"><p style="color:red; font-weight:bold">Remove Cell</p></Item>
+    }
 </ContextMenu>
 
 @code {
@@ -351,20 +355,25 @@
 
     private async Task EditTestEquipmentDataClicked()
     {
-        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel, true);
-
-        if (!canEdit)
-            return;
-
-        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = false };
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true, BackdropClick = false };
         var parameters = new DialogParameters<TestEquipmentDataDialog> { { x => x.MyScheduleItem, scheduleItem } };
         var dialog = await DialogService.ShowAsync<TestEquipmentDataDialog>(string.Empty, parameters, format);
         var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await ViewModel.PopulateSchedules();
+
+            ViewModel.UpdateListDropZone();
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        }
     }
 
     private async Task RemoveCellClicked()
     {
-        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel, true);
+        bool canEdit = await ShouldContinueSchedulerEdit(true);
 
         if (!canEdit)
             return;
@@ -391,7 +400,7 @@
 
     private async Task LockClicked()
     {
-        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel);
+        bool canEdit = await ShouldContinueSchedulerEdit();
 
         if (!canEdit)
             return;

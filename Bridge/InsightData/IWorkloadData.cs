@@ -15,11 +15,23 @@ namespace Bridge.InsightData
         #region Read
         [Sql("Workload_Read_All")]
         Task<List<WorkloadItem>> GetAllWorkloadItems();
+
+        [Sql("TEDb_TestEquipment_Read_ByTENumber")]
+        Task<TestEquipmentDetailed> GetTestEquipmentDetails(int teNumber);
+
+        [Sql("TEDb_CalibrationProcedures_Read_All")]
+        Task<List<CalibrationProcedure>> GetCalibrationProcedures();
+
+        [Sql("TEDb_CalibrationTypes_Read_All")]
+        Task<List<CalibrationType>> GetCalibrationTypes();
         #endregion
 
         #region Update
         [Sql("Workload_Update")]
         Task<WorkloadItem> UpdateWorkloadItem(WorkloadItem workloadItem);
+
+        [Sql("TEDb_TestEquipment_Update")]
+        Task<WorkloadItem> UpdateTestEquipmentDetails(TestEquipmentDetailedUpdate update, string username);
         #endregion
 
         #region Delete

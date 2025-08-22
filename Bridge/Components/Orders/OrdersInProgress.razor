@@ -1,0 +1,42 @@
+﻿@using BlazorContextMenu
+@using Bridge.Models
+@using Bridge.Models.Orders
+@using Bridge.Services
+@using Bridge.ViewModels
+@inject OrdersViewModel ViewModel
+@inject TENumberToStringService teStringService
+@inject IJSRuntime JSRuntime
+@inject IBlazorContextMenuService contextMenuService
+
+<div>
+    <div class="quotes-stack scroll-fade-container">
+        <section class="scroll-fade-content" style="padding-right: 8px">
+            @foreach (var quote in ViewModel.OrdersInProgress.Where(x => x.ScheduleItems.First().TENumber.ToString().Contains(TENumberFilter?.ToString() ?? "")))
+            {
+                <OrderInProgressRow OrderInProgress="quote"/>
+                <div style="height:8px"/>
+            }
+        </section>
+    </div>
+</div>
+
+<OrdersInProgressContextMenu/>
+
+@code {
+    [Parameter]
+    public int? TENumberFilter { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.InvokeStateHasChanged += StateHasChanged;
+    }
+
+    private async Task RowContextMenuClick(DataGridRowClickEventArgs<OrderInProgress> args)
+    {
+        var item = args.Item;
+
+        Dictionary<string, object> attributes = new();
+        attributes.Add("OrderInProgress", item);
+        await contextMenuService.ShowMenu("ordersInProgressContextMenu", (int)args.MouseEventArgs.ClientX, (int)args.MouseEventArgs.ClientY, attributes);
+    }
+}

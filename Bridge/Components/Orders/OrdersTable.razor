@@ -23,13 +23,16 @@
         <PropertyColumn Title="Department Number"
                         Property="x => x.Department.DepartmentNumber" />
         <PropertyColumn Title="Price"
-                        Property="@(x => $"£{x.Price.ToString("0.00")}")" />
+                        Property="@(x => x.Price.ToString("C2"))" />
         <PropertyColumn Title="Test House"
                         Property="x => x.TestHouse.TestHouseName" />
     </Columns>
 </MudDataGrid>
 
 @code {
+    [Parameter]
+    public int TENumberFilter { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         ViewModel.InvokeStateHasChanged += StateHasChanged;
