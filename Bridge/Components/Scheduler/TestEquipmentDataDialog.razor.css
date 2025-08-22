@@ -1,0 +1,39 @@
+﻿::deep .content-center {
+    height: calc(90vh - 200px);
+    overflow-y: auto;
+}
+
+::deep .content-center .mud-grid-item {
+    align-content: center;
+}
+
+.separator {
+    border-left: 2px solid rgb(180,180,180);
+    height: 100%;
+    transform: translateX(-12px);
+    float: left;
+}
+
+::deep .bottom-border {
+    border-bottom: 2px solid rgb(180,180,180);
+    width: 100%;
+}
+
+::deep .less-padding-left .mud-grid-item {
+    padding-left: 12px;
+    padding-right:8px;
+}
+
+::deep .te-autocomplete {
+    width: calc(8vh + 20px);
+}
+
+::deep .te-autocomplete .mud-input-slot {
+    font-weight: bold !important;
+    font-size: calc(7px + 1.5vh) !important;
+}
+
+::deep .te-autocomplete .mud-typography {
+    font-weight: bold !important;
+    font-size: calc(7px + 1.5vh) !important;
+}

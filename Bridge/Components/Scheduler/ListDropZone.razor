@@ -1,5 +1,6 @@
 ﻿@using BlazorContextMenu
 @using Bridge.Components.Layout.Shared
+@using Bridge.Components.Layout.Shared.SubViewBase
 @using Bridge.Models
 @using Bridge.Models.Scheduler
 @using Bridge.Models.Static
@@ -14,7 +15,7 @@
 @inject TENumberToStringService TENumberService
 @inject IDepartmentRepository depRepository
 @rendermode InteractiveServer
-@inherits ViewBase
+@inherits SchedulerViewBase
 
 <div ondragover="event.preventDefault();"
      @ondrop="HandleDrop">
@@ -859,6 +860,11 @@
 
     private async Task DragStart(WorkloadItem workloadItem)
     {
+        bool canEdit = await ShouldContinueSchedulerEdit(true);
+
+        if (!canEdit)
+            return;
+
         Department department = WorkloadViewModel.Departments.FirstOrDefault(x => x.DepartmentNumber == workloadItem.DepartmentNumber);
 
         ScheduleItem scheduleItem = new()

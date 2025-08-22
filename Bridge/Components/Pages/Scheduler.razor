@@ -1,6 +1,7 @@
 ﻿@attribute [Route(PageRoutesMain.Scheduler)]
 @attribute [Route(PageRouteSchedulerStatic.SchedulerSections)]
 @using Bridge.Components.Layout.Shared
+@using Bridge.Components.Layout.Shared.SubViewBase
 @using Bridge.Components.Scheduler
 @using Bridge.Models
 @using Bridge.Models.Scheduler
@@ -16,7 +17,7 @@
 @inject UndoService UndoService
 @inject NavigationManager NavigationManager
 @inject NavigationHelperService NavHelperService
-@inherits ViewBase
+@inherits SchedulerViewBase
 @rendermode InteractiveServer
 
 <style>
@@ -28,6 +29,7 @@
 
 <div ondragover="event.preventDefault();"
      @ondrop="HandleDropOutOfBounds"
+     @onmousemove="MouseMoved"
      style="height:100%; width:100%">
     <MudStack Row="true"
               Class="mb-3 mt-n1"
@@ -397,7 +399,6 @@
 
     public async Task HandleDropOutOfBounds()
     {
-
         if (ViewModel.DragPayload != null &&
             !ViewModel.CheckDropInProgress(ViewModel.DragPayload.TENumber))
         {
@@ -447,7 +448,7 @@
 
     public async Task OnAnnualLeaveClick()
     {
-        bool canEdit = await ShouldContinueSchedulerEdit(ViewModel);
+        bool canEdit = await ShouldContinueSchedulerEdit();
 
         if (!canEdit)
             return;
@@ -627,7 +628,7 @@
         if (ViewModel.IsAnyUserEditing() && !ViewModel.IsEditMode(user))
         {
             var editingUser = ViewModel.GetCurrentEditingUser();
-            result = $"The Scheduler is currently being edited by\r\n{editingUser?.Username ?? "NULL"}";
+            result = $"The Scheduler is currently being edited by\r\n{editingUser?.FullName ?? "NULL"}";
         }
 
         return result;
@@ -708,7 +709,25 @@
         }
         else
         {
-            await ShouldContinueTechnicianAuthorisedEdit(ViewModel);
+            await ShouldContinueTechnicianAuthorisedEdit();
+        }
+    }
+
+    // Purpose is mainly to prevent drag and drop from conjuring ghosts
+    private async Task MouseMoved(MouseEventArgs e)
+    {
+        // Using e.Buttons (plural) as e.Button (singular) always seems to return 0,
+        // indicating the left mouse button is held perpetually (it isn't)
+
+        // If user is not dragging anything but a payload exists that isn't being processed
+        if (e.Buttons == 0 && ViewModel.DragPayload != null && !ViewModel.CheckDropInProgress())
+        {
+            await HandleDropOutOfBounds();
+        }
+
+        if (e.Buttons != 0)
+        {
+            CancelTooltip();
         }
     }
 }

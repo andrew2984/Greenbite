@@ -1,11 +1,12 @@
 ﻿@using BlazorContextMenu
 @using Bridge.Components.Layout.Shared
+@using Bridge.Components.Layout.Shared.SubViewBase
 @using Bridge.Models.Scheduler
 @using Bridge.ViewModels
 @implements IAsyncDisposable
 @inject IBlazorContextMenuService contextMenuService
 @inject SchedulerViewModel ViewModel
-@inherits ViewBase
+@inherits SchedulerViewBase
 
 <div>
     <MudGrid Class="pr-4 mt-1 mb-1 less-padding-grid">
@@ -32,7 +33,9 @@
                     </MudItem>
 
                     <MudItem xs="10"
-                             Class="drop-zone-grid">
+                             Class="drop-zone-grid"
+                             ondragover="event.preventDefault();"
+                             @ondrop="HandleDropOutOfBounds">
                         <EmployeeScheduleDropZone ScheduleItems="employeeSchedule.ScheduleItems" EmployeeId="employeeSchedule.UserId" AdditionalDays="0"/>
                     </MudItem>
                 }
@@ -75,7 +78,9 @@
 
                                             if (index < pair.Value.Count)
                                             {
-                                                <div style="flex-grow:1">
+                                                <div style="flex-grow:1"
+                                                     ondragover="event.preventDefault();"
+                                                     @ondrop="HandleDropOutOfBounds">
                                                     <EmployeeScheduleDropZone ScheduleItems="pair.Value[index]" EmployeeId="pair.Key" AdditionalDays="index" />
                                                 </div>
 
@@ -167,17 +172,34 @@
 
     public async Task HandleDropOutOfBounds()
     {
-        if (ViewModel.DragPayload != null &&
-            ViewModel.CheckDropInProgress(ViewModel.DragPayload.TENumber))
-        {
-            ViewModel.DragPayload = null;
-            ViewModel.IsDragging = false;
+        var payload = ViewModel.DragPayload;
+        bool isNewItem = ViewModel.IsNewScheduleItem;
 
-            if (ViewModel.InvokeStateHasChanged != null)
+        if (payload != null &&
+            !ViewModel.CheckDropInProgress(payload.TENumber))
+        {
+            // ViewModel.DragPayload = null;
+            // ViewModel.IsDragging = false;
+
+            // if (ViewModel.InvokeStateHasChanged != null)
+            // {
+            //     await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            //     //ShowSnackbarError("Canceled");
+            // }
+
+            await RunWithLoading(async () =>
             {
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
-                //ShowSnackbarError("Canceled");
-            }
+                await HandleDropInGrid(payload, isNewItem, ViewModel.PayloadDestinationAdditionalDays, ViewModel.PayloadDestinationStartHour, ViewModel.PayloadDestinationEmployeeId);
+
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+
+                if (isNewItem && ViewModel.RemoveFromWorkload != null)
+                {
+                    ViewModel.TENumberToRemove = payload.TENumber ?? 0;
+                    await InvokeAsync(ViewModel.RemoveFromWorkload);
+                }
+            });
         }
     }
 

@@ -7,12 +7,13 @@ namespace Bridge.Repositories.Contracts
     {
         //public Task CreateOrderItem(OrderItem orderItem);
         public Task CreateOrderItem(OrderItem orderItem);
-        public Task CreatePendingQuote(OrderPendingQuote quote);
+        public Task CreateOrderInProgress(OrderInProgress quote);
         public Task<List<OrderItem>> GetAllOrderItems();
-        public Task<List<OrderPendingQuote>> GetAllPendingQuotes();
+        public Task<List<OrderInProgress>> GetAllOrdersInProgress();
         public Task<List<OrderItem>> GetOrderItemsByDate(DateTime dateSent);
         public Task UpdateOrderItem(OrderItem orderItem);
+        public Task UpdateOrderInProgress(OrderInProgress orderInProgress);
         public Task DeleteOrderItem(int id);
-        public Task DeletePendingQuote(OrderPendingQuote quote);
+        public Task DeleteOrderInProgress(OrderInProgress quote);
     }
 }

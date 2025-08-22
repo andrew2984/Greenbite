@@ -6,7 +6,7 @@ namespace Bridge.Models.Static
     public static class OrdersStatic
     {
         public static UrlRouteParam History = new("History", "history");
-        public static UrlRouteParam PendingQuotes = new("Pending Quotes", "pending-quotes");
+        public static UrlRouteParam OrdersInProgress = new("In Progress", "orders-in-progress");
         //public static UrlRouteParam PendingPurchaseOrders = new("Pending Purchase Orders", "pending-purchase-orders");
 
         public static Dictionary<string, string> RouteNameDict =

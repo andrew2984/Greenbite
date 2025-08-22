@@ -1,7 +1,7 @@
 ﻿@using Bridge.Services
 @inject LoadingOverlayService loadOverlayService
 
-@if (isLoading)
+@if (IsLoading)
 {
     <MudOverlay Absolute
                 Visible
@@ -26,7 +26,7 @@
 }
 
 @code {
-    private bool isLoading
+    public bool IsLoading
     {
         get { return loadOverlayService.IsLoading; } 
         set { loadOverlayService.IsLoading = value; } 
@@ -40,18 +40,18 @@
 
     private void ShowLoadOverlay()
     {
-        if (!isLoading)
+        if (!IsLoading)
         {
-            isLoading = true;
+            IsLoading = true;
             StateHasChanged();
         }
     }
 
     private void HideLoadOverlay()
     {
-        if (isLoading)
+        if (IsLoading)
         {
-            isLoading = false;
+            IsLoading = false;
             StateHasChanged();
         }
     }

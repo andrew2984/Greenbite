@@ -1,5 +1,6 @@
 ﻿@using BlazorContextMenu
 @using Bridge.Components.Layout.Shared
+@using Bridge.Components.Layout.Shared.SubViewBase
 @using Bridge.Models
 @using Bridge.Models.Scheduler
 @using Bridge.Models.Static
@@ -12,7 +13,7 @@
 @inject ISchedulerRepository repo
 @inject IBlazorContextMenuService contextMenuService
 @inject TENumberToStringService TENumberService
-@inherits ViewBase
+@inherits SchedulerViewBase
 
 <ContextMenu @ref="contextMenu"
              Id="blankItemContextMenu"
