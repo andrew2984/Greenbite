@@ -191,9 +191,9 @@
             });
     }
 
-    public void SwitchClicked()
+    public async Task SwitchClicked()
     {
-        AuthService.SwitchUser();
+        await AuthService.SwitchUser();
     }
 
     public async Task DownloadFile(string fileName, byte[] byteArray)

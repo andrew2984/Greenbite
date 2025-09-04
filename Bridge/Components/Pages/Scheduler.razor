@@ -17,6 +17,7 @@
 @inject UndoService UndoService
 @inject NavigationManager NavigationManager
 @inject NavigationHelperService NavHelperService
+@inject SchedulerEditModeService SchedulerEditModeService
 @inherits SchedulerViewBase
 @rendermode InteractiveServer
 
@@ -308,28 +309,29 @@
             }
 
             ViewModel.InvokeStateHasChanged += StateHasChanged;
-            ViewModel.SelectedDateChanged += async (s, e) => await DateChangedEventHandler(s, e);
-            UndoService.UndoClicked += async (s, e) => await UndoClickedHandler();
+            ViewModel.SelectedDateChanged += DateChangedEventHandlerHelper;
+            UndoService.UndoClicked += RefreshAllSchedulerDataEventHelper;
+            SchedulerEditModeService.SubscribeToEditModeEnded(RefreshAllSchedulerDataEventHelper);
+
             await ViewModel.PopulateSchedules();
             await ViewModel.SetSchedulerCellDisplayMode(await GetUserId());
         });
     }
 
-    private async Task UndoClickedHandler()
+    private async void DateChangedEventHandlerHelper(object sender, DateEventArgs e)
     {
-        await RunWithLoading(async () =>
-        {
-            await ViewModel.PopulateSchedules();
-            await WorkloadViewModel.PopulateProperties();
-
-            if (ViewModel.InvokeStateHasChanged != null)
-                await InvokeAsync(ViewModel.InvokeStateHasChanged);
-        });
+        await DateChangedEventHandler(sender, e);
     }
 
     private async Task DateChangedEventHandler(object sender, DateEventArgs e)
     {
         await OnDateChanged(e.DateTime);
+    }
+
+    private async void RefreshAllSchedulerDataEventHelper(object sender, EventArgs e)
+    {
+        // Invoking fixes an InvalidOperationException - something to do with dispatchers
+        await InvokeAsync(async () => await RefreshAllSchedulerData());
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -355,7 +357,9 @@
 
     public async ValueTask DisposeAsync()
     {
-        ViewModel.InvokeStateHasChanged -= StateHasChanged;
+        ViewModel.SelectedDateChanged -= DateChangedEventHandlerHelper;
+        UndoService.UndoClicked -= RefreshAllSchedulerDataEventHelper;
+        SchedulerEditModeService.UnsubscribeToEditModeEnded(RefreshAllSchedulerDataEventHelper);
         await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
     }
 
@@ -711,12 +715,14 @@
         {
             await ShouldContinueTechnicianAuthorisedEdit();
         }
+
+        await RefreshAllSchedulerData();
     }
 
     // Purpose is mainly to prevent drag and drop from conjuring ghosts
     private async Task MouseMoved(MouseEventArgs e)
     {
-        // Using e.Buttons (plural) as e.Button (singular) always seems to return 0,
+        // Using e.Buttons (plural) because e.Button (singular) always seems to return 0,
         // indicating the left mouse button is held perpetually (it isn't)
 
         // If user is not dragging anything but a payload exists that isn't being processed

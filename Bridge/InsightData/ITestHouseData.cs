@@ -13,6 +13,7 @@ namespace Bridge.InsightData
 
         #region Read
         [Sql("TestHouse_Read_All")]
+        [Recordset(typeof(TestHouse), typeof(TestHouseContact), IsParentAndChild = true, Id = "TestHouseId")]
         Task<List<TestHouse>> GetAllTestHouses();
         #endregion
 

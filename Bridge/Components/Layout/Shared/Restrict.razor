@@ -1,4 +1,5 @@
-﻿@using Bridge.Services
+﻿@using Bridge.Models.Static
+@using Bridge.Services
 @if (_display)
 {
     @ChildContent
@@ -18,12 +19,21 @@
     public IEnumerable<int>? ToRoles { get; set; }
 
     [Parameter]
+    public bool ToTEDbAccess { get; set; } = false;
+
+    [Parameter]
     public RenderFragment ChildContent { get; set; }
 
     [Inject]
     public IAuthorisationService AuthService { get; set; }
 
     private bool _display = false;
+    private List<int> _TEDbAccessRoles = new()
+    {
+        PrivilegesStatic.TE_Db_Write_GeneralInformation,
+        PrivilegesStatic.TE_Db_Write_CalibrationInformation,
+        PrivilegesStatic.TE_Db_Write_FinancialInformation
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -38,6 +48,14 @@
         if (ToRoles is not null)
         {
             var hasOneOfRoles = await AuthService.QueryUserHasOneOfRoles(ToRoles.ToList());
+            if (hasOneOfRoles)
+            {
+                _display = true;
+            }
+        }
+        if (ToTEDbAccess)
+        {
+            var hasOneOfRoles = await AuthService.QueryUserHasOneOfRoles(_TEDbAccessRoles);
             if (hasOneOfRoles)
             {
                 _display = true;

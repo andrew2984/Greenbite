@@ -64,7 +64,7 @@ namespace Bridge.ViewModels
         public List<WorkPattern> AllWorkPatterns { get; set; } = new();
         public string SelectedCellDisplayMode = SchedulerCellDisplayModeStatic.DisplayModeList.First();
         public event EventHandler InvokeUpdateListDropZone;
-        public EventHandler<DateEventArgs> SelectedDateChanged;
+        public EventHandler<DateEventArgs>? SelectedDateChanged;
 
         public SchedulerViewModel(ISchedulerRepository schedulerRepo,
             IUserRepository userRepo,

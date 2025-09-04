@@ -8,6 +8,11 @@
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await AuthenticateHalo(firstRender);
+        //await AuthenticateHalo(firstRender);
+
+        if (firstRender)
+        {
+            await ShowDialog("Complete ISR", "The new ISR process is yet to be determined.\nPlease refer to existing procedure to complete the ISR.");
+        }
     }
 }

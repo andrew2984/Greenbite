@@ -644,7 +644,7 @@
 
     </DialogContent>
     <DialogActions>
-        <Restrict ToRole="PrivilegesStatic.TE_Db_Write_Access">
+        <Restrict ToTEDbAccess="true">
             <MudButton Color="Color.Success"
                        OnClick="Update_Clicked"
                        Disabled="!hasUpdates"
@@ -1053,39 +1053,21 @@
 
     public async Task<bool> CanEditGeneralInformation()
     {
-        List<int> privileges = new ()
-        {
-            PrivilegesStatic.TE_Db_Write_Access,
-            PrivilegesStatic.TE_Db_Write_GeneralInformation
-        };
-
-        var result = await CheckUserHasRole(await GetUser(), privileges, true);
+        var result = await CheckUserHasRole(await GetUser(), PrivilegesStatic.TE_Db_Write_GeneralInformation);
 
         return result;
     }
 
     public async Task<bool> CanEditCalibrationInformation()
     {
-        List<int> privileges = new()
-        {
-            PrivilegesStatic.TE_Db_Write_Access,
-            PrivilegesStatic.TE_Db_Write_CalibrationInformation
-        };
-
-        var result = await CheckUserHasRole(await GetUser(), privileges, true);
+        var result = await CheckUserHasRole(await GetUser(), PrivilegesStatic.TE_Db_Write_CalibrationInformation);
 
         return result;
     }
 
     public async Task<bool> CanEditFinancialInformation()
     {
-        List<int> privileges = new()
-        {
-            PrivilegesStatic.TE_Db_Write_Access,
-            PrivilegesStatic.TE_Db_Write_FinancialInformation
-        };
-
-        var result = await CheckUserHasRole(await GetUser(), privileges, true);
+        var result = await CheckUserHasRole(await GetUser(), PrivilegesStatic.TE_Db_Write_FinancialInformation);
 
         return result;
     }

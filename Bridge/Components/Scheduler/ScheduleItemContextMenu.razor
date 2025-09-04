@@ -89,7 +89,7 @@
         <Item CssClass="small-text-size shrink-menu-item" OnClick="CreateISRClicked">Create an I.S.R.</Item>
         <Seperator CssClass="shrink-separator" />
     }
-    <Restrict ToRole="PrivilegesStatic.TE_Db_Write_Access">
+    <Restrict ToTEDbAccess="true">
         <b class="small-text-size">Test Equipment Data</b>
         <Item CssClass="small-text-size shrink-menu-item" OnClick="EditTestEquipmentDataClicked">Edit Test Equipment Data</Item>
     </Restrict>
