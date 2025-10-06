@@ -1,4 +1,5 @@
-﻿-- =============================================
+﻿
+-- =============================================
 -- Author:		<Author,,Name>
 -- Create date: <Create Date,,>
 -- Description:	<Description,,>
@@ -13,5 +14,7 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	SELECT * FROM [dbo].[TestHouse];
+	SELECT * FROM [dbo].[TestHouse] house
+	LEFT JOIN [dbo].[TestHouseContact] thc
+	ON house.TestHouseId = thc.TestHouseId;
 END

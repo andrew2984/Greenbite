@@ -1,41 +1,45 @@
 ﻿.smaller-text-size {
-    font-size: calc(3px + 0.7vh);
+    font-size: calc(3px + 0.7vh) !important;
 }
 
 .small-text-size {
-    font-size: calc(4px + 0.8vh);
+    font-size: calc(4px + 0.8vh) !important;
 }
 
 .default-text-size {
-    font-size: calc(5px + 1vh);
+    font-size: calc(5px + 1vh) !important;
 }
 
 .large-text-size {
-    font-size: calc(6px + 1.4vh);
+    font-size: calc(6px + 1.4vh) !important;
 }
 
 .larger-text-size {
-    font-size: calc(7px + 1.5vh);
+    font-size: calc(7px + 1.5vh) !important;
+}
+
+.largest-text-size {
+    font-size: calc(10px + 2vh) !important;
 }
 
 .smaller-text-size .mud-typography {
-    font-size: calc(3px + 0.7vh);
+    font-size: calc(3px + 0.7vh) !important;
 }
 
 .small-text-size .mud-typography {
-    font-size: calc(4px + 0.8vh);
+    font-size: calc(4px + 0.8vh) !important;
 }
 
 .default-text-size .mud-typography {
-    font-size: calc(5px + 1vh);
+    font-size: calc(5px + 1vh) !important;
 }
 
 .large-text-size .mud-typography {
-    font-size: calc(6px + 1.4vh);
+    font-size: calc(6px + 1.4vh) !important;
 }
 
 .larger-text-size .mud-typography {
-    font-size: calc(7px + 1.5vh);
+    font-size: calc(7px + 1.5vh) !important;
 }
 
 .bold-text {

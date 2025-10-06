@@ -8,7 +8,6 @@ namespace Bridge.Models.Static
         public const int SubcontractAuthorised = 1;
         public const int Manager = 1002;
         public const int Technician = 1003;
-        public const int TE_Db_Write_Access = 2003;
         public const int TE_Db_Write_GeneralInformation = 2004;
         public const int TE_Db_Write_CalibrationInformation = 2005;
         public const int TE_Db_Write_FinancialInformation = 2006;

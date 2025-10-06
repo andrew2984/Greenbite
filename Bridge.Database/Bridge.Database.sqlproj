@@ -185,5 +185,7 @@
     <Build Include="dbo\Stored Procedures\OrderInProgress_Read_All.sql" />
     <Build Include="dbo\Stored Procedures\OrderInProgress_Delete.sql" />
     <Build Include="dbo\Stored Procedures\OrderInProgress_Create.sql" />
+    <Build Include="dbo\Tables\TestHouseContact.sql" />
+    <Build Include="dbo\User Defined Types\TestHouseContactTable.sql" />
   </ItemGroup>
 </Project>

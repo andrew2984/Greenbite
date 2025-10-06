@@ -114,18 +114,16 @@
                         <div class="pb-2">
                             <MudStack>
                                 <div style="height:14px"/>
-                                <div class="flex-container" style="width:95%;">
-                                    @foreach (var schedule in GetFilteredScheduleItems(0).Take(GetFilteredScheduleItems(0).Count() / 2))
-                                    {
-                                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="SelectedDropZoneMode == DropZoneMode.CompactPills" />
-                                    }
-                                </div>
-                                <div class="flex-container" style="width:95%;">
-                                    @foreach (var schedule in GetFilteredScheduleItems(0).Skip(GetFilteredScheduleItems(0).Count() / 2))
-                                    {
-                                        <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="SelectedDropZoneMode == DropZoneMode.CompactPills" />
-                                    }
-                                </div>
+
+                                @foreach (var scheduleList in GetVisualPills(0))
+                                {
+                                    <div class="flex-container" style="width:95%;">
+                                        @foreach (var schedule in scheduleList)
+                                        {
+                                            <ScheduleItemCell MyScheduleItem="schedule" IsInGrid="false" IsShortened="SelectedDropZoneMode == DropZoneMode.CompactPills" />
+                                        }
+                                    </div>
+                                }
                             </MudStack>
                         </div>
 
@@ -690,6 +688,45 @@
         sortModeChanged = false;
 
         return filterListCache;
+    }
+
+    public List<List<ScheduleItem>> GetVisualPills(int add)
+    {
+        var list = GetFilteredScheduleItems(add);
+
+        List<List<ScheduleItem>> result = new();
+
+        float sum = 0;
+        float max = 6;
+        List<ScheduleItem> subList = new();
+
+        foreach (var item in list)
+        {
+
+            if (item.EstimatedDuration + sum <= max || subList.Count == 0)
+            {
+                sum += item.EstimatedDuration;
+                subList.Add(item);
+            }
+            else
+            {
+                result.Add(subList);
+
+                subList = new()
+                {
+                    item
+                };
+
+                sum = item.EstimatedDuration;
+            }
+        }
+
+        if (subList.Count > 0)
+        {
+            result.Add(subList);
+        }
+
+        return result;
     }
 
     public List<ScheduleItem> GetOverdueItems()

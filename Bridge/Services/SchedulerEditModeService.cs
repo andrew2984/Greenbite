@@ -4,6 +4,8 @@ namespace Bridge.Services
 {
     public class SchedulerEditModeService
     {
+        public event EventHandler EditModeEndedEvent;
+
         private User? currentEditingUser;
         private IUserOnlineService onlineService;
 
@@ -25,6 +27,8 @@ namespace Bridge.Services
         public void RemoveCurrentEditingUser()
         {
             currentEditingUser = null;
+
+            EditModeEndedEvent?.Invoke(null, null);
         }
 
         public User? GetCurrentEditingUser()
@@ -37,17 +41,30 @@ namespace Bridge.Services
             var dict = onlineService.GetConnectUserDict();
 
             // If current editing user is no longer connected
-            if (!dict.Any(x => MatchesCurrentEditingUser(x.Value)))
+            if (currentEditingUser != null && !dict.Any(x => MatchesCurrentEditingUser(x.Value)))
             {
-                currentEditingUser = null;
+                RemoveCurrentEditingUser();
             }
         }
 
         public bool MatchesCurrentEditingUser(User? user)
         {
+            if (currentEditingUser is null)
+                return false;
+
             var match = user?.UserId == currentEditingUser?.UserId;
 
             return match;
+        }
+
+        public void SubscribeToEditModeEnded(EventHandler handler)
+        {
+            EditModeEndedEvent += handler;
+        }
+
+        public void UnsubscribeToEditModeEnded(EventHandler handler)
+        {
+            EditModeEndedEvent -= handler;
         }
     }
 }

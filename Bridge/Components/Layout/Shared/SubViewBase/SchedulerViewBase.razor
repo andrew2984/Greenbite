@@ -16,6 +16,7 @@
 @inject LoadingOverlayService loadService
 @inject TooltipService tooltipService
 @inject SchedulerViewModel ViewModel
+@inject WorkloadViewModel WorkloadViewModel
 @inject TENumberToStringService TENumberService
 @inherits ViewBase
 
@@ -35,7 +36,9 @@
 
         if (editingUser != null && !ViewModel.IsEditMode(currentUser))
         {
-            await ShowDialog("Scheduler Under Edit", $"The Scheduler is currently being edited by\r\n{editingUser?.FullName ?? "NULL"}");
+            await ShowDialog("Scheduler Under Edit", $"The Scheduler is currently being edited by\r\n{editingUser?.FullName ?? "NULL"}", false);
+
+            await RefreshAllSchedulerData();
         }
         else if (ViewModel.IsEditMode(currentUser))
         {
@@ -44,6 +47,8 @@
         else
         {
             bool shouldSetEdit = await ShowConfirmation($"You are not in edit mode.\r\nWould you like to enter edit mode?");
+
+            await RefreshAllSchedulerData();
 
             if (shouldSetEdit)
             {
@@ -151,4 +156,17 @@
 
         ViewModel.RemoveDropInProgress(payload.TENumber);
     }
+
+    public async Task RefreshAllSchedulerData()
+    {
+        await RunWithLoading(async () =>
+        {
+            await ViewModel.PopulateSchedules();
+            await WorkloadViewModel.PopulateProperties();
+
+            if (ViewModel.InvokeStateHasChanged != null)
+                await InvokeAsync(ViewModel.InvokeStateHasChanged);
+        });
+    }
+
 }

@@ -27,7 +27,7 @@
 
 .cancel-div {
     position: absolute;
-    top: calc(74vh - 36px);
+    top: calc(84vh - 36px);
     left: 20vw;
     height: 25vh;
     width: 80vw;
@@ -76,7 +76,7 @@
 ::deep .cancel-content {
     position: relative;
     left: calc(78vw - 40px);
-    top: calc(24vh - 64px);
+    top: calc(12vh - 64px);
 }
 
 ::deep .select-datepicker .mud-input-label {

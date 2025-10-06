@@ -14,7 +14,7 @@ namespace Bridge.Services
         public Task<bool> QueryUserHasRole(int role);
         public Task<bool> QueryUserHasOneOfRoles(List<int> roles);
         public Task<bool> QueryUserHasGivenRoles(List<int> roles);
-        public void SwitchUser();
+        public Task SwitchUser();
     }
 
     public class AuthorisationService : IAuthorisationService
@@ -114,15 +114,11 @@ namespace Bridge.Services
             return _userClaim?.Identity?.Name ?? "Unknown user";
         }
 
-        public void SwitchUser()
+        public async Task SwitchUser()
         {
-            var user = new User();
+            var users = await repo.GetAllUsers();
 
-            user.UserId = 0;
-            user.Username = "switched";
-            user.FirstName = _user.FirstName;
-            user.LastName = _user.LastName;
-            user.Privileges = _user.Privileges;
+            var user = users.First();
 
             _user = user;
         }

@@ -10,7 +10,10 @@ CREATE PROCEDURE [dbo].[TestHouse_Update]
 	@TestHouseName nvarchar(50),
 	@Address nvarchar(100),
 	@ContactNumber nvarchar(50),
-	@Email nvarchar(50)
+	@Email nvarchar(50),
+	@RequiresJobNumbers bit,
+	@JobNumberName nvarchar(50),
+	@TestHouseContacts TestHouseContactTable READONLY
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -22,8 +25,16 @@ BEGIN
 	SET [TestHouseName] = @TestHouseName,
 		[Address] = @Address,
 		[ContactNumber] = @ContactNumber,
-		[Email] = @Email
+		[Email] = @Email,
+		[RequiresJobNumbers] = @RequiresJobNumbers,
+		[JobNumberName] = @JobNumberName
 	WHERE [TestHouseId] = @TestHouseId
+
+	DELETE FROM [dbo].TestHouseContact
+	WHERE [TestHouseId] = @TestHouseId
+
+	INSERT INTO [dbo].[TestHouseContact] ([TestHouseId], [EmailAddress], [FirstName], [LastName])
+	SELECT * FROM @TestHouseContacts
 
 	SELECT * FROM [dbo].[TestHouse]
 	WHERE [TestHouseId] = @TestHouseId;

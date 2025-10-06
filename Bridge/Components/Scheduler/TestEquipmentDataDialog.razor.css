@@ -37,3 +37,8 @@
     font-weight: bold !important;
     font-size: calc(7px + 1.5vh) !important;
 }
+
+::deep .mini-dialog {
+    height: 20vh;
+    width: 30vw;
+}

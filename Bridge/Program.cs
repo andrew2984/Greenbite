@@ -36,7 +36,7 @@ var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 builder.Configuration
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true); 
+        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -69,6 +69,7 @@ builder.Services.AddScoped<ErrorLogService>();
 builder.Services.AddScoped<LoadingOverlayService>();
 builder.Services.AddScoped<TooltipService>();
 builder.Services.AddScoped<FileHandlerService>();
+builder.Services.AddScoped<ActiveDirectoryService>();
 builder.Services.AddScoped<CircuitHandler>((sp)
     => new CircuitHandlerService(sp.GetRequiredService<IUserOnlineService>(), sp.GetRequiredService<IAuthorisationService>()));
 
@@ -87,6 +88,7 @@ builder.Services.AddScoped<OrdersViewModel>();
 builder.Services.AddScoped<LoggerViewModel>();
 builder.Services.AddScoped<LabelsViewModel>();
 builder.Services.AddScoped<EmailTemplatesConfigViewModel>();
+builder.Services.AddScoped<AssetViewModel>();
 builder.Services.AddScoped<WorkPatternsViewModel>();
 
 // Repos
