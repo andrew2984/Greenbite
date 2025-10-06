@@ -51,6 +51,7 @@ else
                 @ondragstart="@(() => HandleDragStart(MyScheduleItem))"
                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))"
                 @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))"
+                @ondblclick="@(e => OpenContextMenuDoubleClick(e, GetContextMenuAttributes()))"
                 @onmouseenter="@(e => QueueTooltip(MyScheduleItem, e))"
                 @onmouseleave="CancelTooltip">
             <div class="flex-container" style="width:100%; justify-content:center">
@@ -86,7 +87,7 @@ else
     }
     else
     {
-        <div class="@(IsInGrid ? "item-cell item-absolute" : "item-cell")"
+        <div class="@GetNotDraggableItemCellClass()"
              data-tooltip="help"
                 style="@GetStyles()"
                 draggable="false"
@@ -96,9 +97,15 @@ else
                 @ondragenter="@(() => HandleDragEnter(EmployeeId, MyScheduleItem.StartHour ?? 0))"
                 @ondragend="@(() => HandleDragEnd(MyScheduleItem))"
                 @onmouseup="@(e => OpenContextMenu(e, GetContextMenuAttributes()))"
+                @ondblclick="@(e => OpenContextMenuDoubleClick(e, GetContextMenuAttributes()))"
                 @onmouseenter="@(e => QueueTooltip(MyScheduleItem, e))"
                 @onmouseleave="CancelTooltip">
             <div class="flex-container" style="width:100%; justify-content:center">
+                    <div class="@GetLockedIconClass()">
+                        <svg class="mud-icon-root mud-svg-icon mud-icon-size-medium" viewBox="0 0 24 24">
+                            @(new MarkupString(LockedIcon))
+                        </svg>
+                    </div>
                 @if (!shouldHideText)
                 {
                     <div style="margin:auto">
@@ -155,9 +162,10 @@ else
     private string ApprovedIcon = Icons.Material.Filled.DoneAll;
     private string LockedIcon = Icons.Material.Outlined.Lock;
     private bool isDraggable =>
-        (MyScheduleItem.TENumber != null || (MyScheduleItem.CustomName != null && !MyScheduleItem.IsAnnualLeave)) &&
+        ((MyScheduleItem.TENumber != null || (MyScheduleItem.CustomName != null && !MyScheduleItem.IsAnnualLeave)) &&
         MyScheduleItem.CompletionDate is null &&
-        MyScheduleItem.RunDate is null;
+        MyScheduleItem.RunDate is null) &&
+        !MyScheduleItem.IsLocked;
     private bool shouldHideText => (!ViewModel.IsDayMode && WorkIsVerySmall()) && string.IsNullOrWhiteSpace(MyScheduleItem.CustomName);
     private float width = 0;
     private float shortenedWidth = 0;
@@ -433,6 +441,9 @@ else
 
     private async Task HandleDragStart(ScheduleItem scheduleItem)
     {
+        if (scheduleItem.IsLocked)
+            return;
+
         bool canEdit = await ShouldContinueSchedulerEdit(true);
 
         if (!canEdit)
@@ -527,6 +538,12 @@ else
         }
     }
 
+    public async Task OpenContextMenuDoubleClick(MouseEventArgs e, Dictionary<string, object> attributes)
+    {
+        if (!MyScheduleItem.IsAnnualLeave)
+            await contextMenuService.ShowMenu("scheduleContextMenu", (int)e.ClientX, (int)e.ClientY, attributes);
+    }
+
     public Dictionary<string, object> GetContextMenuAttributes()
     {
         var result = new Dictionary<string, object>()
@@ -574,6 +591,20 @@ else
                 result += " locked";
         }
         else result = "item-cell item-grabbable";
+
+        return result;
+    }
+
+    public string GetNotDraggableItemCellClass()
+    {
+        string result;
+        if (IsInGrid)
+        {
+            result = "item-cell item-absolute";
+            if (MyScheduleItem.IsLocked)
+                result += " locked";
+        }
+        else result = "item-cell";
 
         return result;
     }

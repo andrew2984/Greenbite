@@ -161,15 +161,49 @@
             <MudText Class="default-text-size">Back to Today</MudText>
         </MudButton>
         <div style="width:10px" />
-        <div style="width:40px; align-content:center">
-            @if (!ViewModel.IsDayMode)
+        <div style="align-content:center">
+            @if (ViewModel.SelectedMode == "Week")
             {
-                <MudIconButton Icon="@Icons.Material.Filled.ArrowCircleLeft"
-                               Color="Color.Info"
-                               Size="Size.Large"
-                               Class="week-button"
-                               OnClick="PreviousPeriodClick" />
+                <MudSelect @ref="WeekViewModeSelect"
+                           T="string"
+                           Label="Select Week View"
+                           ValueChanged="WeekViewModeChanged"
+                           Value="ViewModel.WeekViewMode"
+                           Variant="Variant.Filled"
+                           Margin="Margin.None"
+                           Immediate="true"
+                           ListClass="default-text-size"
+                           Class="view-selector"
+                           InputClass="default-text-size">
+                    <MudSelectItem Value="@("Week from Date")">Week from Date</MudSelectItem>
+                    <MudSelectItem Value="@("Monday to Sunday")">Monday to Sunday</MudSelectItem>
+                </MudSelect>
             }
+            else if (ViewModel.SelectedMode == "Month")
+            {
+                <MudSelect @ref="MonthViewModeSelect"
+                           T="string"
+                           Label="Select Month View"
+                           ValueChanged="MonthViewModeChanged"
+                           Value="ViewModel.MonthViewMode"
+                           Variant="Variant.Filled"
+                           Margin="Margin.None"
+                           Immediate="true"
+                           ListClass="default-text-size"
+                           Class="view-selector"
+                           InputClass="default-text-size">
+                    <MudSelectItem Value="@("Month from Date")">Month from Date</MudSelectItem>
+                    <MudSelectItem Value="@("First-Last Day of Month")">First-Last day of Month</MudSelectItem>
+                </MudSelect>
+            }
+        </div>
+        <div style="width:10px" />
+        <div style="width:40px; align-content:center">
+            <MudIconButton Icon="@Icons.Material.Filled.ArrowCircleLeft"
+                            Color="Color.Info"
+                            Size="Size.Large"
+                            Class="week-button"
+                            OnClick="PreviousPeriodClick" />
         </div>
         <div class="select-view-div">
             <MudSelect @ref="ViewModeSelect"
@@ -189,14 +223,11 @@
             </MudSelect>
         </div>
         <div style="width:40px; align-content:center">
-            @if (!ViewModel.IsDayMode)
-            {
-                <MudIconButton Icon="@Icons.Material.Filled.ArrowCircleRight"
-                               Color="Color.Info"
-                               Size="Size.Large"
-                               Class="week-button"
-                               OnClick="NextPeriodClick" />
-            }
+            <MudIconButton Icon="@Icons.Material.Filled.ArrowCircleRight"
+                            Color="Color.Info"
+                            Size="Size.Large"
+                            Class="week-button"
+                            OnClick="NextPeriodClick" />
         </div>
         <div style="width:10px" />
         <div class="select-date-div">
@@ -280,6 +311,8 @@
     public string? SchedulerSelectedDate { get; set; }
 
     private MudSelect<string> ViewModeSelect;
+    private MudSelect<string> WeekViewModeSelect;
+    private MudSelect<string> MonthViewModeSelect;
     private bool isSyncScrollsSet = false;
     private MudDatePicker selectedDatePicker;
     private int calDays = 30;
@@ -305,6 +338,27 @@
             if (SchedulerSelectedDate != null &&
                 DateTime.TryParse(SchedulerSelectedDate, out DateTime selectedDate))
             {
+                if (ViewModel.SelectedMode == "Week")
+                {
+                    if (ViewModel.WeekViewMode == "Monday to Sunday")
+                    {
+                        while (selectedDate.DayOfWeek != DayOfWeek.Monday)
+                        {
+                            selectedDate = selectedDate.AddDays(-1);
+                        }
+                    }
+                }
+                else if (ViewModel.SelectedMode == "Month")
+                {
+                    if (ViewModel.MonthViewMode == "First-Last Day of Month")
+                    {
+                        while (selectedDate.Day != 1)
+                        {
+                            selectedDate = selectedDate.AddDays(-1);
+                        }
+                    }
+                }
+
                 ViewModel.SelectedDate = selectedDate;
             }
 
@@ -496,6 +550,54 @@
         }
     }
 
+    public async Task WeekViewModeChanged(string mode)
+    {
+        if (ViewModeSelect != null)
+        {
+            await RunWithLoading(async () =>
+            {
+                ViewModel.WeekViewMode = mode;
+                WeekViewModeSelect.Text = mode;
+                WeekViewModeSelect.Value = mode;
+
+                await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
+                await ViewModel.PopulateSchedules();
+
+                await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
+                isSyncScrollsSet = false;
+
+                SetAutoCalFilter(mode, ViewModel.SelectedDate);
+
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            });
+        }
+    }
+
+    public async Task MonthViewModeChanged(string mode)
+    {
+        if (ViewModeSelect != null)
+        {
+            await RunWithLoading(async () =>
+            {
+                ViewModel.MonthViewMode = mode;
+                MonthViewModeSelect.Text = mode;
+                MonthViewModeSelect.Value = mode;
+
+                await ViewModeDateChanged(ViewModel.SelectedMode, ViewModel.SelectedDate);
+                await ViewModel.PopulateSchedules();
+
+                await JsRuntime.InvokeVoidAsync("RemoveSyncScrolls");
+                isSyncScrollsSet = false;
+
+                SetAutoCalFilter(mode, ViewModel.SelectedDate);
+
+                if (ViewModel.InvokeStateHasChanged != null)
+                    await InvokeAsync(ViewModel.InvokeStateHasChanged);
+            });
+        }
+    }
+
     public async Task PreviousPeriodClick()
     {
         if (ViewModel.SelectedDate is DateTime date)
@@ -509,6 +611,11 @@
             {
                 var preMonth = date.AddMonths(-1);
                 await OnDateChanged(preMonth);
+            }
+            else
+            {
+                var preDay = date.AddDays(-1);
+                await OnDateChanged(preDay);
             }
         }
     }
@@ -526,6 +633,11 @@
             {
                 var nextMonth = date.AddMonths(1);
                 await OnDateChanged(nextMonth);
+            }
+            else
+            {
+                var nextDay = date.AddDays(1);
+                await OnDateChanged(nextDay);
             }
         }
     }
@@ -642,12 +754,34 @@
     {
         if (selectedDateNull is DateTime selectedDate)
         {
+            if (viewMode == "Week")
+            {
+                if (ViewModel.WeekViewMode == "Monday to Sunday")
+                {
+                    while (selectedDate.DayOfWeek != DayOfWeek.Monday)
+                    {
+                        selectedDate = selectedDate.AddDays(-1);
+                    }
+                }
+            }
+            else if (viewMode == "Month")
+            {
+                if (ViewModel.MonthViewMode == "First-Last Day of Month")
+                {
+                    while (selectedDate.Day != 1)
+                    {
+                        selectedDate = selectedDate.AddDays(-1);
+                    }
+                }
+            }
+
             var dateString = selectedDate.ToString("dd-MM-yyyy");
 
+            ViewModel.SelectedDate = selectedDate;
             NavHelperService.LastSelectedSchedulerView = $"{viewMode}/{dateString}";
             NavigationManager.NavigateTo(NavHelperService.GetSchedulerURL(viewMode, dateString), forceReload);
 
-            SetViewModeParams(viewMode, selectedDateNull);
+            SetViewModeParams(viewMode, selectedDate);
 
             // if (ViewModel.InvokeStateHasChanged != null)
             //     await InvokeAsync(ViewModel.InvokeStateHasChanged);
@@ -704,19 +838,23 @@
     private async Task SchedulerTitleClicked()
     {
         var isEditing = ViewModel.IsEditMode(user);
+        var isManager = await CheckUserHasRole(user, PrivilegesStatic.Manager);
 
-        if (ViewModel.CheckNoOneEditingOrCurrentlyEditing(user))
+        if (isEditing || isManager)
         {
-            ViewModel.SetIsEditMode(user);
+            if (ViewModel.CheckNoOneEditingOrCurrentlyEditing(user))
+            {
+                ViewModel.SetIsEditMode(user);
 
-            StateHasChanged();
-        }
-        else
-        {
-            await ShouldContinueTechnicianAuthorisedEdit();
-        }
+                StateHasChanged();
+            }
+            else
+            {
+                await ShouldContinueTechnicianAuthorisedEdit();
+            }
 
-        await RefreshAllSchedulerData();
+            await RefreshAllSchedulerData();
+        }
     }
 
     // Purpose is mainly to prevent drag and drop from conjuring ghosts
@@ -725,7 +863,7 @@
         // Using e.Buttons (plural) because e.Button (singular) always seems to return 0,
         // indicating the left mouse button is held perpetually (it isn't)
 
-        // If user is not dragging anything but a payload exists that isn't being processed
+        // If user is not dragging anything but a payload exists that isn't being processed then terminate
         if (e.Buttons == 0 && ViewModel.DragPayload != null && !ViewModel.CheckDropInProgress())
         {
             await HandleDropOutOfBounds();

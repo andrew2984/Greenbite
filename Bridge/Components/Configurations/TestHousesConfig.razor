@@ -429,6 +429,10 @@
         {
             currentContacts = selectedTestHouse.TestHouseContacts ?? new();
         }
+        else
+        {
+            currentContacts = new();
+        }
     }
 
     private string GetRowClassFunc(TestHouse TestHouse, int index)

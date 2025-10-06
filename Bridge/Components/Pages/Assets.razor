@@ -20,6 +20,7 @@
 @inject EmailHandlerService emailHandlerService
 @inject TENumberToStringService teStringService
 @inject SchedulerViewModel ViewModel
+@inject AssetViewModel AssetViewModel
 @inherits SchedulerViewBase
 
 <div>
@@ -57,7 +58,7 @@
 {
 
     <div>
-        <MudGrid>
+        <MudGrid Class="assets-main-grid">
             @* General Information *@
             <MudItem xs="4">
                 <MudStack Class="content-center">
@@ -773,11 +774,13 @@
         {
             teNumber = int.Parse(TENumber);
         }
+        else
+        {
+            teNumber = AssetViewModel.PreviousTENumber;
+        }
 
         await RunWithLoading(async () =>
         {
-            teNumber = 0;
-
             var user = await GetUser();
             canEditGeneralInformation = await CanEditGeneralInformation();
             canEditCalibrationInformation = await CanEditCalibrationInformation();
@@ -1108,6 +1111,8 @@
         if (value != null)
         {
             teNumber = (int)value;
+
+            AssetViewModel.PreviousTENumber = teNumber;
 
             await SetInitialValues();
 

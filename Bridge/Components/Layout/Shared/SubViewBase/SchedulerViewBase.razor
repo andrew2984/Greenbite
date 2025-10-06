@@ -36,9 +36,9 @@
 
         if (editingUser != null && !ViewModel.IsEditMode(currentUser))
         {
-            await RefreshAllSchedulerData();
+            await ShowDialog("Scheduler Under Edit", $"The Scheduler is currently being edited by\r\n{editingUser?.FullName ?? "NULL"}", false);
 
-            await ShowDialog("Scheduler Under Edit", $"The Scheduler is currently being edited by\r\n{editingUser?.FullName ?? "NULL"}");
+            await RefreshAllSchedulerData();
         }
         else if (ViewModel.IsEditMode(currentUser))
         {
@@ -46,9 +46,9 @@
         }
         else
         {
-            await RefreshAllSchedulerData();
-
             bool shouldSetEdit = await ShowConfirmation($"You are not in edit mode.\r\nWould you like to enter edit mode?");
+
+            await RefreshAllSchedulerData();
 
             if (shouldSetEdit)
             {
@@ -66,8 +66,6 @@
     public async Task<bool> ShouldContinueTechnicianAuthorisedEdit()
     {
         bool result = false;
-
-        await RefreshAllSchedulerData();
 
         var editingUser = ViewModel.GetCurrentEditingUser();
 

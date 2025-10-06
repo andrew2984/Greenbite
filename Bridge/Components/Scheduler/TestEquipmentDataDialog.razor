@@ -18,9 +18,10 @@
 @inject EmailHandlerService emailHandlerService
 @inject TENumberToStringService teStringService
 @inject SchedulerViewModel ViewModel
+@inject AssetViewModel AssetViewModel
 @inherits SchedulerViewBase
 
-<MudDialog>
+<MudDialog Style="@GetStyles()">
     <TitleContent>
         <div>
             <MudStack Row="true">
@@ -41,6 +42,10 @@
                                  Adornment="Adornment.Start"
                                  AdornmentText="TE"
                                  SearchFunc="SearchFunc" />
+                <MudSpacer/>
+                <MudIconButton Icon="@Icons.Material.Filled.PhotoSizeSelectSmall"
+                               OnClick="ChangeDialogSizeClicked"
+                               Color="Color.Info"/>
             </MudStack>
         </div>
     </TitleContent>
@@ -661,6 +666,8 @@
 
     [Parameter] public ScheduleItem MyScheduleItem { get; set; }
 
+    private bool isMaximised = true;
+
     private int teNumber;
     private bool canEditGeneralInformation = false;
     private bool canEditCalibrationInformation = false;
@@ -773,6 +780,8 @@
         await RunWithLoading(async () =>
         {
             teNumber = MyScheduleItem.TENumber ?? 0;
+
+            AssetViewModel.PreviousTENumber = teNumber;
 
             var user = await GetUser();
             canEditGeneralInformation = await CanEditGeneralInformation();
@@ -1107,6 +1116,8 @@
         {
             teNumber = (int)value;
 
+            AssetViewModel.PreviousTENumber = teNumber;
+
             await SetInitialValues();
 
             StateHasChanged();
@@ -1195,6 +1206,26 @@
             .Where(x => x.CalibrationTypeDescription.Contains(value, StringComparison.InvariantCultureIgnoreCase));
 
         return startWith.Concat(contains).DistinctBy(x => x.CalibrationTypeId);
+    }
+
+    private string GetStyles()
+    {
+        string result = "";
+
+        if (!isMaximised)
+        {
+            result = "height:20vh !important; width:30vw !important;";
+        }
+
+        return result;
+    }
+
+    public async Task ChangeDialogSizeClicked()
+    {
+        isMaximised = !isMaximised;
+
+        MudDialog.StateHasChanged();
+        StateHasChanged();
     }
 
     public void Close_Clicked()

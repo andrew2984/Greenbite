@@ -23,7 +23,8 @@ namespace Bridge.ViewModels
         private IAuthorisationService authService;
         private SchedulerEditModeService schedulerEditModeService;
 
-
+        public string WeekViewMode = "Week from Date";
+        public string MonthViewMode = "Month from Date";
         public int RenderCount = 0;
         public int NoRenderCount = 0;
         public bool IsOverdueView = false;

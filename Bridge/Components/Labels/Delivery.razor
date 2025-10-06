@@ -1,5 +1,273 @@
-﻿<h3>Delivery</h3>
+﻿@using System.Text.RegularExpressions
+@using System.Web
+@using Bridge.Components.Layout.Shared.SubViewBase
+@using Bridge.Models.Static
+@using Bridge.Services
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Repositories.Contracts
+@using Bridge.ViewModels
+@inject ITestHouseRepository testHouseRepo
+@inject IDepartmentRepository depRepo
+@inject IWorkloadRepository workloadRepo
+@inject IJSRuntime JsRuntime
+@inherits ViewBase
+
+<div>
+    <h3>Delivery</h3>
+
+    <MudGrid>
+        <MudItem xs="5">
+            <MudAutocomplete @ref="teAutocomplete"
+                             T="int?"
+                             @bind-Value="teNumber"
+                             Label="TE Number"
+                             Variant="Variant.Filled"
+                             Dense="true"
+                             MaxItems="10"
+                             Margin="Margin.Dense"
+                             SearchFunc="TESearchFunc" />
+
+            <MudAutocomplete T="TestHouse"
+                             Label="Test House"
+                             @bind-Value="calBy"
+                             ToStringFunc="@(x => x?.TestHouseName ?? string.Empty)"
+                             Variant="Variant.Filled"
+                             Immediate="true"
+                             SearchFunc="TestHouseSearchFunc" />
+
+            <MudTextField T="string"
+                          Label="Contact Name"
+                          @bind-Value="contactName"
+                          Variant="Variant.Filled"
+                          Margin="Margin.Dense"
+                          ShrinkLabel="true"
+                          Immediate="true" />
+
+            <MudTextField T="string"
+                          Label="Address"
+                          @bind-Value="address"
+                          Variant="Variant.Filled"
+                          Margin="Margin.Dense"
+                          ShrinkLabel="true"
+                          Immediate="true"/>
+
+            <MudTextField T="string"
+                          Label="Email"
+                          @bind-Value="email"
+                          Variant="Variant.Filled"
+                          Margin="Margin.Dense"
+                          ShrinkLabel="true"
+                          Immediate="true" />
+
+            <MudTextField T="string"
+                          Label="Telephone Number"
+                          @bind-Value="telephone"
+                          Variant="Variant.Filled"
+                          Margin="Margin.Dense"
+                          ShrinkLabel="true"
+                          Immediate="true" />
+
+            <MudTextField T="string"
+                          Label="Job Prefix"
+                          @bind-Value="prefix"
+                          Variant="Variant.Filled"
+                          Margin="Margin.Dense"
+                          ShrinkLabel="true"
+                          Immediate="true" />
+
+            @if (!string.IsNullOrWhiteSpace(prefix))
+            {
+                <MudTextField T="string"
+                              Label="Job Number"
+                              @bind-Value="jobNumber"
+                              Variant="Variant.Filled"
+                              Margin="Margin.Dense"
+                              ShrinkLabel="true"
+                              Immediate="true" />
+            }
+
+            <MudNumericField T="decimal"
+                             Label="Value"
+                             AdornmentText="£"
+                             Adornment="Adornment.Start"
+                             @bind-Value="value"
+                             Format="N2"
+                             Min="0"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense"
+                             ShrinkLabel="true"
+                             Immediate="true"
+                             HideSpinButtons="true" />
+
+            <MudNumericField T="decimal"
+                             Label="Weight"
+                             AdornmentText="kg"
+                             Adornment="Adornment.End"
+                             @bind-Value="weight"
+                             Format="N2"
+                             Min="0"
+                             Variant="Variant.Filled"
+                             Margin="Margin.Dense"
+                             ShrinkLabel="true"
+                             Immediate="true"
+                             HideSpinButtons="true" />
+
+            <MudCheckBox T="bool"
+                         Dense="true"
+                         Size="Size.Small"
+                         Class="small-text-size"
+                         @bind-Value="hasInsurance"
+                         Label="Has Insurance?"/>
+
+            <MudTextField T="string"
+                          Label="ESW"
+                          @bind-Value="esw"
+                          Variant="Variant.Filled"
+                          Margin="Margin.Dense"
+                          ShrinkLabel="true"
+                          Immediate="true" />
+
+            <MudAutocomplete T="Department"
+                             Label="Department"
+                             @bind-Value="department"
+                             ToStringFunc="@(x => x?.DepartmentName ?? string.Empty)"
+                             Variant="Variant.Filled"
+                             Immediate="true"
+                             SearchFunc="DepartmentSearchFunc"/>
+
+            <MudTextField T="string"
+                          Label="Department Number"
+                          @bind-Value="departmentNumber"
+                          Variant="Variant.Filled"
+                          Margin="Margin.Dense"
+                          ShrinkLabel="true"
+                          Immediate="true" />
+                  
+            <MudDatePicker MaxDate="DateTime.Now"
+                           Label="Send Out Date"
+                           @bind-Date="date"
+                           Variant="Variant.Filled"/>
+        </MudItem>
+
+        <MudItem xs="1">
+
+        </MudItem>
+
+        <MudItem xs="6">
+            <MudStack>
+                <DeliveryTemplate TestHouseName="@calBy?.TestHouseName"
+                                  ContactName="@contactName"
+                                  Address="@address"
+                                  Email="@email"
+                                  Telephone="@telephone"
+                                  Prefix="@prefix"
+                                  JobNumber="@jobNumber"
+                                  Value="value"
+                                  Weight="weight"
+                                  HasInsurance="@hasInsurance"
+                                  Esw="@esw"
+                                  TENumber="teNumber"
+                                  DepartmentName="@department?.DepartmentName"
+                                  DepartmentNumber="@departmentNumber" />
+                <MudButton OnClick="PrintClicked"
+                           Variant="Variant.Filled"
+                           Color="Color.Success">
+                    Print
+                </MudButton>
+            </MudStack>
+        </MudItem>
+    </MudGrid>
+
+</div>
+
 
 @code {
+    public List<TestHouse> TestHouses = new();
+    public List<Department> Departments = new();
+    private List<WorkloadItem> TestEquipmentList = new();
+    private List<int> TENumberList = new();
 
+    private MudAutocomplete<int?> teAutocomplete;
+    private TestHouse calBy;
+    private string? contactName;
+    private string? address;
+    private string? email;
+    private string? telephone;
+    private string? prefix;
+    private string? jobNumber;
+    private decimal value = 0;
+    private decimal weight = 1;
+    private bool hasInsurance = false;
+    private string? esw;
+    private int? teNumber;
+    private Department department;
+    private string? departmentNumber;
+    private DateTime? date;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RunWithLoading(async () =>
+        {
+            TestHouses = await testHouseRepo.GetAllTestHouses();
+            Departments = await depRepo.GetAllDepartments();
+
+            TestEquipmentList = await workloadRepo.GetWorkloadItems();
+            TENumberList = TestEquipmentList
+            .Where(x => x.TENumber != null)
+            .Select(x => x.TENumber ?? 0)
+            .Order()
+            .ToList();
+        });
+    }
+
+    private async Task<IEnumerable<TestHouse>> TestHouseSearchFunc(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return TestHouses;
+
+        var startWith = TestHouses
+            .Where(x => x.TestHouseName.StartsWith(value, StringComparison.InvariantCultureIgnoreCase));
+
+        var contains = TestHouses
+            .Where(x => x.TestHouseName.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+
+        return startWith.Concat(contains).DistinctBy(x => x.TestHouseId);
+    }
+
+    private async Task<IEnumerable<Department>> DepartmentSearchFunc(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Departments;
+
+        var startWith = Departments
+            .Where(x => x.DepartmentName.StartsWith(value, StringComparison.InvariantCultureIgnoreCase));
+
+        var contains = Departments
+            .Where(x => x.DepartmentName.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+
+        return startWith.Concat(contains).DistinctBy(x => x.DepartmentId);
+    }
+
+    private async Task<IEnumerable<int?>> TESearchFunc(string value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return TENumberList.Select(x => (int?)x);
+
+        return TENumberList
+            .Where(x => x.ToString().StartsWith(value, StringComparison.InvariantCultureIgnoreCase))
+            .Select(x => (int?)x);
+    }
+
+    public async Task PrintClicked()
+    {
+        //if (!isComplete) return;
+
+        StateHasChanged();
+
+        await Task.Delay(50);
+
+        await JsRuntime.InvokeVoidAsync("PrintDiv", "#delivery-template");
+    }
 }

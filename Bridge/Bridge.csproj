@@ -8,9 +8,6 @@
 
   <ItemGroup>
     <Content Remove="wwwroot\css\PackingNoteTemplate.css" />
-    <Content Remove="wwwroot\js\DownloadFile.js" />
-    <Content Remove="wwwroot\js\ReadCookie.js" />
-    <Content Remove="wwwroot\js\WriteCookie.js" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,6 +29,7 @@
     <PackageReference Include="MudBlazor" Version="8.3.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+    <PackageReference Include="System.DirectoryServices" Version="9.0.9" />
   </ItemGroup>
 
   
@@ -51,9 +49,6 @@
   
   <ItemGroup>
     <None Include="wwwroot\css\PackingNoteTemplate.css" />
-    <None Include="wwwroot\js\DownloadFile.js" />
-    <None Include="wwwroot\js\ReadCookie.js" />
-    <None Include="wwwroot\js\WriteCookie.js" />
   </ItemGroup>
   
 </Project>

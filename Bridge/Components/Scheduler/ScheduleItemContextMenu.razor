@@ -12,6 +12,7 @@
 @inject IDialogService DialogService
 @inject ISchedulerRepository repo
 @inject IBlazorContextMenuService contextMenuService
+@inject IJSRuntime JSRuntime
 @inject TENumberToStringService TENumberService
 @inherits SchedulerViewBase
 
@@ -355,9 +356,10 @@
 
     private async Task EditTestEquipmentDataClicked()
     {
-        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true, BackdropClick = false };
+        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true };
         var parameters = new DialogParameters<TestEquipmentDataDialog> { { x => x.MyScheduleItem, scheduleItem } };
         var dialog = await DialogService.ShowAsync<TestEquipmentDataDialog>(string.Empty, parameters, format);
+        await JSRuntime.InvokeVoidAsync("draggableDialog.draggable", "_" + dialog.Id.ToString("N"));
         var result = await dialog.Result;
 
         if (!result.Canceled)
