@@ -16,6 +16,7 @@ namespace Bridge.ViewModels
 
         public readonly Dictionary<string, Type> ComponentMap = new Dictionary<string, Type>
         {
+            { LabelsStatic.Delivery.Parameter, typeof(Delivery) },
             { LabelsStatic.ClassOne.Parameter, typeof(ClassOne) },
             { LabelsStatic.ClassTwo.Parameter, typeof(ClassTwo) },
             { LabelsStatic.GeneralComments.Parameter, typeof(GeneralComments) }

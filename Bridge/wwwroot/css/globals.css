@@ -6,6 +6,7 @@
 .scroll-fade-container {
     display: flex;
     flex-direction: column;
+    overflow:hidden;
 }
 
 .scroll-fade-content {
@@ -32,8 +33,12 @@
         --top-mask-size: 64px;
     }
 
-    99% {
+    98.9% {
         --bottom-mask-size: 64px;
+    }
+
+    99% {
+        --bottom-mask-size: 0px;
     }
 
     100% {

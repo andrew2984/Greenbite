@@ -142,6 +142,7 @@
                                          Class="grid-item-config">
                                     <MudText Class="label-text">Contact Number</MudText>
                                 </MudItem>
+
                                 <MudItem xs="7"
                                          Class="grid-item-config">
                                     <MudTextField T="string"
@@ -157,32 +158,217 @@
                                          Class="grid-item-config">
                                     <MudText Class="label-text">Email</MudText>
                                 </MudItem>
-                            </MudGrid>
 
-                            <MudGrid>
-                                <MudItem xs="1" />
-                                <MudItem xs="4">
-                                    <MudButton Variant="Variant.Filled"
-                                               Color="Color.Success"
-                                               OnClick="UpdateClicked"
-                                               FullWidth="true"
-                                               Disabled="!HasBeenEdited()">
-                                        <MudText>Update</MudText>
-                                    </MudButton>
+                                <MudItem xs="2"
+                                         Class="grid-item-config">
+                                    <MudCheckBox T="bool"
+                                                 @bind-Value="requiresJobNumbers"/>
                                 </MudItem>
-                                <MudItem xs="2" />
-                                <MudItem xs="4">
-                                    <MudButton Variant="Variant.Filled"
-                                               Color="Color.Error"
-                                               OnClick="DeleteClicked"
-                                               FullWidth="true"
-                                               Disabled="GetCount(selectedTestHouse.TestHouseId) != 0">
-                                        <MudText>Delete</MudText>
-                                    </MudButton>
+                                <MudItem xs="5" Style="align-content:center"
+                                         Class="grid-item-config">
+                                    <MudText Class="label-text">Requires Job Numbers?</MudText>
                                 </MudItem>
-                                <MudItem xs="1" />
+
+                                @if (requiresJobNumbers)
+                                {
+                                    <MudItem xs="7"
+                                             Class="grid-item-config">
+                                        <MudTextField T="string"
+                                                      @bind-Value="jobNumberName"
+                                                      Variant="Variant.Filled"
+                                                      Margin="Margin.Dense"
+                                                      ShrinkLabel="true"
+                                                      Immediate="true"
+                                                      Class="shrink-field" />
+
+                                    </MudItem>
+                                    <MudItem xs="5" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudText Class="label-text">Job Number Name</MudText>
+                                    </MudItem>
+                                }
+
                             </MudGrid>
                         </MudStack>
+
+                        <MudStack Row="true"
+                                  Class="mt-4"
+                                  Spacing="4">
+                            <MudText Style="font-weight:bold; align-self:center"
+                                     Class="default-text-size">Contacts</MudText>
+                            <MudButton Variant="Variant.Filled"
+                                        Size="Size.Small"
+                                        Color="Color.Info"
+                                        OnClick="@(AddContactClicked)">
+                                <MudText Class="small-text-size">Add Contact</MudText>
+                            </MudButton>
+                            <MudPopover AnchorOrigin="Origin.BottomLeft"
+                                        Open="contactPopoverOpen"
+                                        TransformOrigin="Origin.BottomLeft">
+                                <MudGrid Class="contacts-subsection mb-8"
+                                         Style="max-width:30vw; padding:8px">
+                                    <MudItem xs="12"
+                                             Class="grid-item-config">
+                                        <MudText Style="font-weight:bold; align-self:center"
+                                                 Class="default-text-size">Add Contact</MudText>
+                                    </MudItem>
+
+                                    <MudItem xs="7"
+                                             Class="grid-item-config">
+                                        <MudTextField T="string"
+                                                      @bind-Value="newEmailAddress"
+                                                      Variant="Variant.Filled"
+                                                      Margin="Margin.Dense"
+                                                      ShrinkLabel="true"
+                                                      Immediate="true"
+                                                      Class="shrink-field" />
+                                    </MudItem>
+                                    <MudItem xs="5" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudText Class="label-text">Email</MudText>
+                                    </MudItem>
+
+                                    <MudItem xs="7"
+                                             Class="grid-item-config">
+                                        <MudTextField T="string"
+                                                      @bind-Value="newFirstName"
+                                                      Variant="Variant.Filled"
+                                                      Margin="Margin.Dense"
+                                                      ShrinkLabel="true"
+                                                      Immediate="true"
+                                                      Class="shrink-field" />
+                                    </MudItem>
+                                    <MudItem xs="3" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudText Class="label-text">First Name</MudText>
+                                    </MudItem>
+
+                                    <MudItem xs="7"
+                                             Class="grid-item-config">
+                                        <MudTextField T="string"
+                                                      @bind-Value="newLastName"
+                                                      Variant="Variant.Filled"
+                                                      Margin="Margin.Dense"
+                                                      ShrinkLabel="true"
+                                                      Immediate="true"
+                                                      Class="shrink-field" />
+                                    </MudItem>
+                                    <MudItem xs="5" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudText Class="label-text">Last Name</MudText>
+                                    </MudItem>
+
+                                    <MudItem xs="2" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudButton Color="Color.Success"
+                                                   Variant="Variant.Filled" 
+                                                   OnClick="ConfirmNewContactClicked">
+                                                   <MudText Class="small-text-size">Confirm</MudText>
+                                        </MudButton>
+                                    </MudItem>
+
+                                    <MudItem xs="2" Style="align-content:center"
+                                             Class="grid-item-config">
+                                        <MudButton Color="Color.Error"
+                                                   Variant="Variant.Filled"
+                                                   OnClick="AddContactClicked">
+                                            <MudText Class="small-text-size">Cancel</MudText>
+                                        </MudButton>
+                                    </MudItem>
+
+                                </MudGrid>
+                            </MudPopover>
+                        </MudStack>
+                        <MudStack Class="contacts-main scroll-fade-container">
+                            <section class="scroll-fade-content">
+                                @for (int i = 0; i < currentContacts.Count; i++)
+                                {
+                                    int index = i;
+
+                                    if (index != 0)
+                                    {
+                                        <div class="contact-separator"/>
+                                    }
+
+                                    <MudGrid Class="contacts-subsection mb-8">
+                                        <MudItem xs="7"
+                                                 Class="grid-item-config">
+                                            <MudTextField T="string"
+                                                          @bind-Value="currentContacts[index].EmailAddress"
+                                                          Variant="Variant.Filled"
+                                                          Margin="Margin.Dense"
+                                                          ShrinkLabel="true"
+                                                          Immediate="true"
+                                                          Class="shrink-field" />
+                                        </MudItem>
+                                        <MudItem xs="5" Style="align-content:center"
+                                                 Class="grid-item-config">
+                                            <MudText Class="label-text">Email</MudText>
+                                        </MudItem>
+
+                                        <MudItem xs="7"
+                                                 Class="grid-item-config">
+                                            <MudTextField T="string"
+                                                          @bind-Value="currentContacts[index].FirstName"
+                                                          Variant="Variant.Filled"
+                                                          Margin="Margin.Dense"
+                                                          ShrinkLabel="true"
+                                                          Immediate="true"
+                                                          Class="shrink-field" />
+                                        </MudItem>
+                                        <MudItem xs="3" Style="align-content:center"
+                                                    Class="grid-item-config">
+                                            <MudText Class="label-text">First Name</MudText>
+                                        </MudItem>
+                                        <MudItem xs="2" Style="align-content:center"
+                                                 Class="grid-item-config">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                     Color="Color.Error"
+                                                     Variant="Variant.Outlined"/>
+                                        </MudItem>
+
+                                        <MudItem xs="7"
+                                                 Class="grid-item-config">
+                                            <MudTextField T="string"
+                                                          @bind-Value="currentContacts[index].LastName"
+                                                          Variant="Variant.Filled"
+                                                          Margin="Margin.Dense"
+                                                          ShrinkLabel="true"
+                                                          Immediate="true"
+                                                          Class="shrink-field" />
+                                        </MudItem>
+                                        <MudItem xs="5" Style="align-content:center"
+                                                 Class="grid-item-config">
+                                            <MudText Class="label-text">Last Name</MudText>
+                                        </MudItem>
+                                    </MudGrid>
+                                }
+                            </section>
+                        </MudStack>
+
+                        <MudGrid>
+                            <MudItem xs="1" />
+                            <MudItem xs="4">
+                                <MudButton Variant="Variant.Filled"
+                                            Color="Color.Success"
+                                            OnClick="UpdateClicked"
+                                            FullWidth="true"
+                                            Disabled="!HasBeenEdited()">
+                                    <MudText>Update</MudText>
+                                </MudButton>
+                            </MudItem>
+                            <MudItem xs="2" />
+                            <MudItem xs="4">
+                                <MudButton Variant="Variant.Filled"
+                                            Color="Color.Error"
+                                            OnClick="DeleteClicked"
+                                            FullWidth="true"
+                                            Disabled="GetCount(selectedTestHouse.TestHouseId) != 0">
+                                    <MudText>Delete</MudText>
+                                </MudButton>
+                            </MudItem>
+                            <MudItem xs="1" />
+                        </MudGrid>
                     </MudStack>
                 </MudPaper>
             }
@@ -204,13 +390,23 @@
     private string newAddress;
     private string newContactNumber;
     private string newEmail;
+    private List<TestHouseContact> currentContacts = new();
+    private string newEmailAddress = "";
+    private string newFirstName = "";
+    private string newLastName = "";
+    private bool requiresJobNumbers = false;
+    private string jobNumberName = "";
+    private bool contactPopoverOpen = false;
+    private bool contactsChanged = false;
 
     private bool HasBeenEdited()
     {
         return selectedTestHouse.TestHouseName != testHouseName ||
             selectedTestHouse.Address != address ||
             selectedTestHouse.ContactNumber != contactNumber ||
-            selectedTestHouse.Email != email;
+            selectedTestHouse.Email != email ||
+            selectedTestHouse.RequiresJobNumbers != requiresJobNumbers ||
+            selectedTestHouse.JobNumberName != jobNumberName;
     }
 
     protected override async Task OnInitializedAsync()
@@ -227,6 +423,16 @@
         address = selectedTestHouse.Address;
         contactNumber = selectedTestHouse.ContactNumber;
         email = selectedTestHouse.Email;
+        requiresJobNumbers = selectedTestHouse.RequiresJobNumbers;
+        jobNumberName = selectedTestHouse.JobNumberName ?? "";
+        if (selectedTestHouse.TestHouseContacts.Any(x => x != null))
+        {
+            currentContacts = selectedTestHouse.TestHouseContacts ?? new();
+        }
+        else
+        {
+            currentContacts = new();
+        }
     }
 
     private string GetRowClassFunc(TestHouse TestHouse, int index)
@@ -247,7 +453,10 @@
                 TestHouseName = testHouseName,
                 Address = address,
                 ContactNumber = contactNumber,
-                Email = email
+                Email = email,
+                RequiresJobNumbers = requiresJobNumbers,
+                JobNumberName = jobNumberName,
+                TestHouseContacts = currentContacts
             };
 
         await ViewModel.UpdateTestHouse(updatedTestHouse);
@@ -288,6 +497,34 @@
     {
         TestHouses = await ViewModel.GetTestHouses();
         StateHasChanged();
+    }
+
+    public async Task AddContactClicked()
+    {
+        contactPopoverOpen = !contactPopoverOpen;
+    }
+
+    public async Task ConfirmNewContactClicked()
+    {
+        var newContact = new TestHouseContact()
+        {
+            TestHouseId = selectedTestHouse.TestHouseId,
+            EmailAddress = newEmailAddress,
+            FirstName = newFirstName,
+            LastName = newLastName
+        };
+
+        currentContacts.Add(newContact);
+
+        contactPopoverOpen = false;
+
+        newEmailAddress = string.Empty;
+        newFirstName = string.Empty;
+        newLastName = string.Empty;
+
+        StateHasChanged();
+
+        contactsChanged = true;
     }
 
     public int GetCount(int id)

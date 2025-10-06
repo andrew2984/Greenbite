@@ -1,4 +1,5 @@
 ﻿@attribute [Route(PageRoutesMain.Labels)]
+@attribute [Route(PageRouteLabelsStatic.LabelsSections)]
 @using Bridge.Components.Layout.Shared
 @using Bridge.Components.Orders
 @using Bridge.Models
@@ -40,9 +41,9 @@
 
 @code {
     [Parameter]
-    public string? LastSelectedLabelTab { get; set; }
+    public string? SelectedLabelsTab { get; set; }
 
-    public string CorrectedSelectedLabelsTab => LastSelectedLabelTab ?? LabelsStatic.ClassOne.Parameter;
+    public string CorrectedSelectedLabelsTab => SelectedLabelsTab ?? LabelsStatic.Delivery.Parameter;
 
     protected override async Task OnInitializedAsync()
     {

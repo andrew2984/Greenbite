@@ -1,6 +1,10 @@
-﻿@using Bridge.Models
+﻿@using Bridge.Components.Layout.Shared
+@using Bridge.Models
 @using Bridge.Models.Static
+@using Bridge.Services
 @using MudBlazor.Utilities
+@inject ActiveDirectoryService adService
+@inherits ViewBase
 
 <MudDialog Style="overflow:hidden">
     <DialogContent>
@@ -114,6 +118,9 @@
 
     private async Task ConfirmClicked()
     {
+        var huh = await GetUser();
+        var adUser = adService.GetActiveDirectoryUser(username);
+
         var newPrivileges = selectedPrivileges
             .Select(x => new Privilege() { PrivilegeId = x.PrivilegeId })
             .ToList();

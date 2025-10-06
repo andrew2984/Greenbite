@@ -37,7 +37,7 @@
                 </div>
                 <div class="title-min-width">
                     <MudText Class="small-text-size" Style="color:darkgray">Value</MudText>
-                    <MudText Class="default-text-size" Style="font-weight:bold">@OrderInProgress.QuotePrice?.ToString("C2")</MudText>
+                    <MudText Class="default-text-size" Style="font-weight:bold">@(OrderInProgress.QuotePrice?.ToString("C2") ?? "Awaiting Confirmation")</MudText>
                 </div>
                 <div class="title-min-width">
                     <MudText Class="small-text-size" Style="color:darkgray">Date Sent</MudText>
@@ -277,7 +277,7 @@
 
         switch (state)
         {
-            case 1:
+            case -1:
                 return;
             case 0:
                 DialogOptions format = new DialogOptions() { BackdropClick = false };
@@ -294,8 +294,22 @@
                 }
 
                 break;
-            case -1:
-                return;
+            case 1:
+                bool confirm = await ShowConfirmation("Are you sure this stage should be deselected?", "Deselect Confirmation");
+
+                if (confirm)
+                {
+                    progress = OrderStatusEnum.QuoteConfirmed - 1;
+                    OrderInProgress.ProgressStatus = (int)progress;
+                    OrderInProgress.QuoteFile = null;
+                    OrderInProgress.QuoteFileName = null;
+                    OrderInProgress.QuotePrice = null;
+                    OrderInProgress.PurchaseOrderFileName = null;
+                    OrderInProgress.PurchaseOrderFile = null;
+                    OrderInProgress.DateSent = null;
+                    await ViewModel.UpdateOrderInProgress(OrderInProgress);
+                }
+                break;
         }
     }
 
@@ -305,7 +319,7 @@
 
         switch (state)
         {
-            case 1:
+            case -1:
                 return;
             case 0:
                 DialogOptions format = new DialogOptions() { BackdropClick = false };
@@ -316,14 +330,24 @@
                 if (!result.Canceled)
                 {
                     progress = OrderStatusEnum.PurchaseOrderRequired;
-                    OrderInProgress.ProgressStatus = (int)progress;
-
                     await ViewModel.UpdateOrderInProgress(OrderInProgress);
+                    OrderInProgress.ProgressStatus = (int)progress;
                 }
 
                 break;
-            case -1:
-                return;
+            case 1:
+                bool confirm = await ShowConfirmation("Are you sure this stage should be deselected?", "Deselect Confirmation");
+
+                if (confirm)
+                {
+                    progress = OrderStatusEnum.PurchaseOrderRequired - 1;
+                    OrderInProgress.ProgressStatus = (int)progress;
+                    OrderInProgress.PurchaseOrderFileName = null;
+                    OrderInProgress.PurchaseOrderFile = null;
+                    OrderInProgress.DateSent = null;
+                    await ViewModel.UpdateOrderInProgress(OrderInProgress);
+                }
+                break;
         }
     }
 
@@ -333,18 +357,27 @@
 
         switch (state)
         {
-            case 1:
+            case -1:
                 return;
             case 0:
                 progress = OrderStatusEnum.UnitShipped;
-                OrderInProgress.ProgressStatus = (int)progress;
                 OrderInProgress.DateSent = DateTime.UtcNow;
+                OrderInProgress.ProgressStatus = (int)progress;
 
                 await ViewModel.UpdateOrderInProgress(OrderInProgress);
 
                 break;
-            case -1:
-                return;
+            case 1:
+                bool confirm = await ShowConfirmation("Are you sure this stage should be deselected?", "Deselect Confirmation");
+
+                if (confirm)
+                {
+                    progress = OrderStatusEnum.UnitShipped - 1;
+                    OrderInProgress.ProgressStatus = (int)progress;
+                    OrderInProgress.DateSent = null;
+                    await ViewModel.UpdateOrderInProgress(OrderInProgress);
+                }
+                break;
         }
     }
 
@@ -354,17 +387,23 @@
 
         switch (state)
         {
-            case 1:
+            case -1:
                 return;
             case 0:
                 progress = OrderStatusEnum.ExternalCalibrationComplete;
                 OrderInProgress.ProgressStatus = (int)progress;
-
                 await ViewModel.UpdateOrderInProgress(OrderInProgress);
-
                 break;
-            case -1:
-                return;
+            case 1:
+                bool confirm = await ShowConfirmation("Are you sure this stage should be deselected?", "Deselect Confirmation");
+
+                if (confirm)
+                {
+                    progress = OrderStatusEnum.ExternalCalibrationComplete - 1;
+                    OrderInProgress.ProgressStatus = (int)progress;
+                    await ViewModel.UpdateOrderInProgress(OrderInProgress);
+                }
+                break;
         }
     }
 
@@ -374,17 +413,23 @@
 
         switch (state)
         {
-            case 1:
+            case -1:
                 return;
             case 0:
                 progress = OrderStatusEnum.UnitReceived;
                 OrderInProgress.ProgressStatus = (int)progress;
-
                 await ViewModel.UpdateOrderInProgress(OrderInProgress);
-
                 break;
-            case -1:
-                return;
+            case 1:
+                bool confirm = await ShowConfirmation("Are you sure this stage should be deselected?", "Deselect Confirmation");
+
+                if (confirm)
+                {
+                    progress = OrderStatusEnum.UnitReceived - 1;
+                    OrderInProgress.ProgressStatus = (int)progress;
+                    await ViewModel.UpdateOrderInProgress(OrderInProgress);
+                }
+                break;
         }
     }
 
@@ -394,17 +439,23 @@
 
         switch (state)
         {
-            case 1:
+            case -1:
                 return;
             case 0:
                 progress = OrderStatusEnum.CalibrationCertAwaitingApproval;
                 OrderInProgress.ProgressStatus = (int)progress;
-
                 await ViewModel.UpdateOrderInProgress(OrderInProgress);
-
                 break;
-            case -1:
-                return;
+            case 1:
+                bool confirm = await ShowConfirmation("Are you sure this stage should be deselected?", "Deselect Confirmation");
+
+                if (confirm)
+                {
+                    progress = OrderStatusEnum.CalibrationCertAwaitingApproval - 1;
+                    OrderInProgress.ProgressStatus = (int)progress;
+                    await ViewModel.UpdateOrderInProgress(OrderInProgress);
+                }
+                break;
         }
     }
 
@@ -414,7 +465,7 @@
 
         switch (state)
         {
-            case 1:
+            case -1:
                 return;
             case 0:
                 var complete = await ShowConfirmation("This will move the item to the Historical tab and\nno longer appear as an active job",
@@ -453,6 +504,11 @@
                             "File an ISR?",
                             "File an ISR",
                             "Dismiss");
+
+                        if (fileISR)
+                        {
+                            await ShowDialog("Complete ISR", "The new ISR process is yet to be determined.\nPlease refer to existing procedure to complete the ISR.");
+                        }
                     }
 
                     await ViewModel.PopulateOrders();
@@ -463,8 +519,16 @@
                 }
 
                 break;
-            case -1:
-                return;
+            case 1:
+                bool confirm = await ShowConfirmation("Are you sure this stage should be deselected?", "Deselect Confirmation");
+
+                if (confirm)
+                {
+                    progress = OrderStatusEnum.JobComplete - 1;
+                    OrderInProgress.ProgressStatus = (int)progress;
+                    await ViewModel.UpdateOrderInProgress(OrderInProgress);
+                }
+                break;
         }
     }
 }

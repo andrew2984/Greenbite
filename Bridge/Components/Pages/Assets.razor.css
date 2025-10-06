@@ -1,5 +1,5 @@
 ﻿::deep .content-center {
-    height: calc(90vh - 200px);
+    height: calc(95vh - 100px);
     overflow-y: auto;
 }
 
@@ -37,3 +37,7 @@
         font-weight: bold !important;
         font-size: calc(7px + 1.5vh) !important;
     }
+
+::deep .assets-main-grid {
+    height: calc(95vh - 100px);
+}

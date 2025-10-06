@@ -10,5 +10,9 @@ namespace Bridge.Models
         public string Address { get; set; }
         public string ContactNumber { get; set; }
         public string Email { get; set; }
+        public bool RequiresJobNumbers { get; set; } = false;
+        public string JobNumberName { get; set; }
+        [ChildRecords]
+        public List<TestHouseContact> TestHouseContacts { get; set; }
     }
 }

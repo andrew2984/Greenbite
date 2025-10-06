@@ -1,0 +1,7 @@
+﻿ol {
+    margin-left: 18px; 
+}
+
+.check-has-items:not(:has(ol li)) {
+    display: none;
+}

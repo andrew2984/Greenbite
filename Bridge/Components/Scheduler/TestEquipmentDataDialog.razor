@@ -18,9 +18,10 @@
 @inject EmailHandlerService emailHandlerService
 @inject TENumberToStringService teStringService
 @inject SchedulerViewModel ViewModel
+@inject AssetViewModel AssetViewModel
 @inherits SchedulerViewBase
 
-<MudDialog>
+<MudDialog Style="@GetStyles()">
     <TitleContent>
         <div>
             <MudStack Row="true">
@@ -41,6 +42,10 @@
                                  Adornment="Adornment.Start"
                                  AdornmentText="TE"
                                  SearchFunc="SearchFunc" />
+                <MudSpacer/>
+                <MudIconButton Icon="@Icons.Material.Filled.PhotoSizeSelectSmall"
+                               OnClick="ChangeDialogSizeClicked"
+                               Color="Color.Info"/>
             </MudStack>
         </div>
     </TitleContent>
@@ -644,7 +649,7 @@
 
     </DialogContent>
     <DialogActions>
-        <Restrict ToRole="PrivilegesStatic.TE_Db_Write_Access">
+        <Restrict ToTEDbAccess="true">
             <MudButton Color="Color.Success"
                        OnClick="Update_Clicked"
                        Disabled="!hasUpdates"
@@ -660,6 +665,8 @@
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
 
     [Parameter] public ScheduleItem MyScheduleItem { get; set; }
+
+    private bool isMaximised = true;
 
     private int teNumber;
     private bool canEditGeneralInformation = false;
@@ -773,6 +780,8 @@
         await RunWithLoading(async () =>
         {
             teNumber = MyScheduleItem.TENumber ?? 0;
+
+            AssetViewModel.PreviousTENumber = teNumber;
 
             var user = await GetUser();
             canEditGeneralInformation = await CanEditGeneralInformation();
@@ -1053,39 +1062,21 @@
 
     public async Task<bool> CanEditGeneralInformation()
     {
-        List<int> privileges = new ()
-        {
-            PrivilegesStatic.TE_Db_Write_Access,
-            PrivilegesStatic.TE_Db_Write_GeneralInformation
-        };
-
-        var result = await CheckUserHasRole(await GetUser(), privileges, true);
+        var result = await CheckUserHasRole(await GetUser(), PrivilegesStatic.TE_Db_Write_GeneralInformation);
 
         return result;
     }
 
     public async Task<bool> CanEditCalibrationInformation()
     {
-        List<int> privileges = new()
-        {
-            PrivilegesStatic.TE_Db_Write_Access,
-            PrivilegesStatic.TE_Db_Write_CalibrationInformation
-        };
-
-        var result = await CheckUserHasRole(await GetUser(), privileges, true);
+        var result = await CheckUserHasRole(await GetUser(), PrivilegesStatic.TE_Db_Write_CalibrationInformation);
 
         return result;
     }
 
     public async Task<bool> CanEditFinancialInformation()
     {
-        List<int> privileges = new()
-        {
-            PrivilegesStatic.TE_Db_Write_Access,
-            PrivilegesStatic.TE_Db_Write_FinancialInformation
-        };
-
-        var result = await CheckUserHasRole(await GetUser(), privileges, true);
+        var result = await CheckUserHasRole(await GetUser(), PrivilegesStatic.TE_Db_Write_FinancialInformation);
 
         return result;
     }
@@ -1124,6 +1115,8 @@
         if (value != null)
         {
             teNumber = (int)value;
+
+            AssetViewModel.PreviousTENumber = teNumber;
 
             await SetInitialValues();
 
@@ -1213,6 +1206,26 @@
             .Where(x => x.CalibrationTypeDescription.Contains(value, StringComparison.InvariantCultureIgnoreCase));
 
         return startWith.Concat(contains).DistinctBy(x => x.CalibrationTypeId);
+    }
+
+    private string GetStyles()
+    {
+        string result = "";
+
+        if (!isMaximised)
+        {
+            result = "height:20vh !important; width:30vw !important;";
+        }
+
+        return result;
+    }
+
+    public async Task ChangeDialogSizeClicked()
+    {
+        isMaximised = !isMaximised;
+
+        MudDialog.StateHasChanged();
+        StateHasChanged();
     }
 
     public void Close_Clicked()

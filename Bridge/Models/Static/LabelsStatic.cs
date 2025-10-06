@@ -5,6 +5,7 @@ namespace Bridge.Models.Static
 {
     public static class LabelsStatic
     {
+        public static UrlRouteParam Delivery = new("Delivery Label", "delivery");
         public static UrlRouteParam ClassOne = new("Class One", "class-one");
         public static UrlRouteParam ClassTwo = new("Class Two", "class-two");
         public static UrlRouteParam GeneralComments = new("General Comments", "general-comments");
