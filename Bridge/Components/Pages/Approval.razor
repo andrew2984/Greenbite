@@ -20,7 +20,7 @@
             <MudText Style="font-weight:bold"
                      Class="mb-3"
                      Typo="Typo.h5">
-                Approval
+                Approval - @name
             </MudText>
             <MudGrid>
                 <MudItem xs="2">
@@ -66,6 +66,7 @@
     public string SaveTXT = "";
     public string getPath = "";
     public string savePath = "";
+    public string name = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -75,6 +76,8 @@
     public async Task AccessNetworkGet()
     {
         WindowsIdentity? identity = await GetWindowsIdentity();
+
+        name = identity.Name;
 
         if (identity is WindowsIdentity windowsIdentity)
         {
