@@ -2,6 +2,8 @@
 using Bridge.Repositories.Contracts;
 using Microsoft.AspNetCore.Components.Authorization;
 using System.Security.Claims;
+using System.Security.Principal;
+using System.Threading.Tasks;
 
 namespace Bridge.Services
 {
@@ -9,6 +11,7 @@ namespace Bridge.Services
     {
         public Task<bool> IsAuthorized();
         public Task<string?> GetUsername();
+        public Task<WindowsIdentity?> GetWindowsIdentity();
         public Task<string> GetDisplayName();
         public Task<User?> GetCurrentUser();
         public Task<bool> QueryUserHasRole(int role);
@@ -47,6 +50,15 @@ namespace Bridge.Services
             }
 
             _user = user;
+        }
+
+        public async Task<WindowsIdentity?> GetWindowsIdentity()
+        {
+            await _initializing;
+
+            var identity = (WindowsIdentity?)_userClaim?.Identity;
+
+            return identity;
         }
 
         public string GetWindowsUserPrincipleName()

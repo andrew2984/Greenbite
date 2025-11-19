@@ -1,0 +1,166 @@
+﻿* {
+    font-family: Roboto, Helvetica, Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+#class-one-template {
+    aspect-ratio: 3 / 4;
+    border: 1px solid black;
+    height: 100%;
+    width: 100%;
+}
+
+.template-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+}
+
+.top-div {
+    display: flex;
+    flex-direction: row;
+    height: 15%;
+    align-items: center;
+    background-color: rgb(11, 37, 59);
+    padding: 0 2%;
+}
+
+.top-logo {
+    height: 100%;
+    width: auto;
+}
+
+.spacer {
+    flex-grow: 0.8;
+}
+
+.spacer-small {
+    height: 3vh;
+}
+
+.body-div {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    height: 85%;
+    margin-left: 2vh;
+    margin-right: 2vh;
+}
+
+.grid-row {
+    display: grid;
+    grid-template-columns: auto auto;
+    margin-left: 4%;
+    margin-right: 4%;
+}
+
+.logo-cell {
+    display: flex;
+    justify-content: end;
+    align-items: center;
+}
+
+.ukas-logo {
+    height: 10vh;
+    width: auto;
+}
+
+.class-title {
+    font-weight: bold;
+    font-size: calc(3vh - 0px);
+    color: white;
+}
+
+.class-letter {
+    font-weight: bold;
+    font-size: 12vh;
+    margin-top: 1.5vh;
+}
+
+.align-end {
+    text-align: end;
+}
+
+.detail-title {
+    font-weight: bolder;
+    font-size: 2.5vh;
+    line-height: 3vh;
+}
+
+.detail-info {
+    font-weight: 300;
+    font-size: 2.5vh;
+    line-height: 3vh;
+}
+
+.disclaimer {
+    font-size: 2vh;
+    margin-left: 4%;
+    margin-right: 20%;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    @page {
+        size: 381mm 635mm;
+        margin: 0;
+    }
+
+    #class-one-template {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        aspect-ratio: auto !important;
+        border: none;
+    }
+
+    .ukas-logo {
+        height: 50%;
+        width: auto;
+        margin-top: 2vh;
+    }
+
+    .class-title {
+        font-size: 4vh;
+        text-align: center;
+        color: white;
+    }
+
+    .class-letter {
+        font-size: 22vh;
+        margin-left: 0.5rem;
+        margin-top: 1.5rem;
+    }
+
+    .detail-title {
+        font-weight: bolder;
+        font-size: 4vh;
+        line-height: 1vh;
+    }
+
+    .detail-info {
+        font-weight: 300;
+        font-size: 4vh;
+        line-height: 1vh;
+    }
+
+    .disclaimer {
+        font-size: 3vh;
+        opacity: 60%;
+        margin-right: 20%;
+    }
+}

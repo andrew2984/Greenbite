@@ -23,6 +23,10 @@
     animation-range: 0 100%;
 }
 
+.tuv-colour {
+    background-color: rgb(11, 37, 59);
+}
+
 @keyframes scroll-fade {
     0% {
         --top-mask-size: 0px;

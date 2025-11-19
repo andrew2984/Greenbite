@@ -13,7 +13,7 @@
                 <MudText Typo="Typo.h5" Style="font-weight:bold;">@userFullName</MudText>
                 <MudStack>
                     <MudGrid>
-                        <MudItem xs="7"
+                        <MudItem xs="5"
                                     Class="grid-item-config">
                             <MudTextField T="string"
                                             @bind-Value="username"
@@ -21,6 +21,12 @@
                                             Margin="Margin.Dense"
                                             ShrinkLabel="true"
                                             Immediate="true" />
+                        </MudItem>
+                        <MudItem xs="2"
+                                 Class="grid-item-config">
+                            <MudButton Color="Color.Info" Variant="Variant.Filled" OnClick="SearchClicked" Disabled="@(string.IsNullOrWhiteSpace(username))">
+                                <MudText Class="default-text-size">Search</MudText>
+                            </MudButton>
                         </MudItem>
                         <MudItem xs="5" Style="align-content:center"
                                     Class="grid-item-config">
@@ -115,11 +121,41 @@
     private IEnumerable<Privilege> selectedPrivileges;
     private Privilege selectedPrivilege;
 
+    private async Task SearchClicked()
+    {
+        if (!string.IsNullOrWhiteSpace(username))
+        {
+            if (!username.Contains("\\"))
+            {
+                username = "GB010\\" + username;
+            }
+
+            var adUser = adService.GetActiveDirectoryUser(username);
+
+            if (adUser is null)
+            {
+                await ShowDialog("Error", $"This username ({username}) is invalid");
+            }
+            else
+            {
+                var nameSplit = adUser.Name.Split(" ");
+
+                userFirstName = nameSplit.First();
+                userLastName = nameSplit.Last();
+            }
+        }
+    }
 
     private async Task ConfirmClicked()
     {
         var huh = await GetUser();
         var adUser = adService.GetActiveDirectoryUser(username);
+
+        if (adUser is null)
+        {
+            await ShowDialog("Error", $"This username ({username}) is invalid");
+            return;
+        }
 
         var newPrivileges = selectedPrivileges
             .Select(x => new Privilege() { PrivilegeId = x.PrivilegeId })
