@@ -1,0 +1,80 @@
+﻿@using System.Text.RegularExpressions
+@using System.Web
+@using Bridge.Components.Layout.Shared.SubViewBase
+@using Bridge.Models.Labels
+@using Bridge.Models.Static
+@using Bridge.Services
+@using Bridge.Components.Layout.Shared
+@using Bridge.Models
+@using Bridge.Models.Scheduler
+@using Bridge.Repositories.Contracts
+@using Bridge.ViewModels
+@inject TENumberToStringService TEStringService
+@inject NavigationManager NavigationManager
+
+<link href="css/ClassOneTemplate.css" rel="stylesheet" />
+
+<div id="class-one-template">
+    <div class="template-container">
+        @* Top *@
+        <div class="top-div">
+            <img src="@($"{NavigationManager.BaseUri}images/TUV_Logo.png")" alt="TUV Logo" class="top-logo" />
+            <div class="spacer"></div>
+            <span class="class-title">CLASS ONE</span>
+        </div>
+
+        @* Body *@
+        <div class="body-div">
+            <div class="grid-row">
+                <span class="class-letter" style="@ColourStyle">@ClassLetter</span>
+                <div class="logo-cell">
+                    <img src="@($"{NavigationManager.BaseUri}images/UKAS_Logo_Bridge.png")" alt="UKAS Logo" class="ukas-logo" />
+                </div>
+            </div>
+
+            <div class="spacer-small"></div>
+
+            <div class="grid-row">
+                <div>
+                    <p class="detail-title">ITEM NO</p>
+                    <p class="detail-info">@TEStringService.GetTENumberString(TENumber)</p>
+                    <div class="spacer-small"></div>
+                </div>
+
+                <div class="align-end">
+                    <p class="detail-title">CERT NO</p>
+                    <p class="detail-info">@CertNo</p>
+                    <div class="spacer-small"></div>
+                </div>
+
+                <div>
+                    <p class="detail-title">CAL DATE</p>
+                    <p class="detail-info">@(CalDate == DateTime.MinValue ? "" : CalDate.ToString("dd MMM yyyy"))</p>
+                    <div class="spacer-small"></div>
+                </div>
+
+                <div class="align-end">
+                    <p class="detail-title">EXP DATE</p>
+                    <p class="detail-info">@(ExpDate == DateTime.MinValue ? "" : ExpDate.ToString("dd MMM yyyy"))</p>
+                </div>
+            </div>
+
+            <div class="spacer-small"></div>
+
+            <span class="disclaimer" style="opacity:@(HasGeneralComments ? "60%" : "0%")">
+                PLEASE READ THE GENERAL COMMENTS LABEL ATTACHED
+            </span>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int TENumber { get; set; } = 0;
+    [Parameter] public string ClassLetter { get; set; } = "A";
+    [Parameter] public string CertNo { get; set; } = "";
+    [Parameter] public DateTime CalDate { get; set; } = DateTime.MinValue;
+    [Parameter] public DateTime ExpDate { get; set; } = DateTime.MinValue;
+    [Parameter] public bool HasGeneralComments { get; set; } = false;
+    [Parameter] public string ColourStyle { get; set; } = "";
+
+}

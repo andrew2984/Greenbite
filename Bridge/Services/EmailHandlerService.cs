@@ -1,13 +1,16 @@
-﻿using System.Text;
-using MimeKit;
-using System.IO;
-using MimeKit.Utils;
-using Microsoft.JSInterop;
+﻿using Bridge.Models;
 using HtmlAgilityPack;
-using Bridge.Models;
-using System.Web;
+using Microsoft.JSInterop;
+using MimeKit;
+using MimeKit.Utils;
 using System.Collections;
+using System.IO;
+using System.Net;
+using System.Net.Mail;
+using System.Text;
 using System.Text.RegularExpressions;
+using System.Web;
+using static Org.BouncyCastle.Math.EC.ECCurve;
 
 namespace Bridge.Services
 {
@@ -16,6 +19,16 @@ namespace Bridge.Services
     {
         private EmailInfo _emailInfo;
         PropertyRetrieverService _propService;
+
+        private readonly int _port = 25;
+        private readonly string _provider = "smtp.gb010.itgr.net";
+        private readonly string _userName = "";
+        private readonly string _password = "";
+
+        private bool _isHtml = false;
+        private string _sender = "";
+        private List<string> _ccRecipients = [];
+        private List<string> _recipients = [];
 
         public EmailHandlerService(PropertyRetrieverService propService)
         {
@@ -183,6 +196,55 @@ namespace Bridge.Services
                 }
             }
             return _emailInfo;
+        }
+
+        public async Task SendEmailNotification(string? senderName, string subject, string content, IEnumerable<string> recipientEmails, bool isHTML = false, string? senderEmail = null)
+        {
+            var emailInfo = new EmailNotificationInfo()
+            {
+                SenderTitle = senderName ?? string.Empty,
+                SenderEmail = senderEmail,
+                Recipients = recipientEmails.ToList(),
+                Subject = subject,
+                Body = content,
+                IsHTML = isHTML
+            };
+            await SendEmailNotification(emailInfo);
+        }
+
+        public async Task SendEmailNotification(EmailNotificationInfo emailInfo)
+        {
+            try
+            {
+                if (emailInfo.Recipients.Count == 0)
+                {
+                    throw new InvalidOperationException("Email recipient is not set. " +
+                        "Please either call '.SetRecipient()' or configure a default recipient " +
+                        "in your appsettings.json and pass this into the constructor. Default value should" +
+                        "be located at 'EmailSenderConfiguration:DefaultRecipient' within your appsettings.");
+                }
+
+                MailMessage mail = new MailMessage();
+                using var client = new SmtpClient(_provider, _port);
+                mail.From = new MailAddress(emailInfo.SenderEmail ?? "andrew.ma@tuvsud.com");
+                for (var i = 0; i <= emailInfo.Recipients.Count - 1; i++)
+                    mail.To.Add(emailInfo.Recipients[i]);
+                for (var i = 0; i < _ccRecipients.Count; i++)
+                    mail.CC.Add(_ccRecipients[i]);
+                mail.Subject = emailInfo.Subject;
+                mail.Body = emailInfo.Body;
+                mail.IsBodyHtml = emailInfo.IsHTML;
+                client.Credentials = new NetworkCredential(_userName, _password);
+                client.EnableSsl = false;
+                await client.SendMailAsync(mail);
+
+                _ccRecipients.Clear();
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+            _ccRecipients.Clear();
         }
     }
 }

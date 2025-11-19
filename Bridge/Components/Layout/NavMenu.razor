@@ -14,7 +14,7 @@
 
 <div>
     <MudAppBar Elevation="1"
-               Style="background-color: rgb(0,40,80);"
+               Class="tuv-colour"
                ToolBarClass="bridge-toolbar">
         <MudStack Row="true"
                   Class="top-bar-stack">
@@ -108,8 +108,8 @@
     private string GetNavLinkClass(string href)
     {
         return ShouldBeHighlighted(href) ?
-            "highlighted" :
-            "not-highlighted";
+            "highlighted nav-text" :
+            "not-highlighted nav-text";
     }
 
     private string GetConfigLinkClass()

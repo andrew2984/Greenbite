@@ -208,6 +208,13 @@ namespace Bridge.ViewModels
                 Dictionary<int, List<ScheduleItem>> dict = orderedIds.ToDictionary(x => x, x => new List<ScheduleItem>());
                 foreach (var item in scheduleItems)
                 {
+                    /*if (item.TestEquipment.CalibrationType == "Class 1 (Ext)")
+                    {
+                        item.IsSubcontract = true;
+                        item.UserId = null;
+                        item.User = null;
+                    }*/
+
                     if (item.UserId != null &&
                         !item.IsSubcontract &&
                         dict.ContainsKey((int)item.UserId))

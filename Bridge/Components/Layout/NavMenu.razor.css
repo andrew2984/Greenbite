@@ -36,6 +36,11 @@
     font-size: calc(10px + 1vh);
 }
 
+::deep .nav-text {
+    text-align: center;
+    line-height: 1.8vh;
+}
+
 ::deep .bridge-nav-link {
     width: fit-content;
     padding: 0px;

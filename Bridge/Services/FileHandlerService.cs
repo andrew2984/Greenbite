@@ -4,7 +4,10 @@ namespace Bridge.Services
 {
     public class FileHandlerService
     {
-        public async Task<byte[]> ReadBytes(IBrowserFile file, long size)
+        // 5MB
+        private const long maxFileSize = 1024 * 1024 * 5;
+
+        public async Task<byte[]> ReadBytes(IBrowserFile file, long size = maxFileSize)
         {
             using (var stream = file.OpenReadStream(size))
             {

@@ -7,6 +7,8 @@
 @using Bridge.Repositories.Contracts
 @using Bridge.Services
 @using Bridge.ViewModels
+@using MudBlazor.Extensions
+@using MudBlazor.Extensions.Options
 @inject SchedulerViewModel ViewModel
 @inject NavigationManager NavManager
 @inject IDialogService DialogService
@@ -356,9 +358,9 @@
 
     private async Task EditTestEquipmentDataClicked()
     {
-        DialogOptions format = new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true };
+        DialogOptionsEx format = new DialogOptionsEx() { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true, DragMode = MudDialogDragMode.Simple, Resizeable = true, MaximizeButton = true };
         var parameters = new DialogParameters<TestEquipmentDataDialog> { { x => x.MyScheduleItem, scheduleItem } };
-        var dialog = await DialogService.ShowAsync<TestEquipmentDataDialog>(string.Empty, parameters, format);
+        var dialog = await DialogService.ShowExAsync<TestEquipmentDataDialog>(string.Empty, parameters, format);
         await JSRuntime.InvokeVoidAsync("draggableDialog.draggable", "_" + dialog.Id.ToString("N"));
         var result = await dialog.Result;
 

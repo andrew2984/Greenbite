@@ -11,6 +11,7 @@ namespace Bridge.Models.Static
         public const int TE_Db_Write_GeneralInformation = 2004;
         public const int TE_Db_Write_CalibrationInformation = 2005;
         public const int TE_Db_Write_FinancialInformation = 2006;
+        public const int CommissioningApprover = 2007;
 
         private static Dictionary<int, string> privilegesDictCache = new();
         public static string GetPrivilegeName(int roleId) => privilegesDictCache[roleId];

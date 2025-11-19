@@ -4,6 +4,7 @@
 @using Bridge.ViewModels
 @using Bridge.HaloRequests
 @using Bridge.Services.API
+@using System.Security.Principal
 @inject IDialogService DialogService
 @inject NavigationManager NavigationManager
 @inject ISnackbar Snackbar
@@ -44,6 +45,11 @@
         var user = await GetUser();
 
         return user is null ? 0 : user.UserId;
+    }
+
+    public async Task<WindowsIdentity?> GetWindowsIdentity()
+    {
+        return await AuthService.GetWindowsIdentity();
     }
 
     public async Task<bool> CheckUserHasRole(User user, int role)

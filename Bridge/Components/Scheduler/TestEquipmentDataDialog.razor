@@ -8,6 +8,8 @@
 @using Bridge.Models.Scheduler
 @using Bridge.Repositories.Contracts
 @using Bridge.ViewModels
+@using MudBlazor.Extensions
+@using MudBlazor.Extensions.Options
 @rendermode InteractiveServer
 @inject ITestHouseRepository testHouseRepo
 @inject IManufacturerRepository manuRepo
@@ -15,6 +17,9 @@
 @inject IDepartmentRepository depRepo
 @inject IJSRuntime JsRuntime
 @inject IWorkloadRepository workloadRepo
+@inject TENumberToStringService TEStringService
+@inject NavigationHelperService NavHelperService
+@inject NavigationManager NavigationManager
 @inject EmailHandlerService emailHandlerService
 @inject TENumberToStringService teStringService
 @inject SchedulerViewModel ViewModel
@@ -43,9 +48,10 @@
                                  AdornmentText="TE"
                                  SearchFunc="SearchFunc" />
                 <MudSpacer/>
-                <MudIconButton Icon="@Icons.Material.Filled.PhotoSizeSelectSmall"
-                               OnClick="ChangeDialogSizeClicked"
-                               Color="Color.Info"/>
+                <MudIconButton Icon="@Icons.Material.Filled.OpenInBrowser"
+                               OnClick="OpenClicked"
+                               Class="mt-n2"/>
+                <div style="width: 20px"/>
             </MudStack>
         </div>
     </TitleContent>
@@ -1220,16 +1226,14 @@
         return result;
     }
 
-    public async Task ChangeDialogSizeClicked()
-    {
-        isMaximised = !isMaximised;
-
-        MudDialog.StateHasChanged();
-        StateHasChanged();
-    }
-
     public void Close_Clicked()
     {
         MudDialog.Cancel();
+    }
+
+    public async Task OpenClicked()
+    {
+        string url = NavigationManager.BaseUri + $"assets/{teStringService.GetTENumberStringNoTE(teNumber)}";
+        await JsRuntime.InvokeVoidAsync("open", url, "_blank");
     }
 }
