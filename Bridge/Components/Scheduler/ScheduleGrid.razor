@@ -25,7 +25,7 @@
                 @foreach (var employeeSchedule in ViewModel.GetDistinctNames(ViewModel.EmployeeSchedules))
                 {
                     <MudItem xs="2">
-                        <div class="employee-div"
+                        <div class="employee-div tuv-colour"
                              oncontextmenu="event.preventDefault();"
                              @onmouseup="EmployeeContextMenuClick">
                             <MudText Class="employee-text default-text-size">@employeeSchedule.DisplayName</MudText>
@@ -53,7 +53,7 @@
                         {
                             <MudItem xs="12"
                                      Class="grid-item-height">
-                                <div class="employee-div"
+                                <div class="employee-div tuv-colour"
                                      oncontextmenu="event.preventDefault();"
                                      @onmouseup="EmployeeContextMenuClick">
                                     <MudText Class="employee-text default-text-size">@employeeSchedule.DisplayName</MudText>
@@ -101,7 +101,7 @@
                     {
                         <MudItem xs="12"
                                  Class="grid-item-height">
-                            <div class="employee-div">
+                            <div class="employee-div tuv-colour">
                                 <MudText Class="employee-text">@employeeSchedule.DisplayName</MudText>
                             </div>
                         </MudItem>
@@ -114,7 +114,7 @@
         <MudGrid ondragover="event.preventDefault();"
                  @ondrop="HandleSubcontractDrop">
             <MudItem xs="2">
-                <div class="employee-div"
+                <div class="employee-div tuv-colour"
                      style="background-color:rgb(188,144,25)">
                     <MudText Class="employee-text default-text-size">
                         @* @($"Subcontractor {SubcontractSchedule.Sum(x => x.EstimatedDuration)}hrs") *@

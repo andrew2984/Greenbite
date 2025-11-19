@@ -32,7 +32,6 @@
 }
 
 .employee-div {
-    background-color: rgb(0,40,80);
     border-radius: 0px 10px 10px 0px;
     height: calc(15px + 2.5vh);
     align-content: center;

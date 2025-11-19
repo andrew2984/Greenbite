@@ -42,7 +42,3 @@
 ::deep .progress-bar:not(.mud-progress-linear-buffer)::before {
     background-color: gray; /* Off colour */
 }
-
-::deep .view-docs-button {
-    background-color: rgb(0,40,80);
-}

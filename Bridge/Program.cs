@@ -1,24 +1,25 @@
+using Bridge;
 using Bridge.Components;
+using Bridge.Extensions;
+using Bridge.HaloRequests;
 using Bridge.Repositories;
 using Bridge.Repositories.Contracts;
-using Bridge.ViewModels;
-using Bridge.Extensions;
-using MudBlazor.Services;
 using Bridge.Services;
-using Bridge.ViewModels.Configurations;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authentication.Negotiate;
-using Bridge.HaloRequests;
-using Bridge.Services.API.Interface;
-using Microsoft.Extensions.DependencyInjection;
 using Bridge.Services.API;
-using Bridge;
-using Serilog;
+using Bridge.Services.API.Interface;
+using Bridge.ViewModels;
+using Bridge.ViewModels.Configurations;
+using Microsoft.AspNetCore.Authentication.Negotiate;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.JSInterop;
+using MudBlazor.Extensions;
+using MudBlazor.Services;
+using Serilog;
 using System.Text;
 using System.Web;
-using Microsoft.Extensions.Hosting;
-using Microsoft.AspNetCore.Components.Server.Circuits;
 
 const string BridgeKey = "Bridge";
 
@@ -27,22 +28,22 @@ var builder = WebApplication.CreateBuilder(args);
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 //var isDevEnv = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Local");
 
-/*var configuration = new ConfigurationBuilder()
+var configuration = new ConfigurationBuilder()
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
         .AddJsonFile($"appsettings.{environment ?? "DevServer"}.json", true, true)
-        .Build();*/
+        .Build();
 
-builder.Configuration
+/*builder.Configuration
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);
+        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);*/
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddMudServices();
+builder.Services.AddMudServicesWithExtensions();
 builder.Services.AddBlazorContextMenu();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -88,7 +89,7 @@ builder.Services.AddScoped<OrdersViewModel>();
 builder.Services.AddScoped<LoggerViewModel>();
 builder.Services.AddScoped<LabelsViewModel>();
 builder.Services.AddScoped<EmailTemplatesConfigViewModel>();
-builder.Services.AddScoped<AssetViewModel>();
+builder.Services.AddSingleton<AssetViewModel>();
 builder.Services.AddScoped<WorkPatternsViewModel>();
 
 // Repos
@@ -146,6 +147,8 @@ if (!app.Environment.IsDevelopment())
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+app.Use(MudExWebApp.MudExMiddleware);
 
 app.UseHttpsRedirection()
    .UseStaticFiles()

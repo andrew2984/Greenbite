@@ -114,7 +114,7 @@
         selectedPackingNote = packingNote;
 
         await Task.Delay(500);
-        await JsRuntime.InvokeVoidAsync("PrintDiv", "#reprint-note");
+        await JsRuntime.InvokeVoidAsync("PrintDiv", "#reprint-note", "PackingNoteTemplate");
 
         reprintLoading = false;
     }

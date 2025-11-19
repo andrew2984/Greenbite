@@ -11,6 +11,8 @@
 @using Bridge.ViewModels
 @inject TENumberToStringService TEStringService
 
+<link href="css/DeliveryTemplate.css" rel="stylesheet" />
+
 <div id="delivery-template" style="aspect-ratio:10/7; border: solid 1px; padding: 40px 40px 40px 40px">
     <div style="height: 100%; display: flex; flex-direction: column">
         @* Job *@
@@ -69,7 +71,7 @@
     [Parameter] public decimal Weight { get; set; } = 1;
     [Parameter] public bool HasInsurance { get; set; } = false;
     [Parameter] public string Esw { get; set; } = "ESW";
-    [Parameter] public int? TENumber { get; set; } = 0;
+    [Parameter] public List<int> TENumbers { get; set; } = new() { 0 };
     [Parameter] public string DepartmentName { get; set; } = "Department Name";
     [Parameter] public string DepartmentNumber { get; set; } = "Dep. Number";
 
@@ -97,6 +99,17 @@
 
     private string GetOtherInfoString()
     {
-        return $"{DepartmentName} {DepartmentNumber} ({TEStringService.GetTENumberString(TENumber)})";
+        if (TENumbers.Count == 1)
+        {
+            return $"{DepartmentName} {DepartmentNumber} ({TEStringService.GetTENumberString(TENumbers.First())})";
+        }
+        else if (TENumbers.Count == 0)
+        {
+            return string.Empty;
+        }
+        else
+        {
+            return $"{DepartmentName} {DepartmentNumber} (Multiple TE Numbers)";
+        }
     }
 }

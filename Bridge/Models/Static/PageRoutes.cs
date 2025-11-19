@@ -32,7 +32,12 @@ namespace Bridge.Models.Static
 
     public static class PageRouteAssetsStatic
     {
-        public const string AssetsSections = "asset/{TENumber}";
+        public const string AssetsSections = "assets/{TENumber}";
+    }
+
+    public static class PageRouteCommissioningStatic
+    {
+        public const string CommissioningSections = "commissioning/{FormId}";
     }
 
     // Buttons on left of bar
@@ -50,6 +55,7 @@ namespace Bridge.Models.Static
         public const string Labels = "labels";
         public const string ExtensionRequests = "extension-requests";
         public const string Commissioning = "commissioning";
+        public const string Approval = "approval";
         public const string Assets = "assets";
     }
 
