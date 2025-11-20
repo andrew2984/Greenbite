@@ -12,6 +12,7 @@
 @inject TENumberToStringService TENumberService
 @inject StatusMonitorFunctionsService FunctionService
 @inject AssetViewModel assetsViewModel
+@inject IHttpContextAccessor HttpContextAccessor
 @inherits ViewBase
 
 <Restrict ToRole="PrivilegesStatic.CommissioningApprover">
@@ -77,11 +78,11 @@
     {
         WindowsIdentity? identity = await GetWindowsIdentity();
 
-        name = identity.Name;
+        var huh = (WindowsIdentity)HttpContextAccessor.HttpContext.User.Identity;
 
-        if (identity is WindowsIdentity windowsIdentity)
+        if (huh is WindowsIdentity windowsIdentity)
         {
-            await WindowsIdentity.RunImpersonated(windowsIdentity.AccessToken, async () =>
+            await WindowsIdentity.RunImpersonated(huh.AccessToken, async () =>
             {
                 try
                 {
@@ -100,9 +101,11 @@
     {
         WindowsIdentity? identity = await GetWindowsIdentity();
 
-        if (identity is WindowsIdentity windowsIdentity)
+        var huh = (WindowsIdentity)HttpContextAccessor.HttpContext.User.Identity;
+
+        if (huh is WindowsIdentity windowsIdentity)
         {
-            await WindowsIdentity.RunImpersonated(windowsIdentity.AccessToken, async () =>
+            await WindowsIdentity.RunImpersonated(huh.AccessToken, async () =>
             {
                 try
                 {
