@@ -47,6 +47,7 @@ builder.Services.AddMudServicesWithExtensions();
 builder.Services.AddBlazorContextMenu();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddHttpContextAccessor();
 
 // Services
 builder.Services.AddScoped<IAuthorisationService, AuthorisationService>();
