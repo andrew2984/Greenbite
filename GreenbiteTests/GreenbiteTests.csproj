@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Bridge\Bridge.csproj" />
+    <ProjectReference Include="..\Greenbite\Bridge.csproj" />
   </ItemGroup>
 
   <ItemGroup>

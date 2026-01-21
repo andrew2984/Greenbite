@@ -5,7 +5,7 @@ VisualStudioVersion = 17.10.35013.160
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Bridge", "Bridge.csproj", "{3C0907CB-B3B8-4CF5-AE4A-B6CC8B76EB9B}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GreenbiteTests", "..\BridgeTests1\GreenbiteTests.csproj", "{FF9ED09A-007E-4ED0-A1C5-D2030A28A2C0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GreenbiteTests", "..\GreenbiteTests\GreenbiteTests.csproj", "{57C55EDE-D70C-20D8-0A8B-330758BBB3A9}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -17,10 +17,10 @@ Global
 		{3C0907CB-B3B8-4CF5-AE4A-B6CC8B76EB9B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3C0907CB-B3B8-4CF5-AE4A-B6CC8B76EB9B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3C0907CB-B3B8-4CF5-AE4A-B6CC8B76EB9B}.Release|Any CPU.Build.0 = Release|Any CPU
-		{FF9ED09A-007E-4ED0-A1C5-D2030A28A2C0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{FF9ED09A-007E-4ED0-A1C5-D2030A28A2C0}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{FF9ED09A-007E-4ED0-A1C5-D2030A28A2C0}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{FF9ED09A-007E-4ED0-A1C5-D2030A28A2C0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{57C55EDE-D70C-20D8-0A8B-330758BBB3A9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{57C55EDE-D70C-20D8-0A8B-330758BBB3A9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{57C55EDE-D70C-20D8-0A8B-330758BBB3A9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{57C55EDE-D70C-20D8-0A8B-330758BBB3A9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
