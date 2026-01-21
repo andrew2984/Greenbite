@@ -11,7 +11,5 @@ namespace Bridge.ViewModels
         public byte[]? Specification = null;
         public string ManualName = string.Empty;
         public byte[]? Manual = null;
-
-        public List<Commissioning> CommList = new(); 
     }
 }

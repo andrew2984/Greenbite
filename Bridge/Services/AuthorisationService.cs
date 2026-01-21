@@ -26,6 +26,7 @@ namespace Bridge.Services
         private User? _user;
         private readonly IUserRepository repo;
         private Task _initializing { get; set; }
+        private User _guest;
 
         public AuthorisationService(AuthenticationStateProvider asp, IUserRepository repo)
         {
@@ -35,10 +36,12 @@ namespace Bridge.Services
 
         private async Task Initialize(AuthenticationStateProvider asp)
         {
+            _guest = await repo.GetUserByUsername("guest");
             _userClaim = (await asp.GetAuthenticationStateAsync()).User;
             var userPrincipleName = _userClaim.FindFirst(ClaimTypes.Name)?.Value;
             if (userPrincipleName is null)
             {
+                _user = _guest;
                 return;
             }
 
@@ -46,6 +49,7 @@ namespace Bridge.Services
 
             if (user is null)
             {
+                _user = _guest;
                 return;
             }
 

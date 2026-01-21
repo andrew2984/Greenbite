@@ -11,14 +11,8 @@ namespace Bridge.ViewModels
 
         public readonly Dictionary<string, Type> ComponentMap = new Dictionary<string, Type>
         {
-            { ConfigurationsStatic.Departments.Parameter, typeof(DepartmentsConfig) },
             { ConfigurationsStatic.Users.Parameter, typeof(UsersConfig) },
-            { ConfigurationsStatic.Invoices.Parameter, typeof(InvoicesConfig) },
-            { ConfigurationsStatic.TestHouses.Parameter, typeof(TestHousesConfig) },
             { ConfigurationsStatic.SchedulerCells.Parameter, typeof(SchedulerCellsConfig) },
-            { ConfigurationsStatic.EmailTemplates.Parameter, typeof(EmailTemplatesConfig) },
-            { ConfigurationsStatic.EquipmentCategories.Parameter, typeof(EquipmentCategoriesConfig) },
-            { ConfigurationsStatic.Manufacturers.Parameter, typeof(ManufacturersConfig) },
             { ConfigurationsStatic.WorkPatterns.Parameter, typeof(WorkPatternsConfig) }
         };
     }

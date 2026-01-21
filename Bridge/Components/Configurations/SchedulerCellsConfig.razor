@@ -1,10 +1,12 @@
-﻿@using Bridge.Components.Layout.Shared
+﻿@using Bridge
+@using Bridge.Components
+@using Bridge.Components.Layout.Shared
 @using Bridge.Models
 @using Bridge.Models.Scheduler
+@using Bridge.Models.Static
 @using Bridge.Services
 @using Bridge.ViewModels.Configurations
 @using MudBlazor.Utilities
-@using Bridge.Models.Static
 @rendermode InteractiveServer
 @inject SchedulerCellsViewModel ViewModel
 @inject IDialogService DialogService
@@ -14,33 +16,6 @@
 <div class="mt-n2 ml-4 mr-4">
     <MudGrid>
         <MudItem xs="2">
-            <MudPaper Style="padding: 12px"
-                        Class="mb-n2">
-                <MudStack>
-                    <MudText Typo="Typo.h5" Style="font-weight:bold;">Default Cell Display</MudText>
-                    <MudSelect T="string"
-                               Label="Test Equipment Cell Display Mode"
-                               ValueChanged="SchedulerCellDisplayModeValueChanged"
-                               Value="newSchedulerCellDisplayMode"
-                               Variant="Variant.Filled"
-                               Margin="Margin.None"
-                               Immediate="true"
-                               ListClass="default-text-size"
-                               Class="view-selector"
-                               InputClass="default-text-size">
-                        @foreach (var mode in SchedulerCellDisplayModeStatic.DisplayModeList)
-                        {
-                            <MudSelectItem Value="@(mode)">@mode</MudSelectItem>
-                        }
-                    </MudSelect>
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Success"
-                               OnClick="SaveCellDisplayClicked"
-                               Disabled="!enableCellDisplaySave">
-                        <MudText>Save</MudText>
-                    </MudButton>
-                </MudStack>
-            </MudPaper>
         </MudItem>
         <MudItem xs="1"/>
         <MudItem xs="4">

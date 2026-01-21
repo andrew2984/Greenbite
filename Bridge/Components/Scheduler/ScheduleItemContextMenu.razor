@@ -1,4 +1,6 @@
 ﻿@using BlazorContextMenu
+@using Bridge
+@using Bridge.Components
 @using Bridge.Components.Layout.Shared
 @using Bridge.Components.Layout.Shared.SubViewBase
 @using Bridge.Models.Scheduler
@@ -30,7 +32,7 @@
              AutoHideEvent="AutoHideEvent.MouseUp"
              OnAppearing="OnMenuOpen"
              OnHiding="OnMenuHide">
-    @if (CheckSchedulerIsEditMode())
+    @if (CheckSchedulerIsEditMode() && scheduleItem.ScheduleItemId > 0)
     {
         <MudStack Row="true">
             <MudNumericField T="float"
@@ -93,8 +95,8 @@
         <Seperator CssClass="shrink-separator" />
     }
     <Restrict ToTEDbAccess="true">
-        <b class="small-text-size">Test Equipment Data</b>
-        <Item CssClass="small-text-size shrink-menu-item" OnClick="EditTestEquipmentDataClicked">Edit Test Equipment Data</Item>
+        <b class="small-text-size">Data</b>
+        <Item CssClass="small-text-size shrink-menu-item" OnClick="EditTestEquipmentDataClicked">Edit Data</Item>
     </Restrict>
     @if (scheduleItem.User != null || scheduleItem.IsSubcontract)
     {
@@ -241,8 +243,16 @@
 
         await RunWithLoading(async () =>
         {
-            var additionalDays = scheduleItem.StartDate?.Date.Subtract(ViewModel.SelectedDate ?? DateTime.MinValue).TotalDays;
-            var conflictState = await ViewModel.ScheduleConflictState((int)scheduleItem.UserId, ViewModel.SelectedDate, scheduleItem.StartHour, endDuration, scheduleItem.ScheduleItemId, (int)additionalDays, scheduleItem);
+            ConflictState conflictState;
+            if (employeeId > 0)
+            {
+                var additionalDays = scheduleItem.StartDate?.Date.Subtract(ViewModel.SelectedDate ?? DateTime.MinValue).TotalDays;
+                conflictState = await ViewModel.ScheduleConflictState((int)scheduleItem.UserId, ViewModel.SelectedDate, scheduleItem.StartHour, endDuration, scheduleItem.ScheduleItemId, (int)additionalDays, scheduleItem);
+            }
+            else
+            {
+                conflictState = new ConflictState(SchedulerConflictEnum.NoIssue);
+            }
 
             bool performUpdate = false;
             switch (conflictState.Result)

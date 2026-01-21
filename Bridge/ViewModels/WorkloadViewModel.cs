@@ -37,10 +37,6 @@ namespace Bridge.ViewModels
             var usedTEs = scheduleItems.Select(x => x.TENumber);
             UsedTENumbers = usedTEs.ToList();
             var workloadItems = await workloadRepo.GetWorkloadItems();
-            workloadItems = workloadItems
-                .Where(x => x.Location != null && (x.DepartmentNumber != "800" && x.DepartmentNumber != "801"))
-                .Where(x => x.CalibrationType != null && x.CalibrationType.Contains("Class 1"))
-                .ToList();
 
             AllWorkloadItems = workloadItems;
 

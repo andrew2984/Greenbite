@@ -1,10 +1,12 @@
-﻿@using Bridge.Models
+﻿@using System.Security.Principal
+@using Bridge
+@using Bridge.Components
+@using Bridge.HaloRequests
+@using Bridge.Models
 @using Bridge.Models.UI
 @using Bridge.Services
-@using Bridge.ViewModels
-@using Bridge.HaloRequests
 @using Bridge.Services.API
-@using System.Security.Principal
+@using Bridge.ViewModels
 @inject IDialogService DialogService
 @inject NavigationManager NavigationManager
 @inject ISnackbar Snackbar
@@ -199,7 +201,8 @@
 
     public async Task SwitchClicked()
     {
-        await AuthService.SwitchUser();
+        //await AuthService.SwitchUser();
+
     }
 
     public async Task DownloadFile(string fileName, byte[] byteArray)

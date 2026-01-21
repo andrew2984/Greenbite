@@ -35,9 +35,6 @@
 
   
   <ItemGroup>
-    <Content Update="Components\Pages\FOR.razor">
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
     <Content Update="Components\Scheduler\BlankItemCellContextMenu.razor">
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>

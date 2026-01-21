@@ -44,19 +44,6 @@ namespace Bridge.Models.Static
     public static class PageRoutesMain
     {
         public const string Scheduler = "scheduler";
-        //public const string Workload = "workload";
-        public const string Logger = "logger";
-        public const string ISR = "isr";
-        public const string Packing = "packing";
-        public const string Orders = "orders";
-        public const string StatusMonitor = "status-monitor";
-        public const string FOR = "for";
-        public const string BulkMove = "bulk-move";
-        public const string Labels = "labels";
-        public const string ExtensionRequests = "extension-requests";
-        public const string Commissioning = "commissioning";
-        public const string Approval = "approval";
-        public const string Assets = "assets";
     }
 
     public static class PageRoutesHidden

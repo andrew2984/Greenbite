@@ -1,9 +1,11 @@
 ﻿@attribute [Route(PageRouteConfigStatic.Configurations)]
 @attribute [Route(PageRouteConfigStatic.ConfigurationsSections)]
+@using Bridge
+@using Bridge.Components
+@using Bridge.Components.Layout.Shared
 @using Bridge.Models.Static
 @using Bridge.Services
 @using Bridge.ViewModels
-@using Bridge.Components.Layout.Shared
 @inject ConfigurationsViewModel ViewModel
 @inject NavigationManager NavigationManager
 @inject NavigationHelperService NavHelperService
@@ -38,7 +40,7 @@
     [Parameter]
     public string? SelectedSector { get; set; }
 
-    public string CorrectedSelectedSector => SelectedSector ?? ConfigurationsStatic.Departments.Parameter;
+    public string CorrectedSelectedSector => SelectedSector ?? ConfigurationsStatic.Users.Parameter;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

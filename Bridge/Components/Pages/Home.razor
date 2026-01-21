@@ -1,79 +1,18 @@
 ﻿@page "/"
+@using System.Data
+@using Bridge
+@using Bridge.Components
 @using Bridge.Components.Layout.Shared
 @using Bridge.Models.Labels
 @using Bridge.Services
 @using Newtonsoft.Json
-@using System.Data
 @inherits ViewBase
 @inject IConfiguration Configuration
 @inject IAuthorisationService authService
+@inject NavigationManager NavManager
 
 <div>
-    <PageTitle>Home</PageTitle>
-
-    <MudStack Row="true">
-        <MudText Typo="Typo.h3" GutterBottom="true">@($"Bridge - {Configuration.GetValue<string>("EnvironmentString")}")</MudText>
-        <MudSpacer/>
-        <span style="align-self:end"><b>@username</b></span>
-    </MudStack>
-
-    <MudExpansionPanels MultiExpansion="true">
-
-        @* v0.5 *@
-        <MudExpansionPanel Class="changelog-panel"
-                           HeaderClass="larger-text-size bold-text"
-                           Text="Version 0.5 Changelog:"
-                           Expanded="true">
-            <ul style="margin-left: 44px; font-size:14px">
-
-                @* Features *@
-                <li class="default-text-size check-has-items">
-                    <span class="large-text-size bold-text">Features:</span>
-                    <ol>
-                        <li>Homepage displays old changelogs</li>
-                        <li>Scheduler has navigation arrows on Day mode</li>
-                        <li>Added creation of Delivery Labels</li>
-                        <li>Scheduler - Week view has option to display only Monday to Sunday of selected week</li>
-                        <li>Scheduler - Month view has option to display only first to last day of selected month</li>
-                        <li>The last viewed Test Equipment is shown on the Asset page</li>
-                    </ol>
-                </li>
-                <div style="height: 8px;"/>
-
-                @* Changes *@
-                <li class="default-text-size check-has-items">
-                    <span class="large-text-size bold-text">Changes:</span>
-                    <ol>
-                        <li>Switched UAT TE database to TEDev on SGBTIDM01049 (nevermind, need IT permission first)</li>
-                        <li>Most dialog pop-ups should have an X button on the top-right (let me know where there aren't)</li>
-                        <li>Locked Scheduler jobs can no longer be dragged</li>
-                        <li>Red cancellation zone in Scheduler has reduced in size</li>
-                    </ol>
-                </li>
-                <div style="height: 8px;" />
-
-                @* Fixes *@
-                <li class="default-text-size check-has-items">
-                    <span class="large-text-size bold-text">Fixes:</span>
-                    <ol>
-                        <li>Scheduler - 'When navigating monthly view, the TE numbers seem to disappear sporadically from the subcontracted pills'</li>
-                        <li>Scheduler - 'List View on Day mode isn't updating'</li>
-                        <li>Scheduler - 'List View on Week mode isn't updating'</li>
-                    </ol>
-                </li>
-            </ul>
-        </MudExpansionPanel>
-
-        @* v0.4 *@
-        <MudExpansionPanel Class="changelog-panel"
-                           HeaderClass="large-text-size bold-text"
-                           Text="Version 0.4 Changelog:">
-            <ul style="margin-left: 44px; font-size:14px">
-                <li>Overhauled Orders page</li>
-                <li>Test Equipment data can be edited on the Assets page or from Scheduler</li>
-            </ul>
-        </MudExpansionPanel>
-    </MudExpansionPanels>
+    Home
 </div>
 
 
@@ -82,13 +21,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var user = await GetUser();
-
-        username = user?.Username ?? "NULL USERNAME";
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        //await AuthenticateHalo(firstRender);
+        string schedulerURL = $"{NavManager.BaseUri}scheduler";
+        NavManager.NavigateTo(schedulerURL);
     }
 }

@@ -21,23 +21,17 @@ using Serilog;
 using System.Text;
 using System.Web;
 
-const string BridgeKey = "Bridge";
+const string BridgeKey = "Greenbite";
 
 var builder = WebApplication.CreateBuilder(args);
 
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-//var isDevEnv = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Local");
 
-/*var configuration = new ConfigurationBuilder()
+var configuration = new ConfigurationBuilder()
         .SetBasePath(Directory.GetCurrentDirectory())
         .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{environment ?? "DevServer"}.json", true, true)
-        .Build();*/
-
-builder.Configuration
-        .SetBasePath(Directory.GetCurrentDirectory())
-        .AddJsonFile("appsettings.json")
-        .AddJsonFile($"appsettings.{"DevServer"}.json", true, true);
+        .AddJsonFile($"appsettings.{environment}.json", true, true)
+        .Build();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -77,18 +71,13 @@ builder.Services.AddScoped<CircuitHandler>((sp)
 
 // ViewModels
 builder.Services.AddScoped<SchedulerViewModel>();
-builder.Services.AddScoped<StatusMonitorViewModel>();
 builder.Services.AddScoped<ConfigurationsViewModel>();
 builder.Services.AddScoped<DepartmentsViewModel>();
 builder.Services.AddScoped<SchedulerCellsViewModel>();
 builder.Services.AddScoped<InvoiceStatusesViewModel>();
 builder.Services.AddScoped<UsersViewModel>();
 builder.Services.AddScoped<TestHousesViewModel>();
-builder.Services.AddScoped<PackingViewModel>();
 builder.Services.AddScoped<WorkloadViewModel>();
-builder.Services.AddScoped<OrdersViewModel>();
-builder.Services.AddScoped<LoggerViewModel>();
-builder.Services.AddScoped<LabelsViewModel>();
 builder.Services.AddScoped<EmailTemplatesConfigViewModel>();
 builder.Services.AddSingleton<AssetViewModel>();
 builder.Services.AddScoped<WorkPatternsViewModel>();

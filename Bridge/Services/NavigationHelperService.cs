@@ -15,7 +15,7 @@ namespace Bridge.Services
 
         public NavigationHelperService(NavigationManager navigationManager) 
         {
-            LastSelectedSector = ConfigurationsStatic.Departments.Parameter;
+            LastSelectedSector = ConfigurationsStatic.Users.Parameter;
             this.navigationManager = navigationManager;
         }
 

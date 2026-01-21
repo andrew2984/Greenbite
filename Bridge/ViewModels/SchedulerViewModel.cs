@@ -197,8 +197,6 @@ namespace Bridge.ViewModels
                     .ToList();*/
 
                 List<ScheduleItem> scheduleItems = allScheduleItems
-                    .Where(x => (x.TENumber != null && x.TestEquipment.Location != null && (!x.TestEquipment.Location.Contains("Scrapped") && !x.TestEquipment.Location.Contains("Sold No longer"))) || x.TENumber is null)
-                    .Where(x => (x.TENumber != null && x.TestEquipment.CalibrationType != null && (x.TestEquipment.CalibrationType.Contains("Class 1") || x.TestEquipment.CalibrationType.Contains("Transfer Standard (Int)") || x.TestEquipment.CalibrationType.Contains("Transfer Standard (Ext)"))) || x.TENumber is null)
                     .Where(x => x.IsSubcontract || (x.TENumber is null && x.StartDate?.Date <= newDate.Date && newDate.Date <= x.CompletionDate?.Date) || (x.StartDate?.Date <= newDate.Date && newDate.Date <= x.ExpectedEndDate?.Date) || (x.StartDate is null && x.UserId is null))
                     .ToList();
 
@@ -256,6 +254,8 @@ namespace Bridge.ViewModels
             SubcontractScheduleItems = selectedScheduleItems
                 .Where(x => x.IsSubcontract)
                 .ToList();
+
+            var huh = DropZoneScheduleItems.Where(x => x.TestEquipment.CalibrationDueDate != null).OrderBy(X => X.TestEquipment.CalibrationDueDate).ToList();
 
             CustomScheduleCells = await customCellRepo.GetAllCustomScheduleCells();
 
@@ -635,8 +635,8 @@ namespace Bridge.ViewModels
         {
             var expectedEndDateHour = GetExpectedEndDateHour(subject.StartDate, subject.StartHour, duration, subject.UserId ?? 0);
 
-            var expectedEndDate = expectedEndDateHour.ExpectedEndDate;
-            var expectedEndHour = expectedEndDateHour.ExpectedEndHour;
+            var expectedEndDate = expectedEndDateHour?.ExpectedEndDate;
+            var expectedEndHour = expectedEndDateHour?.ExpectedEndHour;
 
             var copy = new ScheduleItem();
             copy = mapper.Map<ScheduleItem>(subject);

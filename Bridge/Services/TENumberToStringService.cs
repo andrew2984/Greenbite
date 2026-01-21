@@ -24,7 +24,7 @@
                 numberString = "0" + numberString;
             }
 
-            return $"TE{numberString}";
+            return $"Task {numberString}";
         }
 
         public string GetTENumberStringNoTE(int? teNumber, string defaultString = "")
